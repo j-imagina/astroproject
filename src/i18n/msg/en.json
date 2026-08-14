@@ -1,0 +1,11 @@
+{
+  "HomePage": {
+    "eyebrow": "Property management",
+    "title": "Manage your condominium with clarity",
+    "description": "HabitApp brings payments, residents and communications together in one calm, easy-to-read place.",
+    "statusUpToDate": "Up to date",
+    "statusOverdue": "Overdue",
+    "primaryAction": "Get started",
+    "secondaryAction": "Learn more"
+  }
+}
