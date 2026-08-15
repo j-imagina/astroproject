@@ -7,5 +7,47 @@
     "statusOverdue": "Overdue",
     "primaryAction": "Get started",
     "secondaryAction": "Learn more"
+  },
+  "LoginPage": {
+    "eyebrow": "Administration panel",
+    "title": "Sign in to HabitApp",
+    "description": "Use your administrator credentials to access the condominium dashboard.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "validation": {
+      "required": "This field is required.",
+      "invalidEmail": "Enter a valid email address.",
+      "passwordTooShort": "Password must be at least 8 characters."
+    },
+    "errors": {
+      "BAD_REQUEST": "Something's off with your request. Check your details and try again.",
+      "VALIDATION_ERROR": "Enter a valid email and password.",
+      "UNAUTHORIZED": "Invalid email or password.",
+      "FORBIDDEN": "You don't have permission to access this.",
+      "NOT_FOUND": "We couldn't find that account.",
+      "CONFLICT": "This request conflicts with existing data.",
+      "DUPLICATE_ENTRY": "That entry already exists.",
+      "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+      "INTERNAL_ERROR": "Something went wrong on our end. Please try again.",
+      "MODULE_DISABLED": "This feature isn't enabled for your condominium.",
+      "RESIDENT_ALREADY_ACTIVE": "This resident is already active.",
+      "OWNERSHIP_ALREADY_ACTIVE": "This ownership is already active.",
+      "PARKING_SPOT_OCCUPIED": "This parking spot is already occupied.",
+      "DUPLICATE_INVOICE_PERIOD": "An invoice for this period already exists.",
+      "PERSON_ALREADY_GUARD": "This person is already registered as a guard.",
+      "DOCUMENT_ALREADY_REGISTERED": "This document number is already registered.",
+      "ROUTE_NOT_FOUND": "That page doesn't exist."
+    }
+  },
+  "AdminPage": {
+    "title": "Admin dashboard",
+    "signedInAs": "Signed in as {email}",
+    "logout": "Log out"
   }
 }

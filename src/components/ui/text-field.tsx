@@ -1,0 +1,90 @@
+"use client";
+
+import { useId, useState } from "react";
+import { motion } from "motion/react";
+import { Eye, EyeOff } from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { UseFormRegisterReturn } from "react-hook-form";
+
+export interface TextFieldProps {
+  label: string;
+  type?: "text" | "email" | "password" | "tel" | "number";
+  icon?: React.ReactNode;
+  error?: string;
+  autoComplete?: string;
+  placeholder?: string;
+  register: UseFormRegisterReturn;
+  showPasswordLabel?: string;
+  hidePasswordLabel?: string;
+}
+
+export function TextField({
+  label,
+  type = "text",
+  icon,
+  error,
+  autoComplete,
+  placeholder,
+  register,
+  showPasswordLabel = "Show password",
+  hidePasswordLabel = "Hide password",
+}: TextFieldProps) {
+  const id = useId();
+  const [ showPassword, setShowPassword ] = useState(false);
+  const isPassword = type === "password";
+  const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-text-primary">
+        {label}
+      </label>
+      <div className="relative">
+        {icon && (
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-secondary">
+            {icon}
+          </span>
+        )}
+        <input
+          id={id}
+          type={resolvedType}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          aria-invalid={!!error}
+          className={cn(
+            "w-full rounded-element border bg-surface-0 py-3 text-sm text-text-primary outline-none transition-colors",
+            icon ? "pl-11" : "pl-4",
+            isPassword ? "pr-11" : "pr-4",
+            error
+              ? "border-text-danger focus:border-text-danger"
+              : "border-border focus:border-brand-500"
+          )}
+          {...register}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? hidePasswordLabel : showPasswordLabel}
+            className="absolute top-1/2 right-3.5 -translate-y-1/2 text-text-secondary transition-colors hover:text-text-primary"
+          >
+            {showPassword ? (
+              <EyeOff size={18} strokeWidth={1.75} />
+            ) : (
+              <Eye size={18} strokeWidth={1.75} />
+            )}
+          </button>
+        )}
+      </div>
+      {error && (
+        <motion.p
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="text-xs font-medium text-text-danger"
+        >
+          {error}
+        </motion.p>
+      )}
+    </div>
+  );
+}

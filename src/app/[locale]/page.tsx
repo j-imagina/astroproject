@@ -31,6 +31,9 @@ export default function Home() {
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <button
+          onClick={() => {
+            window.location.href = "/en/admin";
+          }}
             type="button"
             className="rounded-element bg-brand-500 px-6 py-3.5 text-sm font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.25)] transition-colors hover:bg-brand-700"
           >

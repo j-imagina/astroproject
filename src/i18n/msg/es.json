@@ -7,5 +7,47 @@
     "statusOverdue": "Vencido",
     "primaryAction": "Comenzar",
     "secondaryAction": "Saber más"
+  },
+  "LoginPage": {
+    "eyebrow": "Panel de administración",
+    "title": "Inicia sesión en HabitApp",
+    "description": "Usa tus credenciales de administrador para acceder al panel del condominio.",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "passwordLabel": "Contraseña",
+    "passwordPlaceholder": "Ingresa tu contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "submit": "Iniciar sesión",
+    "submitting": "Iniciando sesión...",
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "invalidEmail": "Ingresa un correo electrónico válido.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres."
+    },
+    "errors": {
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Ingresa un correo y una contraseña válidos.",
+      "UNAUTHORIZED": "Correo o contraseña incorrectos.",
+      "FORBIDDEN": "No tienes permiso para acceder a esto.",
+      "NOT_FOUND": "No encontramos esa cuenta.",
+      "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+      "DUPLICATE_ENTRY": "Ese registro ya existe.",
+      "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+      "RESIDENT_ALREADY_ACTIVE": "Este residente ya está activo.",
+      "OWNERSHIP_ALREADY_ACTIVE": "Esta propiedad ya está activa.",
+      "PARKING_SPOT_OCCUPIED": "Este parqueadero ya está ocupado.",
+      "DUPLICATE_INVOICE_PERIOD": "Ya existe una factura para este periodo.",
+      "PERSON_ALREADY_GUARD": "Esta persona ya está registrada como guarda.",
+      "DOCUMENT_ALREADY_REGISTERED": "Este número de documento ya está registrado.",
+      "ROUTE_NOT_FOUND": "Esa página no existe."
+    }
+  },
+  "AdminPage": {
+    "title": "Panel de administración",
+    "signedInAs": "Sesión iniciada como {email}",
+    "logout": "Cerrar sesión"
   }
 }
