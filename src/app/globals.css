@@ -8,22 +8,42 @@
   --brand-700: #2e5e70;
   --brand-900: #123d44;
 
-  /* Estructura */
+  /* Secundario — ciruela suave, acento cálido que combina con el teal de marca */
+  --secondary-50: #f6eef4;
+  --secondary-500: #a06b96;
+  --secondary-700: #754a6e;
+
+  /* Estructura — jerarquía de superficies: 0 fondo general, 1 contenido, 2 seleccionado */
   --surface-0: #ffffff;
-  --surface-1: #f7f6f4;
-  --border: #eaeae7;
+  --surface-1: #f8fafa;
+  --surface-2: #f1eef0;
+  --border: #e5e7eb;
   --text-primary: #2b2b29;
-  --text-secondary: #7a7d7a;
+  --text-secondary: #5f6260;
+
+  /* Estados (normal / atención / urgente) */
+  --state-normal-bg: #dff3ec;
+  --state-normal-text: #1f6e57;
+  --state-attention-bg: #faf1e0;
+  --state-attention-text: #8a5a1f;
+  --state-urgent-bg: #fbeaea;
+  --state-urgent-text: #8c2e2e;
 
   /* Semántico */
   --bg-success: #dcedf1;
   --text-success: #215061;
   --bg-danger: #fbeaea;
   --text-danger: #8c2e2e;
+  --bg-warning: #faf1e0;
+  --text-warning: #8a5a1f;
+  --bg-info: #ece9f6;
+  --text-info: #4c3f8c;
+  --bg-teal: #dff3ec;
+  --text-teal: #1f6e57;
 
   /* Tipografía */
   --font-heading: var(--font-quicksand), sans-serif;
-  --font-body: var(--font-inter), sans-serif;
+  --font-body: var(--font-body-sans), sans-serif;
 
   /* Forma */
   --radius-card: 24px;
@@ -45,16 +65,34 @@
   --color-brand-700: var(--brand-700);
   --color-brand-900: var(--brand-900);
 
+  --color-secondary-50: var(--secondary-50);
+  --color-secondary-500: var(--secondary-500);
+  --color-secondary-700: var(--secondary-700);
+
   --color-surface-0: var(--surface-0);
   --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
   --color-border: var(--border);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
+
+  --color-state-normal-bg: var(--state-normal-bg);
+  --color-state-normal-text: var(--state-normal-text);
+  --color-state-attention-bg: var(--state-attention-bg);
+  --color-state-attention-text: var(--state-attention-text);
+  --color-state-urgent-bg: var(--state-urgent-bg);
+  --color-state-urgent-text: var(--state-urgent-text);
 
   --color-bg-success: var(--bg-success);
   --color-text-success: var(--text-success);
   --color-bg-danger: var(--bg-danger);
   --color-text-danger: var(--text-danger);
+  --color-bg-warning: var(--bg-warning);
+  --color-text-warning: var(--text-warning);
+  --color-bg-info: var(--bg-info);
+  --color-text-info: var(--text-info);
+  --color-bg-teal: var(--bg-teal);
+  --color-text-teal: var(--text-teal);
 
   --font-sans: var(--font-body);
   --font-heading: var(--font-heading);
@@ -62,6 +100,7 @@
   --radius-card: var(--radius-card);
   --radius-element: var(--radius-element);
   --radius-pill: var(--radius-pill);
+
 }
 
 body {

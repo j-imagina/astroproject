@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { motion } from "motion/react";
-import { Eye, EyeOff } from "lucide-react";
+import { Icon } from "./icon";
 import { cn } from "@/lib/cn";
 import type { UseFormRegisterReturn } from "react-hook-form";
 
@@ -41,7 +41,7 @@ export function TextField({
       </label>
       <div className="relative">
         {icon && (
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-secondary">
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-secondary-500">
             {icon}
           </span>
         )}
@@ -69,9 +69,9 @@ export function TextField({
             className="absolute top-1/2 right-3.5 -translate-y-1/2 text-text-secondary transition-colors hover:text-text-primary"
           >
             {showPassword ? (
-              <EyeOff size={18} strokeWidth={1.75} />
+              <Icon name="eye-off" size={18} strokeWidth={1.75} />
             ) : (
-              <Eye size={18} strokeWidth={1.75} />
+              <Icon name="eye" size={18} strokeWidth={1.75} />
             )}
           </button>
         )}

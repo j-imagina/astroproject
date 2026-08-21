@@ -8,6 +8,12 @@ const intlProxy = createMiddleware(routing);
 const SESSION_COOKIE = "habitapp_session";
 const ADMIN_HOME = "/admin";
 const LOGIN_PATH = "/admin/login";
+const PUBLIC_AUTH_PATHS = [
+  LOGIN_PATH,
+  "/admin/register",
+  "/admin/forgot-password",
+  "/admin/reset-password",
+];
 
 /**
  * Optimistic check only — reads the session cookie without validating it
@@ -23,16 +29,20 @@ export default function proxy(request: NextRequest) {
     pathname.replace(new RegExp(`^/(${localePattern})(?=/|$)`), "") || "/";
   const localePrefix = pathname.slice(0, pathname.length - pathWithoutLocale.length);
 
-  const isLoginPath = pathWithoutLocale === LOGIN_PATH;
-  const isProtectedPath = pathWithoutLocale.startsWith(ADMIN_HOME) && !isLoginPath;
+  const isPublicAuthPath = PUBLIC_AUTH_PATHS.some(
+    (path) => pathWithoutLocale === path || pathWithoutLocale.startsWith(`${path}/`)
+  );
+  const isProtectedPath = pathWithoutLocale.startsWith(ADMIN_HOME) && !isPublicAuthPath;
 
   if (!hasSessionCookie && isProtectedPath) {
     return NextResponse.redirect(new URL(`${localePrefix}${LOGIN_PATH}`, request.url));
   }
 
-  if (hasSessionCookie && isLoginPath) {
-    return NextResponse.redirect(new URL(`${localePrefix}${ADMIN_HOME}`, request.url));
-  }
+  // Redirecting an existing session away from the login page is handled by
+  // that page itself (src/app/[locale]/admin/(auth)/login/page.tsx), which
+  // calls getCurrentUser() to validate the cookie against the real API —
+  // doing it here too, on cookie presence alone, caused a redirect loop
+  // whenever the cookie was stale/invalid (this proxy has no way to know).
 
   return intlProxy(request);
 }

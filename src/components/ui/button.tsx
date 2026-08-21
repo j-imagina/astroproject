@@ -3,7 +3,7 @@
 import { forwardRef } from "react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2 } from "lucide-react";
+import { Icon } from "./icon";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
@@ -67,7 +67,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const content = loading ? (
-      <Loader2 className="animate-spin" size={16} strokeWidth={2} />
+      <Icon name="loader-2" className="animate-spin" size={16} strokeWidth={2} />
     ) : (
       icon
     );

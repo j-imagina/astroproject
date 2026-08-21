@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { Icon } from "@/components/ui/icon";
+import { getCurrentUser, getMySpaces, getTourCompleted } from "@/lib/auth/dal";
+import { buildMetadata } from "@/lib/seo/build-metadata";
+import { IndicatorsRow, type Indicator } from "./indicators-row";
+import { RecentActivity } from "./recent-activity";
+import { PendingTasks } from "./pending-tasks";
+import { QuickActions } from "./quick-actions";
+import { WelcomeOnboarding, WELCOME_TOUR_KEY } from "./welcome-onboarding";
+import { DashboardTour, DASHBOARD_TOUR_KEY } from "./dashboard-tour";
+import type { Locale } from "@/i18n/routing";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: Locale }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "AdminPage" });
+
+  return buildMetadata({
+    locale,
+    title: t("title"),
+    description: t("title"),
+    path: "/admin",
+    noIndex: true,
+  });
+}
+
+function getGreetingPeriod(): "morning" | "afternoon" | "evening" {
+  const hour = new Date().getHours();
+  if (hour < 12) return "morning";
+  if (hour < 19) return "afternoon";
+  return "evening";
+}
+
+export default async function AdminPage({
+  params,
+}: {
+  params: Promise<{ locale: Locale }>;
+}) {
+  const { locale } = await params;
+  const t = await getTranslations("AdminPage");
+  const user = await getCurrentUser();
+  const firstName = user?.person?.firstName;
+  const greetingPeriod = getGreetingPeriod();
+
+  const spaces = await getMySpaces();
+  if (spaces.adminOf.length === 0) {
+    const welcomeTourCompleted = await getTourCompleted(WELCOME_TOUR_KEY);
+    return <WelcomeOnboarding locale={locale} firstName={firstName} tourCompleted={welcomeTourCompleted} />;
+  }
+
+  const tourCompleted = await getTourCompleted(DASHBOARD_TOUR_KEY);
+
+  const indicators: Indicator[] = [
+    {
+      icon: <Icon name="building-2" size={18} strokeWidth={1.75} />,
+      label: t("indicators.units"),
+      value: "—",
+    },
+    {
+      icon: <Icon name="users" size={18} strokeWidth={1.75} />,
+      label: t("indicators.residents"),
+      value: "—",
+    },
+    {
+      icon: <Icon name="trending-down" size={18} strokeWidth={1.75} />,
+      label: t("indicators.delinquency"),
+      value: "—",
+      state: "attention",
+      stateLabel: t("states.attention"),
+    },
+    {
+      icon: <Icon name="message-square-warning" size={18} strokeWidth={1.75} />,
+      label: t("indicators.pendingPqrs"),
+      value: "—",
+      state: "urgent",
+      stateLabel: t("states.urgent"),
+    },
+    {
+      icon: <Icon name="calendar-check" size={18} strokeWidth={1.75} />,
+      label: t("indicators.reservations"),
+      value: "—",
+      state: "normal",
+      stateLabel: t("states.normal"),
+    },
+    {
+      icon: <Icon name="user-round" size={18} strokeWidth={1.75} />,
+      label: t("indicators.incidents"),
+      value: "—",
+      state: "normal",
+      stateLabel: t("states.normal"),
+    },
+  ];
+
+  return (
+    <div className="flex flex-1 flex-col gap-6 pb-8">
+      <div className="px-6 pt-8 lg:px-10">
+        <h1 className="font-heading text-2xl font-bold text-text-primary">
+          {t(`greeting.${greetingPeriod}`, { name: firstName ? `, ${firstName}` : "" })}
+        </h1>
+        <p className="mt-1 text-sm font-normal text-text-secondary">{t("welcomeDescription")}</p>
+      </div>
+
+      <DashboardTour initiallyCompleted={tourCompleted} />
+
+      <div className="flex flex-col gap-6 px-6 lg:px-10">
+        <div data-tour="dashboard-indicators">
+          <IndicatorsRow indicators={indicators} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2" data-tour="dashboard-activity">
+            <RecentActivity />
+          </div>
+          <div data-tour="dashboard-tasks">
+            <PendingTasks />
+          </div>
+        </div>
+
+        <div data-tour="dashboard-quick-actions">
+          <QuickActions />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -3,7 +3,8 @@
 import { useActionState, useTransition } from "react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { Building2, Lock, Mail } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
+import { Link } from "@/i18n/navigation";
 import { loginAction, type LoginFormState } from "@/lib/auth/actions";
 import { loginSchema, type LoginFormValues } from "@/lib/auth/validation";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
@@ -24,7 +25,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
       placeholder: t("emailPlaceholder"),
       label: t("emailLabel"),
       type: "email",
-      icon: <Mail size={18} strokeWidth={1.75} />,
+      icon: <Icon name="mail" size={18} strokeWidth={1.75} />,
       autoComplete: "email",
     },
     {
@@ -32,7 +33,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
       label: t("passwordLabel"),
       placeholder: t("passwordPlaceholder"),
       type: "password",
-      icon: <Lock size={18} strokeWidth={1.75} />,
+      icon: <Icon name="lock" size={18} strokeWidth={1.75} />,
       autoComplete: "current-password",
     },
   ];
@@ -49,7 +50,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.45, ease: [ 0.22, 1, 0.36, 1 ] }}
-      className="w-full max-w-md rounded-card bg-surface-0 p-8 shadow-[0_8px_24px_rgba(80,147,172,0.10),0_2px_6px_rgba(80,147,172,0.06)]"
+      className="w-full max-w-lg rounded-card bg-surface-0 p-8 shadow-[0_8px_24px_rgba(80,147,172,0.10),0_2px_6px_rgba(80,147,172,0.06)]"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
@@ -57,7 +58,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
         transition={{ duration: 0.5, delay: 0.05, ease: [ 0.22, 1, 0.36, 1 ] }}
         className="flex h-12 w-12 items-center justify-center rounded-element bg-brand-50 text-brand-500"
       >
-        <Building2 size={24} strokeWidth={1.75} />
+        <Icon name="building-2" size={24} strokeWidth={1.75} />
       </motion.div>
 
       <motion.p
@@ -101,6 +102,29 @@ export function LoginForm({ locale }: { locale: Locale }) {
           formError={state?.error ? t(`errors.${state.error}`) : undefined}
         />
       </div>
+
+      <div className="mt-6 text-center">
+        <Link
+          href="/admin/forgot-password"
+          className="text-sm font-medium text-brand-700 transition-colors hover:text-brand-900 hover:underline"
+        >
+          {t("forgotPasswordLink")}
+        </Link>
+      </div>
+
+      <div className="mt-6 flex items-center gap-3">
+        <span aria-hidden className="h-px flex-1 bg-border" />
+      </div>
+
+      <p className="mt-6 text-center text-sm text-text-secondary">
+        {t("noAccount")}{" "}
+        <Link
+          href="/admin/register"
+          className="font-medium text-brand-700 transition-colors hover:text-brand-900 hover:underline"
+        >
+          {t("registerLink")}
+        </Link>
+      </p>
     </motion.main>
   );
 }

@@ -16,6 +16,8 @@ export type ApiErrorCode =
   | "DUPLICATE_INVOICE_PERIOD"
   | "PERSON_ALREADY_GUARD"
   | "DOCUMENT_ALREADY_REGISTERED"
+  | "EMAIL_ALREADY_REGISTERED"
+  | "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM"
   | "ROUTE_NOT_FOUND";
 
 /** Mirrors the response envelope every endpoint in the API returns (see habitapp/api README). */
@@ -26,13 +28,21 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 /** Thrown by src/lib/auth/api.ts so callers can switch on the same codes the real API sends. */
 export class ApiClientError extends Error {
   readonly code: ApiErrorCode;
+  readonly details?: unknown;
 
-  constructor(code: ApiErrorCode, message: string) {
+  constructor(code: ApiErrorCode, message: string, details?: unknown) {
     super(message);
     this.name = "ApiClientError";
     this.code = code;
+    this.details = details;
   }
 }
+
+/** Shape of `details` on a VALIDATION_ERROR failure — matches Zod's `ZodError.flatten()`. */
+export type ValidationErrorDetails = {
+  formErrors: string[];
+  fieldErrors: Record<string, string[]>;
+};
 
 /** Shape of POST /api/auth/login and POST /api/auth/refresh responses. */
 export type AuthSession = {
@@ -58,3 +68,394 @@ export type AuthUser = {
 };
 
 export type LoginInput = { email: string; password: string };
+
+/** Tri-state result of GET /api/people/claimable — see fn_is_document_claimable. */
+export type ClaimableCode = "CLAIMABLE" | "ALREADY_CLAIMED" | "NOT_FOUND";
+
+/** Shape of POST /api/auth/register — see habitapp/api src/modules/cms/auth/auth.schemas.ts. */
+export type RegisterInput = {
+  email: string;
+  password: string;
+  documentTypeId: string;
+  documentNumber: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  /**
+   * True only for someone starting their own condominium from scratch (a founding
+   * admin) — everyone else must already have a `people` row created by their
+   * condominium's admin before they can sign up. The public /admin/register page
+   * only ever sends `true`; the invited-person activation flow is a separate,
+   * not-yet-built page.
+   */
+  isFoundingAdmin: boolean;
+};
+
+/** Shape of a row from GET /api/document-types. */
+export type DocumentType = {
+  id: string;
+  countryId: string;
+  code?: string;
+  name: string;
+};
+
+export type RequestPasswordResetInput = { email: string };
+
+/** Shape of POST /api/auth/reset-password — tokenHash is Supabase's recovery `token_hash`. */
+export type ResetPasswordInput = { tokenHash: string; password: string };
+
+/** One row of GET /api/auth/me/spaces — the "admin of" list. */
+export type AdminSpace = {
+  condominiumId: string;
+  condominiumName: string;
+  condominiumLocation?: string;
+};
+
+/** One row of GET /api/auth/me/spaces — the "owner of" / "resident of" lists. */
+export type UnitSpace = {
+  unitId: string;
+  unitNumber: string;
+  towerName: string;
+  condominiumId: string;
+  condominiumName: string;
+};
+
+/**
+ * Shape of GET /api/auth/me/spaces — every workspace (condominium admin panel,
+ * or unit as owner/resident/guard) the authenticated person has a role in. Used
+ * to drive the post-login workspace switcher: no session-level "role", just a
+ * list of concrete spaces to pick from (or skip straight in if there's only one).
+ */
+export type MySpaces = {
+  adminOf: AdminSpace[];
+  ownerOf: UnitSpace[];
+  residentOf: UnitSpace[];
+  guardOf: AdminSpace[];
+};
+
+export type SpaceRole = "admin" | "owner" | "resident" | "guard";
+
+/**
+ * The single space the user picked from {@link MySpaces} — stored in a cookie
+ * (see session.ts) so it survives navigation without re-fetching /me/spaces.
+ * `id` is the condominiumId for admin/guard spaces, or the unitId for owner/
+ * resident spaces, matching whichever list in MySpaces it was picked from.
+ */
+export type ActiveSpace = {
+  role: SpaceRole;
+  id: string;
+  condominiumId: string;
+  label: string;
+};
+
+/** Shape of a row from GET /api/condominiums/:id. */
+export type Condominium = {
+  id: string;
+  countryId: string;
+  name: string;
+  location: string;
+  areaM2?: number;
+};
+
+/** Shape of a row from GET /api/countries. */
+export type Country = {
+  id: string;
+  isoCode: string;
+  name: string;
+};
+
+/** Body of POST /api/condominiums. */
+export type CreateCondominiumInput = {
+  countryId: string;
+  createdBy: string;
+  name: string;
+  location: string;
+  areaM2?: number;
+};
+
+/** Shape of a row from GET /api/condominiums/:id/settings — every module defaults to enabled when the row is missing. */
+export type CondominiumSettings = {
+  condominiumId: string;
+  petsEnabled: boolean;
+  vehiclesEnabled: boolean;
+  vehicleAccessEnabled: boolean;
+  parkingEnabled: boolean;
+  commonAreasEnabled: boolean;
+  supportTicketsEnabled: boolean;
+  visitorsEnabled: boolean;
+  updatedAt: string;
+};
+
+/** Body of PATCH /api/condominiums/:id/settings — every field optional, only send what changed from the default (all-enabled). */
+export type UpdateCondominiumSettingsInput = Partial<Omit<CondominiumSettings, "condominiumId" | "updatedAt">>;
+
+/**
+ * Module toggle keys the create-condominium form can turn off — mirrors
+ * condominium_settings' boolean columns. Lives here (not actions.ts) because
+ * a "use server" file may only export async functions — a plain const like
+ * this breaks the whole module's server-action boundary.
+ */
+export const CONDOMINIUM_MODULE_KEYS = [
+  "petsEnabled",
+  "vehiclesEnabled",
+  "vehicleAccessEnabled",
+  "parkingEnabled",
+  "commonAreasEnabled",
+  "supportTicketsEnabled",
+  "visitorsEnabled",
+] as const;
+
+/** Shape of a row from GET /api/person-tour-progress?personId=&tourKey=. */
+export type PersonTourProgress = {
+  id: string;
+  personId: string;
+  tourKey: string;
+  completedAt: string;
+};
+
+/** Shape of a row from GET /api/towers. */
+export type Tower = {
+  id: string;
+  condominiumId: string;
+  name: string;
+  floorCount?: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateTowerInput = {
+  condominiumId: string;
+  name: string;
+  floorCount?: number;
+};
+
+/** Shape of a row from GET /api/units. */
+export type Unit = {
+  id: string;
+  towerId: string;
+  floor: number;
+  number: string;
+  unitTypeId: string;
+  areaM2?: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateUnitInput = {
+  towerId: string;
+  floor: number;
+  number: string;
+  unitTypeId: string;
+  areaM2?: number;
+};
+
+/** Shape of a row from GET /api/unit-types. */
+export type UnitType = {
+  id: string;
+  condominiumId: string;
+  code?: string;
+  name: string;
+  isActive?: boolean;
+};
+
+/** Shape of a row from GET /api/reports/unit-occupancy — vw_unit_occupancy. */
+export type UnitOccupancy = {
+  unitId: string;
+  number: string;
+  towerId: string;
+  personId?: string;
+  firstName?: string;
+  lastName?: string;
+  moveInDate?: string;
+  isVacant: boolean;
+};
+
+export type AccountStatus = "current" | "pending" | "overdue";
+
+/** Shape of a row from GET /api/reports/unit-account-status — vw_unit_account_status. */
+export type UnitAccountStatus = {
+  unitId: string;
+  towerId: string;
+  number: string;
+  unitTypeId: string;
+  unitTypeName: string;
+  accountStatus: AccountStatus;
+  totalInvoiced: number;
+  totalPaid: number;
+};
+
+/** Shape of a row from GET /api/people/:id. */
+export type Person = {
+  id: string;
+  documentTypeId?: string;
+  documentNumber?: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  email?: string;
+};
+
+export type PersonRole = "owner" | "resident" | "guard" | "admin";
+
+/** Shape of a row from GET /api/reports/people-directory/:condominiumId — vw_people_directory. One row per (person, role). */
+export type PersonDirectoryEntry = {
+  personId: string;
+  firstName: string;
+  lastName: string;
+  documentTypeId?: string;
+  documentNumber?: string;
+  email?: string;
+  phone?: string;
+  role: PersonRole;
+  condominiumId: string;
+  unitId?: string;
+  unitNumber?: string;
+  towerName?: string;
+  roleSince?: string;
+};
+
+/** Body of POST /api/people/register-owner. */
+export type RegisterOwnerInput = {
+  unitId: string;
+  documentTypeId: string;
+  documentNumber: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  email?: string;
+  documentUrl?: string;
+};
+
+/** Body of POST /api/people/register-resident — creates the contract and its primary occupant together. */
+export type RegisterResidentInput = {
+  unitId: string;
+  documentTypeId: string;
+  documentNumber: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  email?: string;
+  isMinor?: boolean;
+  startDate?: string;
+  endDate?: string;
+  autoRenew?: boolean;
+  renewalTermMonths?: number;
+  documentUrl?: string;
+};
+
+/** Body of POST /api/people/register-resident/occupants — adds another occupant to an existing contract. */
+export type AddResidentContractOccupantInput = {
+  residentContractId: string;
+  documentTypeId: string;
+  documentNumber: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  email?: string;
+  isMinor?: boolean;
+  isPrimary?: boolean;
+};
+
+/** Body of POST /api/guards/register. */
+export type RegisterGuardInput = {
+  condominiumId: string;
+  documentTypeId: string;
+  documentNumber: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  email?: string;
+};
+
+/** Shape of a row from GET /api/resident-contracts?unitId=... */
+export type ResidentContract = {
+  id: string;
+  unitId: string;
+  startDate: string;
+  endDate?: string;
+  autoRenew: boolean;
+  renewalTermMonths?: number;
+  lastRenewedAt?: string;
+  actualEndDate?: string;
+  documentUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Shape of a row from GET /api/resident-contracts/occupants?residentContractId=... */
+export type ResidentContractOccupant = {
+  id: string;
+  residentContractId: string;
+  personId: string;
+  isPrimary: boolean;
+  isMinor: boolean;
+  createdAt: string;
+};
+
+/** Shape of a row from GET /api/owners/:id. */
+export type Owner = {
+  id: string;
+  personId: string;
+  /** True only for the one synthetic "management" owner every condominium gets automatically — not a real person. */
+  isPlaceholder?: boolean;
+};
+
+/** Shape of a row from GET /api/owner-units?unitId=... */
+export type OwnerUnit = {
+  id: string;
+  ownerId: string;
+  unitId: string;
+  acquiredOn?: string;
+  soldOn?: string;
+};
+
+export type InvoiceStatus = "pending" | "paid" | "overdue" | "partial_payment" | "voided";
+
+/** Shape of a row from GET /api/invoices?unitId=... */
+export type Invoice = {
+  id: string;
+  unitId: string;
+  ownerId: string;
+  invoiceTypeId: string;
+  description: string;
+  billingPeriod: string;
+  amount: number;
+  issuedOn?: string;
+  dueOn: string;
+  status: InvoiceStatus;
+  createdAt: string;
+};
+
+export type PaymentMethod = "cash" | "bank_transfer" | "card" | "pse";
+
+/** Shape of a row from GET /api/payments?invoiceId=... */
+export type Payment = {
+  id: string;
+  invoiceId: string;
+  amount: number;
+  paidAt?: string;
+  paymentMethod?: PaymentMethod;
+  reference?: string;
+};
+
+/** Shape of a row from GET /api/common-areas?condominiumId=... */
+export type CommonArea = {
+  id: string;
+  condominiumId: string;
+  name: string;
+  description?: string;
+};
+
+export type ReservationStatus = "reserved" | "cancelled" | "completed" | "no_show";
+
+/** Shape of a row from GET /api/reservations?personId=... */
+export type CommonAreaReservation = {
+  id: string;
+  commonAreaId: string;
+  personId: string;
+  reservationDate: string;
+  startTime: string;
+  endTime: string;
+  status: ReservationStatus;
+  fee?: number;
+};

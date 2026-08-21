@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
-import { Quicksand, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Quicksand, Baloo_2 } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
-import { routing } from "@/i18n/routing";
+import { routing, type Locale } from "@/i18n/routing";
+import { siteConfig, siteDescriptions } from "@/lib/seo/site-config";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
 import "../globals.css";
 
 const quicksand = Quicksand({
@@ -12,15 +14,42 @@ const quicksand = Quicksand({
   weight: ["600"],
 });
 
-const inter = Inter({
-  variable: "--font-inter",
+const baloo2 = Baloo_2({
+  variable: "--font-body-sans",
   subsets: ["latin"],
   weight: ["400", "500"],
 });
 
-export const metadata: Metadata = {
-  title: "HabitApp",
-  description: "Administration panel for HabitApp",
+export async function generateMetadata({
+  params,
+}: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = (await params) as { locale: Locale };
+  const resolvedLocale = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+  const { title, description } = siteDescriptions[resolvedLocale];
+
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: { default: title, template: `%s | ${siteConfig.name}` },
+    description,
+    manifest: "/manifest.json",
+    icons: {
+      icon: "/favicon.ico",
+      shortcut: "/favicon.ico",
+      apple: "/favicon.ico",
+    },
+    appleWebApp: {
+      title: siteConfig.name,
+      statusBarStyle: "default",
+      capable: true,
+    },
+    formatDetection: { telephone: false },
+  };
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: siteConfig.themeColor,
 };
 
 export function generateStaticParams() {
@@ -40,9 +69,15 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${quicksand.variable} ${inter.variable} h-full antialiased`}
+      className={`${quicksand.variable} ${baloo2.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-screen flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([organizationJsonLd, websiteJsonLd]).replace(/</g, "\\u003c"),
+          }}
+        />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

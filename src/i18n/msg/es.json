@@ -20,10 +20,14 @@
     "hidePassword": "Ocultar contraseña",
     "submit": "Iniciar sesión",
     "submitting": "Iniciando sesión...",
+    "forgotPasswordLink": "¿Olvidaste tu contraseña?",
+    "noAccount": "¿No tienes una cuenta?",
+    "registerLink": "Regístrate",
     "validation": {
       "required": "Este campo es obligatorio.",
       "invalidEmail": "Ingresa un correo electrónico válido.",
-      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres."
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordsDontMatch": "Las contraseñas no coinciden."
     },
     "errors": {
       "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
@@ -45,9 +49,812 @@
       "ROUTE_NOT_FOUND": "Esa página no existe."
     }
   },
+  "RegisterPage": {
+    "eyebrow": "Panel de administración",
+    "title": "Crea una cuenta de administrador",
+    "description": "Regístrate para gestionar pagos, residentes y comunicaciones de tu condominio.",
+    "firstNameLabel": "Nombre",
+    "firstNamePlaceholder": "Juan",
+    "lastNameLabel": "Apellido",
+    "lastNamePlaceholder": "Perez",
+    "documentTypeLabel": "Tipo de documento",
+    "documentTypePlaceholder": "Selecciona un tipo de documento",
+    "documentTypes": {
+      "cc": "Cédula de Ciudadanía",
+      "ti": "Tarjeta de Identidad",
+      "rc": "Registro Civil",
+      "ce": "Cédula de Extranjería",
+      "pa": "Pasaporte",
+      "pep": "Permiso Especial de Permanencia (PEP)"
+    },
+    "documentNumberLabel": "Número de documento",
+    "documentNumberPlaceholder": "ej. 1000111",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "passwordLabel": "Contraseña",
+    "passwordPlaceholder": "Crea una contraseña",
+    "confirmPasswordLabel": "Confirmar contraseña",
+    "confirmPasswordPlaceholder": "Ingresa la contraseña de nuevo",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "continueStep": "Continuar",
+    "backStep": "Atrás",
+    "submit": "Crear cuenta",
+    "submitting": "Creando cuenta...",
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "loginLink": "Inicia sesión",
+    "invitedByAdmin": "¿Tu administrador del condominio ya te registró?",
+    "claimProfileLink": "Completa tu perfil en su lugar",
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "invalidEmail": "Ingresa un correo electrónico válido.",
+      "invalidDocumentType": "Selecciona un tipo de documento válido.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordsDontMatch": "Las contraseñas no coinciden."
+    },
+    "errors": {
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "UNAUTHORIZED": "No tienes autorización para hacer esto.",
+      "FORBIDDEN": "No tienes permiso para acceder a esto.",
+      "NOT_FOUND": "No encontramos esa cuenta.",
+      "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+      "DUPLICATE_ENTRY": "Ya existe una cuenta con este correo electrónico.",
+      "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+      "RESIDENT_ALREADY_ACTIVE": "Este residente ya está activo.",
+      "OWNERSHIP_ALREADY_ACTIVE": "Esta propiedad ya está activa.",
+      "PARKING_SPOT_OCCUPIED": "Este parqueadero ya está ocupado.",
+      "DUPLICATE_INVOICE_PERIOD": "Ya existe una factura para este periodo.",
+      "PERSON_ALREADY_GUARD": "Esta persona ya está registrada como guarda.",
+      "DOCUMENT_ALREADY_REGISTERED": "Este número de documento ya está registrado.",
+      "ROUTE_NOT_FOUND": "Esa página no existe."
+    }
+  },
+  "ClaimProfilePage": {
+    "eyebrow": "Panel de administración",
+    "title": "Completa tu perfil",
+    "description": "Si el administrador de tu condominio ya te registró como propietario, residente o portero, confirma tu documento para terminar de configurar tu cuenta.",
+    "documentTypeLabel": "Tipo de documento",
+    "documentTypePlaceholder": "Selecciona un tipo de documento",
+    "documentTypes": {
+      "cc": "Cédula de Ciudadanía",
+      "ti": "Tarjeta de Identidad",
+      "rc": "Registro Civil",
+      "ce": "Cédula de Extranjería",
+      "pa": "Pasaporte",
+      "pep": "Permiso Especial de Permanencia (PEP)"
+    },
+    "documentNumberLabel": "Número de documento",
+    "documentNumberPlaceholder": "ej. 1000111",
+    "checkSubmit": "Continuar",
+    "checkSubmitting": "Verificando…",
+    "documentConfirmed": "Documento confirmado — completa tu perfil a continuación.",
+    "notClaimableMessage": "Este número de documento no se encuentra registrado o el tipo no corresponde. Verifica ambos datos, o consulta con tu administrador cómo te registró.",
+    "alreadyClaimedMessage": "Este documento ya está vinculado a una cuenta existente. Inicia sesión, o recupera tu contraseña si la olvidaste.",
+    "tryAnotherDocument": "Probar con otro documento",
+    "loginLink": "Inicia sesión",
+    "recoverLink": "Recuperar contraseña",
+    "firstNameLabel": "Nombre",
+    "firstNamePlaceholder": "Jane",
+    "lastNameLabel": "Apellido",
+    "lastNamePlaceholder": "Doe",
+    "phoneLabel": "Teléfono (opcional)",
+    "phonePlaceholder": "ej. +57 300 123 4567",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "passwordLabel": "Contraseña",
+    "passwordPlaceholder": "Crea una contraseña",
+    "confirmPasswordLabel": "Confirmar contraseña",
+    "confirmPasswordPlaceholder": "Ingresa la contraseña de nuevo",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "submit": "Completar perfil",
+    "submitting": "Completando perfil...",
+    "wrongPage": "¿Vas a crear tu propio condominio desde cero?",
+    "foundingAdminLink": "Crear una cuenta de administrador",
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "invalidEmail": "Ingresa un correo electrónico válido.",
+      "invalidDocumentType": "Selecciona un tipo de documento válido.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordsDontMatch": "Las contraseñas no coinciden."
+    },
+    "errors": {
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "UNAUTHORIZED": "No tienes autorización para hacer esto.",
+      "FORBIDDEN": "No tienes permiso para acceder a esto.",
+      "NOT_FOUND": "No encontramos esa cuenta.",
+      "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+      "DUPLICATE_ENTRY": "Ya existe una cuenta con este correo electrónico.",
+      "BUSINESS_RULE_VIOLATION": "No se encontró ningún perfil para este documento. Tu administrador debe registrarte primero.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+      "EMAIL_ALREADY_REGISTERED": "Ese correo ya está vinculado a otra cuenta.",
+      "ROUTE_NOT_FOUND": "Esa página no existe."
+    }
+  },
+  "ForgotPasswordPage": {
+    "eyebrow": "Panel de administración",
+    "title": "Restablece tu contraseña",
+    "description": "Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "submit": "Enviar enlace",
+    "submitting": "Enviando...",
+    "successMessage": "Si existe una cuenta con ese correo, te hemos enviado un enlace para restablecer tu contraseña.",
+    "backToLogin": "Volver a iniciar sesión",
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "invalidEmail": "Ingresa un correo electrónico válido."
+    },
+    "errors": {
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Ingresa un correo electrónico válido.",
+      "UNAUTHORIZED": "No tienes autorización para hacer esto.",
+      "FORBIDDEN": "No tienes permiso para acceder a esto.",
+      "NOT_FOUND": "No encontramos esa cuenta.",
+      "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+      "DUPLICATE_ENTRY": "Ese registro ya existe.",
+      "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+      "RESIDENT_ALREADY_ACTIVE": "Este residente ya está activo.",
+      "OWNERSHIP_ALREADY_ACTIVE": "Esta propiedad ya está activa.",
+      "PARKING_SPOT_OCCUPIED": "Este parqueadero ya está ocupado.",
+      "DUPLICATE_INVOICE_PERIOD": "Ya existe una factura para este periodo.",
+      "PERSON_ALREADY_GUARD": "Esta persona ya está registrada como guarda.",
+      "DOCUMENT_ALREADY_REGISTERED": "Este número de documento ya está registrado.",
+      "ROUTE_NOT_FOUND": "Esa página no existe."
+    }
+  },
+  "ResetPasswordPage": {
+    "eyebrow": "Panel de administración",
+    "title": "Establece una nueva contraseña",
+    "description": "Elige una nueva contraseña para tu cuenta.",
+    "passwordLabel": "Nueva contraseña",
+    "passwordPlaceholder": "Crea una contraseña",
+    "confirmPasswordLabel": "Confirmar contraseña",
+    "confirmPasswordPlaceholder": "Ingresa la contraseña de nuevo",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "submit": "Restablecer contraseña",
+    "submitting": "Restableciendo...",
+    "invalidLinkTitle": "Este enlace no es válido o ha expirado",
+    "invalidLinkDescription": "Solicita un nuevo enlace para restablecer tu contraseña.",
+    "requestNewLink": "Solicitar un nuevo enlace",
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordsDontMatch": "Las contraseñas no coinciden."
+    },
+    "errors": {
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "UNAUTHORIZED": "Este enlace no es válido o ha expirado.",
+      "FORBIDDEN": "No tienes permiso para acceder a esto.",
+      "NOT_FOUND": "No encontramos esa cuenta.",
+      "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+      "DUPLICATE_ENTRY": "Ese registro ya existe.",
+      "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+      "RESIDENT_ALREADY_ACTIVE": "Este residente ya está activo.",
+      "OWNERSHIP_ALREADY_ACTIVE": "Esta propiedad ya está activa.",
+      "PARKING_SPOT_OCCUPIED": "Este parqueadero ya está ocupado.",
+      "DUPLICATE_INVOICE_PERIOD": "Ya existe una factura para este periodo.",
+      "PERSON_ALREADY_GUARD": "Esta persona ya está registrada como guarda.",
+      "DOCUMENT_ALREADY_REGISTERED": "Este número de documento ya está registrado.",
+      "ROUTE_NOT_FOUND": "Esa página no existe."
+    }
+  },
+  "Tour": {
+    "replay": "Repetir tour",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "done": "Entendido",
+    "skip": "Omitir",
+    "stepOf": "Paso {current} de {total}"
+  },
   "AdminPage": {
     "title": "Panel de administración",
     "signedInAs": "Sesión iniciada como {email}",
-    "logout": "Cerrar sesión"
+    "activeSpace": "Viendo {label} como {role}",
+    "switchSpace": "Cambiar espacio",
+    "logout": "Cerrar sesión",
+    "roles": {
+      "admin": "Administrador",
+      "owner": "Propietario",
+      "resident": "Residente",
+      "guard": "Guarda"
+    },
+    "comingSoon": "Próximamente",
+    "greeting": {
+      "morning": "Buenos días{name}",
+      "afternoon": "Buenas tardes{name}",
+      "evening": "Buenas noches{name}"
+    },
+    "welcomeDescription": "Esto es lo más importante de tu condominio hoy.",
+    "onboarding": {
+      "title": "¡Bienvenido a HabitApp{name}!",
+      "description": "Ya casi estás listo. Crea tu primer condominio para empezar a configurar torres, unidades y residentes.",
+      "cta": "Crear tu primer condominio",
+      "form": {
+        "title": "Crear condominio",
+        "description": "Este será el primer condominio que administres.",
+        "nameLabel": "Nombre del condominio",
+        "namePlaceholder": "ej. Colinas Verdes",
+        "locationLabel": "Ubicación",
+        "locationPlaceholder": "ej. Bogotá, Colombia",
+        "areaLabel": "Área en m² (opcional)",
+        "areaPlaceholder": "ej. 12000",
+        "next": "Siguiente",
+        "submit": "Crear condominio",
+        "submitting": "Creando…",
+        "validation": {
+          "required": "Este campo es obligatorio.",
+          "invalidAreaM2": "Ingresa un número mayor que 0."
+        },
+        "errors": {
+          "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+          "VALIDATION_ERROR": "Revisa los campos resaltados.",
+          "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+          "FORBIDDEN": "No tienes permiso para hacer esto.",
+          "NOT_FOUND": "Algo salió mal. Inténtalo de nuevo.",
+          "CONFLICT": "Algo salió mal. Inténtalo de nuevo.",
+          "DUPLICATE_ENTRY": "Ya existe un condominio con este nombre.",
+          "BUSINESS_RULE_VIOLATION": "Algo salió mal. Inténtalo de nuevo.",
+          "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo."
+        }
+      },
+      "modulesForm": {
+        "title": "Elige tus módulos",
+        "description": "Puedes cambiar esto después. Todo empieza activado — desactiva lo que no necesites por ahora.",
+        "back": "Atrás",
+        "modules": {
+          "parkingEnabled": {
+            "label": "Parqueadero",
+            "description": "Gestiona los parqueaderos del condominio y sus propietarios asignados."
+          },
+          "vehiclesEnabled": {
+            "label": "Vehículos",
+            "description": "Mantén un directorio de los vehículos de residentes y propietarios."
+          },
+          "vehicleAccessEnabled": {
+            "label": "Registro de acceso vehicular",
+            "description": "Registra las entradas y salidas de vehículos en la portería."
+          },
+          "commonAreasEnabled": {
+            "label": "Zonas comunes y reservas",
+            "description": "Permite que los residentes reserven espacios compartidos como la piscina o el BBQ."
+          },
+          "petsEnabled": {
+            "label": "Mascotas",
+            "description": "Mantén un registro de las mascotas de los residentes."
+          },
+          "visitorsEnabled": {
+            "label": "Visitantes",
+            "description": "Registra el ingreso y salida de visitantes del condominio."
+          },
+          "supportTicketsEnabled": {
+            "label": "Solicitudes de soporte",
+            "description": "Permite que los residentes abran PQRS/solicitudes a la administración."
+          }
+        }
+      },
+      "tour": {
+        "intro": {
+          "title": "Vamos a configurarte",
+          "description": "Este es tu panel de administración. Cuando crees tu primer condominio, lo verás justo aquí."
+        },
+        "cta": {
+          "title": "Crea tu primer condominio",
+          "description": "Haz clic aquí para darle un nombre y ubicación — todo lo demás (estructura, unidades, residentes) se construye sobre esto."
+        }
+      }
+    },
+    "tour": {
+      "steps": {
+        "indicators": {
+          "title": "Tus números clave",
+          "description": "Unidades, residentes, morosidad y PQRS pendientes de un vistazo — esta fila siempre muestra lo que necesita atención primero."
+        },
+        "activity": {
+          "title": "Actividad reciente",
+          "description": "Un feed en vivo de lo que pasa en tu condominio — pagos, PQRS, reservas."
+        },
+        "tasks": {
+          "title": "Tareas pendientes",
+          "description": "Cosas que esperan por ti — aprobaciones, facturas vencidas y más."
+        },
+        "quickActions": {
+          "title": "Acciones rápidas",
+          "description": "Entra directo a las tareas administrativas más comunes desde aquí."
+        }
+      }
+    },
+    "states": {
+      "normal": "Normal",
+      "attention": "Atención",
+      "urgent": "Urgente"
+    },
+    "indicators": {
+      "title": "Resumen",
+      "units": "Unidades",
+      "residents": "Residentes",
+      "delinquency": "Morosidad",
+      "pendingPqrs": "PQRS pendientes",
+      "reservations": "Reservas",
+      "incidents": "Incidencias"
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "unread": "{count} nuevas",
+      "empty": "No tienes notificaciones",
+      "events": {
+        "pqrsCreated": "Nueva PQRS",
+        "invoiceOverdue": "Factura vencida",
+        "reservationMade": "Reserva realizada"
+      }
+    },
+    "recentActivity": {
+      "title": "Actividad reciente",
+      "viewAll": "Ver todo",
+      "empty": "Todavía no ha pasado nada",
+      "emptyDescription": "A medida que residentes y personal usen HabitApp, su actividad aparecerá aquí.",
+      "events": {
+        "paymentRegistered": "Pago registrado",
+        "reservationMade": "Reserva realizada",
+        "pqrsCreated": "Nueva PQRS"
+      }
+    },
+    "pendingTasks": {
+      "title": "Pendiente de tu atención",
+      "empty": "Estás al día",
+      "emptyDescription": "No hay nada pendiente por ahora.",
+      "unansweredPqrs": "{count} PQRS sin responder",
+      "overdueInvoices": "{count} facturas vencidas",
+      "pendingReservations": "{count} reserva pendiente de aprobación",
+      "openMaintenance": "{count} mantenimientos abiertos"
+    },
+    "quickActions": {
+      "title": "Acciones rápidas",
+      "registerPayment": "Registrar pago",
+      "createAnnouncement": "Crear comunicado",
+      "registerResident": "Registrar residente",
+      "createPqrs": "Crear PQRS",
+      "scheduleMaintenance": "Programar mantenimiento",
+      "createReservation": "Crear reserva"
+    },
+    "modulesPreviewTitle": "Lo que viene",
+    "modulesPreviewDescription": "Estos módulos ya están disponibles en el backend y se activarán aquí a medida que sus páginas se publiquen.",
+    "sidebar": {
+      "dashboard": "Inicio",
+      "activity": "Actividad",
+      "collapse": "Contraer barra lateral",
+      "expand": "Expandir barra lateral",
+      "groups": {
+        "main": "Principal",
+        "condominium": "Condominio",
+        "administration": "Administración",
+        "community": "Comunidad",
+        "control": "Control"
+      },
+      "items": {
+        "structure": "Estructura",
+        "persons": "Personas",
+        "commonAreas": "Áreas comunes",
+        "billing": "Facturación",
+        "payments": "Pagos",
+        "delinquency": "Morosidad",
+        "operations": "Operaciones",
+        "maintenance": "Mantenimiento",
+        "announcements": "Comunicados",
+        "pqrs": "PQRS",
+        "notifications": "Notificaciones",
+        "access": "Accesos",
+        "visitors": "Visitantes",
+        "security": "Seguridad",
+        "logs": "Registros"
+      }
+    }
+  },
+  "StructurePage": {
+    "title": "Estructura",
+    "description": "Torres y unidades de tu condominio.",
+    "tour": {
+      "steps": {
+        "stats": {
+          "title": "Tu estructura de un vistazo",
+          "description": "Total de torres, unidades y tasa de ocupación — se actualiza a medida que construyes tu condominio."
+        },
+        "search": {
+          "title": "Encuentra una torre rápido",
+          "description": "Busca por nombre, o exporta la lista completa a CSV."
+        },
+        "addTower": {
+          "title": "Agrega una torre",
+          "description": "Empieza aquí — crea una torre y luego agrégale unidades desde su página de detalle."
+        },
+        "table": {
+          "title": "Tus torres",
+          "description": "Haz clic en cualquier fila para gestionar sus unidades, ocupación y propietarios."
+        }
+      }
+    },
+    "summary": {
+      "towers": "{count} torres",
+      "floors": "{count} pisos en total",
+      "message": "Tu condominio de un vistazo — toca una torre para gestionar sus unidades."
+    },
+    "searchPlaceholder": "Buscar torres…",
+    "exportCsv": "Exportar CSV",
+    "noResults": {
+      "title": "No se encontraron torres",
+      "description": "Ninguna torre coincide con \"{query}\". Intenta con otro nombre."
+    },
+    "unitSearchPlaceholder": "Buscar unidades…",
+    "unitNoResults": {
+      "title": "No se encontraron unidades",
+      "description": "Ninguna unidad coincide con \"{query}\". Intenta con otro número."
+    },
+    "table": {
+      "towers": "Torres",
+      "name": "Torre",
+      "floors": "Pisos",
+      "units": "Unidades",
+      "occupancy": "Ocupación",
+      "actions": "Acciones",
+      "unpopulated": "Requiere configuración",
+      "noUnitsYet": "Sin unidades",
+      "pageInfo": "Mostrando {from}–{to} de {total}",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente"
+    },
+    "addTower": "Agregar torre",
+    "editTower": "Editar torre",
+    "addUnit": "Agregar unidad",
+    "towerLabel": "Torre {number}",
+    "floorCount": "{count} pisos",
+    "loadingUnits": "Cargando unidades…",
+    "unitLabel": "Unidad {number}",
+    "floorLabel": "Piso {floor}",
+    "noUnits": "Todavía no hay unidades",
+    "backToStructure": "Volver a estructura",
+    "backToUnits": "Volver a unidades",
+    "unitsTitle": "Unidades",
+    "unitsDescription": "Todas las unidades registradas en esta torre.",
+    "unitsTour": {
+      "steps": {
+        "search": {
+          "title": "Encuentra una unidad rápido",
+          "description": "Busca por número de unidad, o exporta la lista de esta torre a CSV."
+        },
+        "add": {
+          "title": "Agrega una unidad",
+          "description": "Registra una unidad con su piso, tipo y área — luego asígnale un propietario o residente."
+        },
+        "grid": {
+          "title": "Todas las unidades de esta torre",
+          "description": "Haz clic en cualquier tarjeta para ver los residentes, propietarios, facturas y reservas de esa unidad."
+        }
+      }
+    },
+    "empty": {
+      "title": "Todavía no hay torres",
+      "description": "Agrega la primera torre de tu condominio para empezar a mapear las unidades."
+    },
+    "emptyUnits": {
+      "title": "Todavía no hay unidades",
+      "description": "Esta torre todavía no tiene unidades registradas.",
+      "addFirst": "Añadir tu primera unidad"
+    },
+    "notFound": "No encontramos esa torre.",
+    "badges": {
+      "vacant": "Vacía",
+      "occupied": "Ocupada",
+      "accountStatus": {
+        "current": "Al día",
+        "pending": "Pago pendiente",
+        "overdue": "Vencida"
+      }
+    },
+    "stats": {
+      "residents": "Residentes",
+      "parking": "Parqueo",
+      "vehicles": "Vehículos",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "form": {
+      "nameLabel": "Número o código",
+      "namePlaceholder": "ej. A, 1, T-01",
+      "floorCountLabel": "Número de pisos",
+      "floorCountPlaceholder": "ej. 10",
+      "submit": "Crear torre",
+      "saveChanges": "Guardar cambios",
+      "submitting": "Creando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "invalidFloorCount": "Ingresa un número entero mayor que 0."
+      },
+      "errors": {
+        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+        "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+        "FORBIDDEN": "No tienes permiso para hacer esto.",
+        "NOT_FOUND": "No encontramos ese condominio.",
+        "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+        "DUPLICATE_ENTRY": "Ya existe una torre con este nombre.",
+        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+      }
+    },
+    "unitForm": {
+      "numberLabel": "Número o código",
+      "numberPlaceholder": "ej. 101, A-3",
+      "floorLabel": "Piso",
+      "floorPlaceholder": "ej. 1",
+      "unitTypeLabel": "Tipo de unidad",
+      "unitTypePlaceholder": "Selecciona un tipo",
+      "areaLabel": "Área en m² (opcional)",
+      "areaPlaceholder": "ej. 65",
+      "submit": "Crear unidad",
+      "submitting": "Creando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "invalidFloor": "Ingresa un número entero mayor o igual a 0.",
+        "invalidAreaM2": "Ingresa un número mayor que 0."
+      }
+    },
+    "unitDetail": {
+      "title": "Unidad {number} — Torre {tower}",
+      "description": "Residentes, propietarios, facturas y reservas de esta unidad.",
+      "owners": "Propietarios",
+      "unknownPerson": "Persona desconocida",
+      "unknownArea": "Zona común desconocida",
+      "minor": "Menor de edad",
+      "primaryTenant": "Arrendatario titular",
+      "currentResidents": "Residentes actuales",
+      "pastResidents": "Residentes anteriores",
+      "currentOwners": "Propietarios actuales",
+      "pastOwners": "Propietarios anteriores",
+      "movedInOn": "Ingresó el {date}",
+      "residencyRange": "{from} – {to}",
+      "acquiredOn": "Adquirida el {date}",
+      "ownershipRange": "{from} – {to}",
+      "dueOn": "Vence el {date}",
+      "remaining": "Falta {amount}",
+      "tabs": {
+        "residents": "Residentes",
+        "owners": "Propietarios",
+        "invoices": "Facturas",
+        "reservations": "Reservas"
+      },
+      "empty": {
+        "residents": "Todavía no se han registrado residentes para esta unidad.",
+        "owners": "Todavía no se han registrado propietarios para esta unidad.",
+        "invoices": "Todavía no se han emitido facturas para esta unidad.",
+        "reservations": "No se encontraron reservas de zonas comunes para los residentes o propietarios de esta unidad."
+      },
+      "invoiceStatus": {
+        "pending": "Pendiente",
+        "paid": "Pagada",
+        "overdue": "Vencida",
+        "partial_payment": "Pago parcial",
+        "voided": "Anulada"
+      },
+      "paymentMethod": {
+        "cash": "Efectivo",
+        "bank_transfer": "Transferencia bancaria",
+        "card": "Tarjeta",
+        "pse": "PSE"
+      },
+      "reservationStatus": {
+        "reserved": "Reservada",
+        "cancelled": "Cancelada",
+        "completed": "Completada",
+        "no_show": "No asistió"
+      },
+      "transferOwnership": "Transferir propiedad",
+      "transferOwnershipDescription": "Cierra el registro del propietario actual y registra al nuevo propietario en un solo paso. El nuevo propietario completa su nombre y contraseña en su primer inicio de sesión.",
+      "transferOwnershipSubmit": "Transferir propiedad",
+      "transferOwnershipSubmitting": "Transfiriendo…",
+      "transferOwnershipErrorFields": "Revisa los campos e intenta de nuevo. Falta/n campo/s: {fields}.",
+      "transferOwnershipForm": {
+        "documentTypeLabel": "Tipo de documento del nuevo propietario",
+        "documentTypePlaceholder": "Selecciona un tipo de documento",
+        "documentTypes": {
+          "cc": "Cédula de ciudadanía",
+          "ti": "Tarjeta de identidad",
+          "rc": "Registro civil",
+          "ce": "Cédula de extranjería",
+          "pa": "Pasaporte",
+          "pep": "Permiso Especial de Permanencia (PEP)"
+        },
+        "documentNumberLabel": "Número de documento del nuevo propietario",
+        "documentNumberPlaceholder": "ej. 1002003004",
+        "validation": {
+          "required": "Este campo es obligatorio."
+        },
+        "errors": {
+          "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e intenta de nuevo.",
+          "VALIDATION_ERROR": "Revisa los campos e intenta de nuevo.",
+          "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+          "FORBIDDEN": "No tienes permiso para hacer esto.",
+          "NOT_FOUND": "No pudimos encontrar esa unidad o registro de propiedad.",
+          "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+          "DUPLICATE_ENTRY": "Ese registro ya existe.",
+          "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+          "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Intenta de nuevo.",
+          "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+          "OWNERSHIP_ALREADY_ACTIVE": "Esta unidad ya tiene un propietario. Debes cerrar el registro del propietario actual antes de asignar uno nuevo.",
+          "DOCUMENT_ALREADY_REGISTERED": "Este número de documento ya está registrado.",
+          "EMAIL_ALREADY_REGISTERED": "Ese correo ya está vinculado a otra cuenta.",
+          "ROUTE_NOT_FOUND": "Esa página no existe."
+        }
+      }
+    }
+  },
+  "PersonsPage": {
+    "title": "Personas",
+    "description": "Todos los vinculados a tu condominio — propietarios, residentes, porteros y administradores.",
+    "tour": {
+      "steps": {
+        "stats": {
+          "title": "Quién hay en tu condominio",
+          "description": "Un conteo rápido de personas por rol — propietarios, residentes y porteros."
+        },
+        "roles": {
+          "title": "Filtra por rol",
+          "description": "Cambia entre propietarios, residentes, porteros y administradores."
+        },
+        "add": {
+          "title": "Agrega una persona",
+          "description": "Regístrala por rol, unidad y documento — completará su propio perfil la primera vez que inicie sesión."
+        },
+        "table": {
+          "title": "Todos en un solo lugar",
+          "description": "Haz clic en cualquier fila para ver el detalle completo de esa persona — roles, facturas y reservas."
+        }
+      }
+    },
+    "searchPlaceholder": "Buscar por nombre, documento o unidad…",
+    "exportCsv": "Exportar CSV",
+    "addPerson": "Agregar persona",
+    "addPersonDescription": "La persona completa su nombre, teléfono y contraseña la primera vez que inicia sesión con su documento.",
+    "unitLabel": "Unidad {number}",
+    "stats": {
+      "people": "Personas"
+    },
+    "roles": {
+      "all": "Todos",
+      "owner": "Propietarios",
+      "resident": "Residentes",
+      "guard": "Porteros",
+      "admin": "Administradores"
+    },
+    "table": {
+      "name": "Nombre",
+      "document": "Documento",
+      "role": "Rol",
+      "unit": "Unidad",
+      "since": "Desde",
+      "contact": "Contacto",
+      "pageInfo": "Mostrando {from}–{to} de {total}",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente"
+    },
+    "empty": {
+      "title": "Todavía no hay nadie registrado",
+      "description": "Propietarios, residentes, porteros y administradores aparecerán aquí una vez registrados."
+    },
+    "noResults": {
+      "title": "No se encontraron coincidencias",
+      "description": "Nadie coincide con \"{query}\". Intenta con otro nombre, documento o unidad."
+    },
+    "personForm": {
+      "roleLabel": "Rol",
+      "rolePlaceholder": "Selecciona un rol",
+      "unitLabel": "Unidad",
+      "unitPlaceholder": "Selecciona una unidad",
+      "documentTypeLabel": "Tipo de documento",
+      "documentTypePlaceholder": "Selecciona un tipo de documento",
+      "documentTypes": {
+        "cc": "Cédula de ciudadanía",
+        "ti": "Tarjeta de identidad",
+        "rc": "Registro civil",
+        "ce": "Cédula de extranjería",
+        "pa": "Pasaporte",
+        "pep": "Permiso Especial de Permanencia (PEP)"
+      },
+      "documentNumberLabel": "Número de documento",
+      "documentNumberPlaceholder": "ej. 1002003004",
+      "submit": "Agregar persona",
+      "submitting": "Agregando…",
+      "fieldNames": {
+        "role": "Rol",
+        "unitId": "Unidad",
+        "documentTypeId": "Tipo de documento",
+        "documentNumber": "Número de documento",
+        "firstName": "Nombre",
+        "lastName": "Apellido"
+      },
+      "validation": {
+        "required": "Este campo es obligatorio."
+      },
+      "errors": {
+        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e intenta de nuevo.",
+        "VALIDATION_ERROR": "Revisa los campos e intenta de nuevo.",
+        "VALIDATION_ERROR_FIELDS": "Revisa los campos e intenta de nuevo. Falta/n campo/s: {fields}.",
+        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+        "FORBIDDEN": "No tienes permiso para hacer esto.",
+        "NOT_FOUND": "No pudimos encontrar esa unidad o condominio.",
+        "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+        "DUPLICATE_ENTRY": "Ese registro ya existe.",
+        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Intenta de nuevo.",
+        "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+        "RESIDENT_ALREADY_ACTIVE": "Esta persona ya es residente activo de esta unidad.",
+        "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM": "Esta persona ya es residente activo de otra unidad en este condominio.",
+        "OWNERSHIP_ALREADY_ACTIVE": "Esta unidad ya tiene un propietario. Debes cerrar el registro del propietario actual antes de asignar uno nuevo.",
+        "PARKING_SPOT_OCCUPIED": "Este parqueadero ya está ocupado.",
+        "DUPLICATE_INVOICE_PERIOD": "Ya existe una factura para este período.",
+        "PERSON_ALREADY_GUARD": "Esta persona ya está registrada como portero.",
+        "DOCUMENT_ALREADY_REGISTERED": "Este número de documento ya está registrado.",
+        "EMAIL_ALREADY_REGISTERED": "Ese correo ya está vinculado a otra cuenta. Esto no afecta este registro — la persona define su propio correo de inicio de sesión al reclamar su perfil.",
+        "ROUTE_NOT_FOUND": "Esa página no existe."
+      }
+    },
+    "detail": {
+      "title": "{name} — Persona",
+      "description": "Roles, facturas y reservas de esta persona.",
+      "backToPersons": "Volver a personas",
+      "since": "Desde {date}",
+      "dueOn": "Vence el {date}",
+      "remaining": "Falta {amount}",
+      "unknownArea": "Zona común desconocida",
+      "tabs": {
+        "roles": "Roles",
+        "invoices": "Facturas",
+        "reservations": "Reservas"
+      },
+      "empty": {
+        "roles": "Esta persona todavía no tiene roles en este condominio.",
+        "invoices": "Todavía no se han emitido facturas para las unidades de esta persona.",
+        "reservations": "No se encontraron reservas de zonas comunes para esta persona."
+      },
+      "invoiceStatus": {
+        "pending": "Pendiente",
+        "paid": "Pagada",
+        "overdue": "Vencida",
+        "partial_payment": "Pago parcial",
+        "voided": "Anulada"
+      },
+      "paymentMethod": {
+        "cash": "Efectivo",
+        "bank_transfer": "Transferencia bancaria",
+        "card": "Tarjeta",
+        "pse": "PSE"
+      },
+      "reservationStatus": {
+        "reserved": "Reservada",
+        "cancelled": "Cancelada",
+        "completed": "Completada",
+        "no_show": "No asistió"
+      }
+    }
+  },
+  "SpacesPage": {
+    "title": "Elige un espacio",
+    "description": "Tu cuenta tiene acceso a más de un espacio. Elige cuál quieres ver.",
+    "roles": {
+      "admin": "Administrador",
+      "owner": "Propietario",
+      "resident": "Residente",
+      "guard": "Guarda"
+    }
   }
 }

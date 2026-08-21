@@ -1,0 +1,16 @@
+{
+  "name": "HabitApp",
+  "short_name": "HabitApp",
+  "description": "Administration panel for HabitApp",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#5093ac",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

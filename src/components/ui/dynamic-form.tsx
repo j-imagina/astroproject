@@ -1,19 +1,29 @@
 "use client";
 
-import { useForm, type FieldValues, type Path, type Resolver } from "react-hook-form";
+import { useState } from "react";
+import { useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import type { z } from "zod";
 import { TextField } from "./text-field";
+import { SelectField, type SelectFieldOption } from "./select-field";
+import { FloorGridField } from "./floor-grid-field";
+import { Icon } from "./icon";
 import { Button, type ButtonProps } from "./button";
 
 export interface DynamicFieldConfig<T extends FieldValues> {
   name: Path<T>;
   label: string;
-  type?: "text" | "email" | "password" | "tel" | "number";
+  type?: "text" | "email" | "password" | "tel" | "number" | "select" | "floor-grid";
   icon?: React.ReactNode;
   autoComplete?: string;
   placeholder?: string;
+  /** Required when type is "select". */
+  options?: SelectFieldOption[];
+  /** Required when type is "floor-grid" — renders floors 1..maxFloor. */
+  maxFloor?: number;
+  /** Groups this field into a named collapsible section instead of rendering it inline. */
+  group?: string;
 }
 
 export interface DynamicFormProps<Schema extends z.ZodType<FieldValues, FieldValues>> {
@@ -30,6 +40,16 @@ export interface DynamicFormProps<Schema extends z.ZodType<FieldValues, FieldVal
   formError?: React.ReactNode;
   submitButtonProps?: Partial<ButtonProps>;
   className?: string;
+  /**
+   * Pre-fills the form — pass the existing record's values for an "edit" form.
+   * Takes the schema's pre-transform input shape (e.g. a numeric field backed by
+   * a text input still takes a string here), not its parsed output shape.
+   */
+  defaultValues?: DefaultValues<z.input<Schema>>;
+  /** Display label for each field group key used in `fields[].group`. Groups render as a collapsible section, collapsed by default. */
+  groupLabels?: Record<string, string>;
+  /** Fires after a select/floor-grid field's value changes — e.g. to conditionally show/hide another field. */
+  onFieldChange?: (name: Path<z.infer<Schema>>, value: string) => void;
 }
 
 /**
@@ -50,21 +70,98 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
   formError,
   submitButtonProps,
   className,
+  defaultValues,
+  groupLabels,
+  onFieldChange,
 }: DynamicFormProps<Schema>) {
   type FormValues = z.infer<Schema>;
 
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
+    trigger,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
     mode: "onChange",
+    defaultValues: defaultValues as DefaultValues<FormValues> | undefined,
   });
+
+  const [ openGroups, setOpenGroups ] = useState<Set<string>>(new Set());
 
   const submit = handleSubmit(async (values) => {
     await onSubmit(values as FormValues);
   });
+
+  function renderField(field: DynamicFieldConfig<FormValues>) {
+    const fieldError = errors[ field.name as keyof typeof errors ] as
+      | { message?: string }
+      | undefined;
+
+    if (field.type === "select") {
+      return (
+        <SelectField
+          key={String(field.name)}
+          name={field.name}
+          label={field.label}
+          icon={field.icon}
+          placeholder={field.placeholder}
+          options={field.options ?? []}
+          error={fieldError?.message ? translateError(fieldError.message) : undefined}
+          value={watch(field.name)}
+          onChange={(value) => {
+            setValue(field.name, value as FormValues[typeof field.name], {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+            onFieldChange?.(field.name, value);
+          }}
+          onBlur={() => trigger(field.name)}
+        />
+      );
+    }
+
+    if (field.type === "floor-grid") {
+      return (
+        <FloorGridField
+          key={String(field.name)}
+          name={field.name}
+          label={field.label}
+          icon={field.icon}
+          placeholder={field.placeholder}
+          maxFloor={field.maxFloor ?? 0}
+          error={fieldError?.message ? translateError(fieldError.message) : undefined}
+          value={watch(field.name)}
+          onChange={(value) => {
+            setValue(field.name, value as FormValues[typeof field.name], {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+          }}
+          onBlur={() => trigger(field.name)}
+        />
+      );
+    }
+
+    return (
+      <TextField
+        key={String(field.name)}
+        label={field.label}
+        type={field.type}
+        icon={field.icon}
+        autoComplete={field.autoComplete}
+        placeholder={field.placeholder}
+        error={fieldError?.message ? translateError(fieldError.message) : undefined}
+        register={register(field.name)}
+        showPasswordLabel={showPasswordLabel}
+        hidePasswordLabel={hidePasswordLabel}
+      />
+    );
+  }
+
+  const renderedGroups = new Set<string>();
 
   return (
     <motion.form
@@ -76,23 +173,53 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
       className={className ?? "flex flex-col gap-4"}
     >
       {fields.map((field) => {
-        const fieldError = errors[ field.name as keyof typeof errors ] as
-          | { message?: string }
-          | undefined;
+        if (!field.group) return renderField(field);
+        if (renderedGroups.has(field.group)) return null;
+        renderedGroups.add(field.group);
+
+        const groupFields = fields.filter((f) => f.group === field.group);
+        const isOpen = openGroups.has(field.group);
 
         return (
-          <TextField
-            key={String(field.name)}
-            label={field.label}
-            type={field.type}
-            icon={field.icon}
-            autoComplete={field.autoComplete}
-            placeholder={field.placeholder}
-            error={fieldError?.message ? translateError(fieldError.message) : undefined}
-            register={register(field.name)}
-            showPasswordLabel={showPasswordLabel}
-            hidePasswordLabel={hidePasswordLabel}
-          />
+          <div key={`group-${field.group}`}>
+            <button
+              type="button"
+              onClick={() =>
+                setOpenGroups((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(field.group!)) next.delete(field.group!);
+                  else next.add(field.group!);
+                  return next;
+                })
+              }
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between gap-2 rounded-element py-2 text-left text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+            >
+              {groupLabels?.[ field.group ] ?? field.group}
+              <motion.span
+                animate={{ rotate: isOpen ? 180 : 0 }}
+                transition={{ duration: 0.15 }}
+                className="text-text-secondary"
+              >
+                <Icon name="chevron-down" size={16} strokeWidth={1.75} />
+              </motion.span>
+            </button>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: [ 0.22, 1, 0.36, 1 ] }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex flex-col gap-4 pt-1 pb-1">
+                    {groupFields.map((groupField) => renderField(groupField))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         );
       })}
 
