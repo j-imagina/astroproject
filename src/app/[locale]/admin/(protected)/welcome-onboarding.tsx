@@ -13,9 +13,8 @@ import { useModuleTour } from "@/components/ui/use-module-tour";
 import { createCondominiumAction } from "@/lib/auth/actions";
 import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
 import { CONDOMINIUM_MODULE_KEYS, type ApiErrorCode } from "@/lib/auth/types";
+import { WELCOME_TOUR_KEY } from "@/lib/tour-keys";
 import type { Locale } from "@/i18n/routing";
-
-export const WELCOME_TOUR_KEY = "welcome";
 
 type ModuleKey = (typeof CONDOMINIUM_MODULE_KEYS)[number];
 

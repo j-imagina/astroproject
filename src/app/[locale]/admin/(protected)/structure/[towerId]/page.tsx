@@ -14,7 +14,7 @@ import {
 } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { UnitsView, type UnitWithDetails } from "./units-view";
-import { UNITS_TOUR_KEY } from "./units-tour";
+import { UNITS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({

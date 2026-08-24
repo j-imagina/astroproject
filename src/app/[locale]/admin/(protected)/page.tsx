@@ -7,8 +7,9 @@ import { IndicatorsRow, type Indicator } from "./indicators-row";
 import { RecentActivity } from "./recent-activity";
 import { PendingTasks } from "./pending-tasks";
 import { QuickActions } from "./quick-actions";
-import { WelcomeOnboarding, WELCOME_TOUR_KEY } from "./welcome-onboarding";
-import { DashboardTour, DASHBOARD_TOUR_KEY } from "./dashboard-tour";
+import { WelcomeOnboarding } from "./welcome-onboarding";
+import { DashboardTour } from "./dashboard-tour";
+import { WELCOME_TOUR_KEY, DASHBOARD_TOUR_KEY } from "@/lib/tour-keys";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({

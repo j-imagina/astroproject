@@ -4,7 +4,7 @@ import { redirect } from "@/i18n/navigation";
 import { getActiveSpace, getTowers, getUnitsForTower, getUnitOccupancyForTower, getTourCompleted } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { TowersView, type TowerWithStats } from "./towers-view";
-import { STRUCTURE_TOUR_KEY } from "./structure-tour";
+import { STRUCTURE_TOUR_KEY } from "@/lib/tour-keys";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({

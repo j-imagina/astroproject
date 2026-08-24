@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 import { TourOverlay, ReplayTourButton, type TourStep } from "@/components/ui/tour";
 import { useModuleTour } from "@/components/ui/use-module-tour";
-
-export const STRUCTURE_TOUR_KEY = "structure";
+import { STRUCTURE_TOUR_KEY } from "@/lib/tour-keys";
 
 export function StructureTour({ initiallyCompleted }: { initiallyCompleted: boolean }) {
   const t = useTranslations("StructurePage.tour");

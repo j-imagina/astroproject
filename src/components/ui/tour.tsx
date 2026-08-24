@@ -172,9 +172,9 @@ export function ReplayTourButton({ label, onReplay }: { label: string; onReplay:
     <button
       type="button"
       onClick={onReplay}
-      className="flex items-center gap-1.5 rounded-pill border border-border/60 px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors duration-150 hover:border-brand-500 hover:text-brand-700"
+      className="flex items-center gap-2 rounded-pill border border-secondary-500/30 bg-surface-0 px-4 py-2.5 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:border-secondary-500 hover:bg-secondary-50"
     >
-      <Icon name="play-circle" size={13} strokeWidth={1.75} />
+      <Icon name="gamepad-2" size={17} strokeWidth={1.75} />
       {label}
     </button>
   );

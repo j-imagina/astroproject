@@ -12,7 +12,7 @@ import {
 import { listDocumentTypes } from "@/lib/auth/api";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { PersonsView, type TowerWithUnits } from "./persons-view";
-import { PERSONS_TOUR_KEY } from "./persons-tour";
+import { PERSONS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({

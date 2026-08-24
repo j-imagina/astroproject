@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 import { TourOverlay, ReplayTourButton, type TourStep } from "@/components/ui/tour";
 import { useModuleTour } from "@/components/ui/use-module-tour";
-
-export const PERSONS_TOUR_KEY = "persons";
+import { PERSONS_TOUR_KEY } from "@/lib/tour-keys";
 
 export function PersonsTour({ initiallyCompleted }: { initiallyCompleted: boolean }) {
   const t = useTranslations("PersonsPage.tour");

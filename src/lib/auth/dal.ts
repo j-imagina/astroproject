@@ -87,9 +87,18 @@ export const getMySpaces = cache(async (): Promise<MySpaces> => {
   }
 });
 
-/** The space the user picked from {@link getMySpaces}, or null if none was picked yet. */
+/**
+ * The space the user picked from {@link getMySpaces}, or null if none was
+ * picked yet. When there's exactly one space and no cookie — the common
+ * single-condominium case, which never visits the /admin/spaces picker —
+ * that lone space is treated as active without requiring an explicit pick.
+ */
 export const getActiveSpace = cache(async (): Promise<ActiveSpace | null> => {
-  return getActiveSpaceCookie();
+  const cookie = await getActiveSpaceCookie();
+  if (cookie) return cookie;
+
+  const options = flattenSpaces(await getMySpaces());
+  return options.length === 1 ? options[ 0 ] : null;
 });
 
 export function countSpaces(spaces: MySpaces): number {
