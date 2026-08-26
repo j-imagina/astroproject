@@ -9,6 +9,7 @@ import type { IconName } from "lucide-react/dynamic";
 import { Link, usePathname } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
+import type { SpaceRole } from "@/lib/auth/types";
 
 type SidebarItem = {
   key: string;
@@ -16,6 +17,16 @@ type SidebarItem = {
   href: string;
   /** Whether this module has a real page to link to yet. Disabled + "Soon" pill when false. */
   available: boolean;
+  /**
+   * Which active-space roles this belongs in the nav for at all — independent
+   * of the page's own read/write permission gating (buttons/data are already
+   * scoped correctly by RLS + permissions.modules there). A role can have
+   * broad *read* access to a module's data for legitimate reasons (e.g. a
+   * resident can read their own vehicle row) without that module being a nav
+   * destination for them — this is that separate "does this belong in their
+   * menu" call, not an authorization check.
+   */
+  roles: SpaceRole[];
 };
 
 type SidebarGroup = {
@@ -36,45 +47,59 @@ const GROUPS: SidebarGroup[] = [
     key: "condominium",
     accent: { text: "text-brand-700", bg: "bg-brand-700" },
     items: [
-      { key: "structure", href: "/admin/structure", icon: "building-2", available: true },
-      { key: "persons", href: "/admin/persons", icon: "users", available: true },
-      { key: "commonAreas", href: "/admin/common-areas", icon: "trees", available: false },
+      { key: "structure", href: "/admin/structure", icon: "building-2", available: true, roles: [ "admin" ] },
+      { key: "persons", href: "/admin/persons", icon: "users", available: true, roles: [ "admin" ] },
+      { key: "pets", href: "/admin/pets", icon: "paw-print", available: true, roles: [ "admin", "owner", "resident" ] },
+      { key: "parking", href: "/admin/parking", icon: "square-parking", available: true, roles: [ "admin" ] },
+      { key: "commonAreas", href: "/admin/common-areas", icon: "trees", available: true, roles: [ "admin" ] },
+      { key: "reservations", href: "/admin/reservations", icon: "calendar-clock", available: true, roles: [ "admin", "owner", "resident" ] },
     ],
   },
   {
     key: "administration",
     accent: { text: "text-secondary-700", bg: "bg-secondary-700" },
     items: [
-      { key: "billing", href: "/admin/invoices", icon: "credit-card", available: false },
-      { key: "payments", href: "/admin/payments", icon: "wallet", available: false },
-      { key: "delinquency", href: "/admin/delinquency", icon: "trending-down", available: false },
-      { key: "operations", href: "/admin/maintenance-requests", icon: "wrench", available: false },
-      { key: "maintenance", href: "/admin/maintenance", icon: "wrench", available: false },
+      { key: "billing", href: "/admin/invoices", icon: "credit-card", available: false, roles: [ "admin", "owner" ] },
+      { key: "payments", href: "/admin/payments", icon: "wallet", available: false, roles: [ "admin", "owner" ] },
+      { key: "delinquency", href: "/admin/delinquency", icon: "trending-down", available: false, roles: [ "admin" ] },
+      { key: "operations", href: "/admin/maintenance-requests", icon: "wrench", available: false, roles: [ "admin", "owner", "resident" ] },
+      { key: "maintenance", href: "/admin/maintenance", icon: "wrench", available: false, roles: [ "admin" ] },
     ],
   },
   {
     key: "community",
     accent: { text: "text-brand-700", bg: "bg-brand-700" },
     items: [
-      { key: "announcements", href: "/admin/announcements", icon: "megaphone", available: false },
-      { key: "pqrs", href: "/admin/support-tickets", icon: "message-square-warning", available: false },
-      { key: "notifications", href: "/admin/notifications", icon: "bell", available: false },
+      { key: "announcements", href: "/admin/announcements", icon: "megaphone", available: false, roles: [ "admin", "owner", "resident", "guard" ] },
+      { key: "pqrs", href: "/admin/support-tickets", icon: "message-square-warning", available: true, roles: [ "admin", "owner", "resident" ] },
+      { key: "notifications", href: "/admin/notifications", icon: "bell", available: false, roles: [ "admin", "owner", "resident", "guard" ] },
     ],
   },
   {
     key: "control",
     accent: { text: "text-secondary-700", bg: "bg-secondary-700" },
     items: [
-      { key: "access", href: "/admin/access", icon: "door-open", available: false },
-      { key: "visitors", href: "/admin/visitors", icon: "contact-round", available: false },
-      { key: "security", href: "/admin/guards", icon: "shield-check", available: false },
-      { key: "logs", href: "/admin/logs", icon: "scroll-text", available: false },
+      { key: "access", href: "/admin/access", icon: "door-open", available: false, roles: [ "admin", "guard" ] },
+      { key: "vehicles", href: "/admin/vehicles", icon: "car", available: true, roles: [ "admin", "guard" ] },
+      { key: "visitors", href: "/admin/visitors", icon: "contact-round", available: false, roles: [ "admin", "guard" ] },
+      { key: "security", href: "/admin/guards", icon: "shield-check", available: true, roles: [ "admin", "guard" ] },
+      { key: "logs", href: "/admin/logs", icon: "scroll-text", available: false, roles: [ "admin", "guard" ] },
     ],
   },
 ];
 
-function findActiveGroupKey(pathname: string): string | undefined {
-  return GROUPS.find((group) => group.items.some((item) => item.href === pathname))?.key;
+/** Platform-operator tools — only ever shown to a super_admin, regardless of which (if any) condominium space they're currently in. */
+const PLATFORM_GROUP: SidebarGroup = {
+  key: "platform",
+  accent: { text: "text-brand-700", bg: "bg-brand-700" },
+  items: [
+    { key: "condominiums", href: "/admin/condominiums", icon: "building", available: true, roles: [ "platform" ] },
+    { key: "clients", href: "/admin/clients", icon: "user-round", available: true, roles: [ "platform" ] },
+  ],
+};
+
+function findActiveGroupKey(pathname: string, groups: SidebarGroup[]): string | undefined {
+  return groups.find((group) => group.items.some((item) => item.href === pathname))?.key;
 }
 
 /** Maps a hovered row's key (static rows or a group item key) to its i18n message key. */
@@ -119,11 +144,26 @@ function SidebarTooltip({ label, position }: { label: string; position: TooltipP
   );
 }
 
-export function Sidebar() {
+export function Sidebar({
+  isSuperAdmin = false,
+  activeSpaceRole,
+}: {
+  isSuperAdmin?: boolean;
+  activeSpaceRole?: SpaceRole;
+}) {
   const t = useTranslations("AdminPage");
   const pathname = usePathname();
+  // A super_admin is either "in" a condominium (acting as admin/owner/
+  // resident/guard there) or "in" the platform ("platform" is the only
+  // non-condominium role) — never both at once, so the two navs are
+  // mutually exclusive. Every other role's sidebar is unaffected.
+  const isInPlatformSpace = activeSpaceRole === "platform";
+  const groups = [
+    ...(isSuperAdmin && isInPlatformSpace ? [ PLATFORM_GROUP ] : []),
+    ...(isSuperAdmin && isInPlatformSpace ? [] : GROUPS),
+  ];
   const [ openGroup, setOpenGroup ] = useState<string | undefined>(() =>
-    findActiveGroupKey(pathname)
+    findActiveGroupKey(pathname, groups)
   );
   const [ collapsed, setCollapsed ] = useState(false);
   const [ tooltip, setTooltip ] = useState<{ key: string; position: TooltipPosition } | null>(null);
@@ -236,8 +276,10 @@ export function Sidebar() {
           </Link>
         </div>
 
-        {GROUPS.map((group) => {
-          const availableItems = group.items.filter((item) => item.available);
+        {groups.map((group) => {
+          const availableItems = group.items.filter(
+            (item) => item.available && (!activeSpaceRole || item.roles.includes(activeSpaceRole))
+          );
           if (availableItems.length === 0) return null;
 
           const isOpen = openGroup === group.key && !collapsed;

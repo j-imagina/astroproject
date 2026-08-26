@@ -38,8 +38,13 @@ export default async function SpacesPage({
   const spaces = await getMySpaces();
   const options = flattenSpaces(spaces);
 
-  if (countSpaces(spaces) === 0) {
+  if (countSpaces(spaces) === 0 && !user?.isSuperAdmin) {
     redirect({ href: "/admin", locale });
+  }
+
+  if (user?.isSuperAdmin) {
+    const t = await getTranslations({ locale, namespace: "SpacesPage" });
+    options.push({ role: "platform", id: "app", condominiumId: "", label: t("appOption") });
   }
 
   return <SpacesPicker locale={locale} options={options} />;

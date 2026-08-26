@@ -61,7 +61,6 @@ export default async function PersonsPage({
   return (
     <div className="flex-1 px-6 py-8 lg:px-10">
       <PersonsView
-        condominiumId={activeSpace.condominiumId}
         initialEntries={entries}
         towers={towersWithUnits}
         documentTypes={documentTypes}

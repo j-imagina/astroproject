@@ -46,13 +46,11 @@ function compareEntries(
 }
 
 export function PersonsView({
-  condominiumId,
   initialEntries,
   towers,
   documentTypes,
   tourCompleted,
 }: {
-  condominiumId: string;
   initialEntries: PersonDirectoryEntry[];
   towers: TowerWithUnits[];
   documentTypes: DocumentType[];
@@ -67,7 +65,6 @@ export function PersonsView({
   const [ sortDirection, setSortDirection ] = useState<SortDirection>("asc");
   const [ page, setPage ] = useState(1);
   const [ createOpen, setCreateOpen ] = useState(false);
-  const [ selectedRole, setSelectedRole ] = useState<"resident" | "owner" | "guard" | undefined>();
   const [ formError, setFormError ] = useState<{ code: ApiErrorCode; fields?: string[] } | undefined>();
   const [ isPending, startTransition ] = useTransition();
 
@@ -181,19 +178,16 @@ export function PersonsView({
       formData.set("documentTypeId", values.documentTypeId);
       formData.set("documentNumber", values.documentNumber);
 
-      const result = await createPersonAction(condominiumId, formData);
+      const result = await createPersonAction(formData);
       if (result.error) {
         setFormError({ code: result.error, fields: result.fields });
         return;
       }
 
       setCreateOpen(false);
-      setSelectedRole(undefined);
       router.refresh();
     });
   };
-
-  const needsUnit = selectedRole === "resident" || selectedRole === "owner";
 
   const personFields: DynamicFieldConfig<CreatePersonFormValues>[] = [
     {
@@ -205,21 +199,16 @@ export function PersonsView({
       options: [
         { value: "resident", label: t("roles.resident") },
         { value: "owner", label: t("roles.owner") },
-        { value: "guard", label: t("roles.guard") },
       ],
     },
-    ...(needsUnit
-      ? [
-          {
-            name: "unitId" as const,
-            label: t("personForm.unitLabel"),
-            placeholder: t("personForm.unitPlaceholder"),
-            type: "select" as const,
-            icon: <Icon name="door-closed" size={18} strokeWidth={1.75} />,
-            options: allUnits,
-          },
-        ]
-      : []),
+    {
+      name: "unitId",
+      label: t("personForm.unitLabel"),
+      placeholder: t("personForm.unitPlaceholder"),
+      type: "select",
+      icon: <Icon name="door-closed" size={18} strokeWidth={1.75} />,
+      options: allUnits,
+    },
     {
       name: "documentTypeId",
       label: t("personForm.documentTypeLabel"),
@@ -520,10 +509,7 @@ export function PersonsView({
 
       <Modal
         open={createOpen}
-        onClose={() => {
-          setCreateOpen(false);
-          setSelectedRole(undefined);
-        }}
+        onClose={() => setCreateOpen(false)}
         title={t("addPerson")}
         description={t("addPersonDescription")}
         icon={<Icon name="user-plus" size={20} strokeWidth={1.75} />}
@@ -532,9 +518,6 @@ export function PersonsView({
           fields={personFields}
           schema={createPersonSchema}
           onSubmit={handleCreatePerson}
-          onFieldChange={(name, value) => {
-            if (name === "role") setSelectedRole(value as "resident" | "owner" | "guard");
-          }}
           translateError={(message) => t(`personForm.validation.${message}`)}
           submitLabel={t("personForm.submit")}
           submittingLabel={t("personForm.submitting")}

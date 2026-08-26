@@ -26,7 +26,14 @@ import {
   type Invoice,
   type Payment,
   type CommonArea,
+  type CreateCommonAreaInput,
   type CommonAreaReservation,
+  type CreateReservationInput,
+  type AvailabilitySlot,
+  type SupportTicket,
+  type CreateSupportTicketInput,
+  type SupportMessage,
+  type CreateSupportMessageInput,
   type PersonDirectoryEntry,
   type PersonRole,
   type RegisterOwnerInput,
@@ -40,6 +47,20 @@ import {
   type UpdateCondominiumSettingsInput,
   type ClaimableCode,
   type PersonTourProgress,
+  type Pet,
+  type PetType,
+  type CreatePetInput,
+  type Permissions,
+  type CondominiumSummary,
+  type ParkingSpot,
+  type CreateParkingSpotInput,
+  type Vehicle,
+  type CreateVehicleInput,
+  type UpdatePersonInput,
+  type Guard,
+  type UpdateGuardInput,
+  type GuardShift,
+  type CreateGuardShiftInput,
 } from "./types";
 
 /**
@@ -108,6 +129,23 @@ export async function getMySpaces(accessToken: string): Promise<MySpaces> {
   return apiFetch<MySpaces>("/api/auth/me/spaces", { accessToken });
 }
 
+/**
+ * Resolves the caller's role for one specific space (condominiumId for
+ * admin/guard, unitId for owner/resident) and the module permission map
+ * that goes with it — a UI-gating hint, not the authorization boundary
+ * (RLS still is). Role is always re-derived server-side from the
+ * caller's real spaces, never trusted from the request.
+ */
+export async function getMyPermissions(
+  accessToken: string,
+  params: { condominiumId?: string; unitId?: string }
+): Promise<Permissions> {
+  const query = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([ , value ]) => value !== undefined)) as Record<string, string>
+  );
+  return apiFetch<Permissions>(`/api/auth/me/permissions?${query}`, { accessToken });
+}
+
 /** Shape of the paginated list envelope every createCrudRouter list route returns. */
 type ApiList<T> = { items: T[]; pagination: { page: number; pageSize: number; total: number } };
 
@@ -115,6 +153,25 @@ export async function listDocumentTypes(countryId?: string): Promise<DocumentTyp
   const query = countryId ? `?${new URLSearchParams({ countryId })}` : "";
   const { items } = await apiFetch<ApiList<DocumentType>>(`/api/document-types${query}`);
   return items;
+}
+
+/**
+ * Every condominium visible to the caller. For a regular admin/guard this
+ * is just the ones they belong to (RLS); for a super_admin, RLS returns
+ * every condominium on the platform (fn_is_super_admin folds into
+ * fn_is_condo_admin, which condominiums_select_member is built on).
+ */
+export async function listCondominiums(accessToken: string): Promise<Condominium[]> {
+  const query = new URLSearchParams({ pageSize: "100" });
+  const { items } = await apiFetch<ApiList<Condominium>>(`/api/condominiums?${query}`, { accessToken });
+  return items;
+}
+
+export async function getCondominiumSummary(
+  accessToken: string,
+  condominiumId: string
+): Promise<CondominiumSummary> {
+  return apiFetch<CondominiumSummary>(`/api/reports/condominium-summary/${condominiumId}`, { accessToken });
 }
 
 export async function getCondominium(accessToken: string, id: string): Promise<Condominium> {
@@ -217,10 +274,115 @@ export async function getUnit(accessToken: string, id: string): Promise<Unit> {
   return apiFetch<Unit>(`/api/units/${id}`, { accessToken });
 }
 
+export async function updateUnit(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateUnitInput>
+): Promise<Unit> {
+  return apiFetch<Unit>(`/api/units/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
 export async function listUnitTypes(accessToken: string, condominiumId: string): Promise<UnitType[]> {
   const query = new URLSearchParams({ condominiumId, pageSize: "100" });
   const { items } = await apiFetch<ApiList<UnitType>>(`/api/unit-types?${query}`, { accessToken });
   return items;
+}
+
+/** Per-condominium pet catalog (dog/cat/other, seeded by default — see fn_seed_default_catalogs). */
+export async function listPetTypes(accessToken: string, condominiumId: string): Promise<PetType[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<PetType>>(`/api/pet-types?${query}`, { accessToken });
+  return items;
+}
+
+/** Every pet this person is responsible for. */
+export async function listPetsForPerson(accessToken: string, responsiblePersonId: string): Promise<Pet[]> {
+  const query = new URLSearchParams({ responsiblePersonId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<Pet>>(`/api/pets?${query}`, { accessToken });
+  return items;
+}
+
+/** Every pet registered to a given unit. */
+export async function listPetsForUnit(accessToken: string, unitId: string): Promise<Pet[]> {
+  const query = new URLSearchParams({ unitId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<Pet>>(`/api/pets?${query}`, { accessToken });
+  return items;
+}
+
+export async function createPet(accessToken: string, input: CreatePetInput): Promise<Pet> {
+  return apiFetch<Pet>("/api/pets", { method: "POST", body: input, accessToken });
+}
+
+export async function deletePet(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/pets/${id}`, { method: "DELETE", accessToken });
+}
+
+export async function updatePet(accessToken: string, id: string, input: Partial<CreatePetInput>): Promise<Pet> {
+  return apiFetch<Pet>(`/api/pets/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+/** Every parking spot in the condominium. */
+export async function listParkingSpots(accessToken: string, condominiumId: string): Promise<ParkingSpot[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<ParkingSpot>>(`/api/parking-spots?${query}`, { accessToken });
+  return items;
+}
+
+export async function getParkingSpot(accessToken: string, id: string): Promise<ParkingSpot> {
+  return apiFetch<ParkingSpot>(`/api/parking-spots/${id}`, { accessToken });
+}
+
+export async function createParkingSpot(
+  accessToken: string,
+  input: CreateParkingSpotInput
+): Promise<ParkingSpot> {
+  return apiFetch<ParkingSpot>("/api/parking-spots", { method: "POST", body: input, accessToken });
+}
+
+export async function deleteParkingSpot(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/parking-spots/${id}`, { method: "DELETE", accessToken });
+}
+
+export async function updateParkingSpot(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateParkingSpotInput>
+): Promise<ParkingSpot> {
+  return apiFetch<ParkingSpot>(`/api/parking-spots/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+/** Every vehicle this person is responsible for. */
+export async function listVehiclesForPerson(accessToken: string, responsiblePersonId: string): Promise<Vehicle[]> {
+  const query = new URLSearchParams({ responsiblePersonId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<Vehicle>>(`/api/vehicles?${query}`, { accessToken });
+  return items;
+}
+
+/** Every vehicle registered to a given unit. */
+export async function listVehiclesForUnit(accessToken: string, unitId: string): Promise<Vehicle[]> {
+  const query = new URLSearchParams({ unitId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<Vehicle>>(`/api/vehicles?${query}`, { accessToken });
+  return items;
+}
+
+export async function createVehicle(accessToken: string, input: CreateVehicleInput): Promise<Vehicle> {
+  return apiFetch<Vehicle>("/api/vehicles", { method: "POST", body: input, accessToken });
+}
+
+export async function deleteVehicle(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/vehicles/${id}`, { method: "DELETE", accessToken });
+}
+
+export async function getVehicle(accessToken: string, id: string): Promise<Vehicle> {
+  return apiFetch<Vehicle>(`/api/vehicles/${id}`, { accessToken });
+}
+
+export async function updateVehicle(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateVehicleInput>
+): Promise<Vehicle> {
+  return apiFetch<Vehicle>(`/api/vehicles/${id}`, { method: "PATCH", body: input, accessToken });
 }
 
 export async function getTower(accessToken: string, id: string): Promise<Tower> {
@@ -293,6 +455,14 @@ export async function hasParkingSpotForUnit(accessToken: string, unitId: string)
 
 export async function getPerson(accessToken: string, id: string): Promise<Person> {
   return apiFetch<Person>(`/api/people/${id}`, { accessToken });
+}
+
+export async function updatePerson(
+  accessToken: string,
+  id: string,
+  input: Partial<UpdatePersonInput>
+): Promise<Person> {
+  return apiFetch<Person>(`/api/people/${id}`, { method: "PATCH", body: input, accessToken });
 }
 
 /** Full resident-contract history for a unit (active and past), newest start-date first. */
@@ -376,6 +546,25 @@ export async function listCommonAreas(
   return items;
 }
 
+export async function getCommonArea(accessToken: string, id: string): Promise<CommonArea> {
+  return apiFetch<CommonArea>(`/api/common-areas/${id}`, { accessToken });
+}
+
+export async function createCommonArea(
+  accessToken: string,
+  input: CreateCommonAreaInput
+): Promise<CommonArea> {
+  return apiFetch<CommonArea>("/api/common-areas", { method: "POST", body: input, accessToken });
+}
+
+export async function updateCommonArea(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateCommonAreaInput>
+): Promise<CommonArea> {
+  return apiFetch<CommonArea>(`/api/common-areas/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
 export async function listReservationsForPerson(
   accessToken: string,
   personId: string
@@ -385,6 +574,97 @@ export async function listReservationsForPerson(
     accessToken,
   });
   return items;
+}
+
+export async function listReservationsForCommonArea(
+  accessToken: string,
+  commonAreaId: string
+): Promise<CommonAreaReservation[]> {
+  const query = new URLSearchParams({ commonAreaId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<CommonAreaReservation>>(`/api/reservations?${query}`, {
+    accessToken,
+  });
+  return items;
+}
+
+export async function createReservation(
+  accessToken: string,
+  input: CreateReservationInput
+): Promise<CommonAreaReservation> {
+  return apiFetch<CommonAreaReservation>("/api/reservations", { method: "POST", body: input, accessToken });
+}
+
+export async function updateReservation(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateReservationInput>
+): Promise<CommonAreaReservation> {
+  return apiFetch<CommonAreaReservation>(`/api/reservations/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+/** Busy time ranges only — no personId/fee/status, so any condo member can check this before booking. */
+export async function getCommonAreaAvailability(
+  accessToken: string,
+  commonAreaId: string,
+  date: string
+): Promise<AvailabilitySlot[]> {
+  const query = new URLSearchParams({ date });
+  return apiFetch<AvailabilitySlot[]>(`/api/common-areas/${commonAreaId}/availability?${query}`, { accessToken });
+}
+
+export async function listSupportTicketsForPerson(
+  accessToken: string,
+  personId: string
+): Promise<SupportTicket[]> {
+  const query = new URLSearchParams({ personId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<SupportTicket>>(`/api/support-tickets?${query}`, { accessToken });
+  return items;
+}
+
+export async function getSupportTicket(accessToken: string, id: string): Promise<SupportTicket> {
+  return apiFetch<SupportTicket>(`/api/support-tickets/${id}`, { accessToken });
+}
+
+export async function createSupportTicket(
+  accessToken: string,
+  input: CreateSupportTicketInput
+): Promise<SupportTicket> {
+  return apiFetch<SupportTicket>("/api/support-tickets", { method: "POST", body: input, accessToken });
+}
+
+export async function updateSupportTicketStatus(
+  accessToken: string,
+  id: string,
+  status: SupportTicket[ "status" ]
+): Promise<SupportTicket> {
+  return apiFetch<SupportTicket>(`/api/support-tickets/${id}`, { method: "PATCH", body: { status }, accessToken });
+}
+
+export async function listSupportMessages(accessToken: string, ticketId: string): Promise<SupportMessage[]> {
+  const query = new URLSearchParams({ ticketId, pageSize: "200" });
+  const { items } = await apiFetch<ApiList<SupportMessage>>(`/api/support-messages?${query}`, { accessToken });
+  return items;
+}
+
+/**
+ * Every support message created after `since`, across every ticket the
+ * caller is authorized to see (RLS-scoped server-side — no ticketId/
+ * condominiumId needed here). One query for "what's new", instead of the
+ * per-ticket fan-out listSupportMessages would require to answer that.
+ */
+export async function listRecentSupportMessages(accessToken: string, since: string): Promise<SupportMessage[]> {
+  const query = new URLSearchParams({ since });
+  const { items } = await apiFetch<{ items: SupportMessage[] }>(`/api/support-messages/recent?${query}`, {
+    accessToken,
+  });
+  return items;
+}
+
+export async function createSupportMessage(
+  accessToken: string,
+  input: CreateSupportMessageInput
+): Promise<SupportMessage> {
+  return apiFetch<SupportMessage>("/api/support-messages", { method: "POST", body: input, accessToken });
 }
 
 /** Every person tied to the condominium, one row per role they hold (owner/resident/guard/admin). */
@@ -478,4 +758,47 @@ export async function registerGuard(
     body: input,
     accessToken,
   });
+}
+
+export async function listGuards(accessToken: string, condominiumId: string): Promise<Guard[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<Guard>>(`/api/guards?${query}`, { accessToken });
+  return items;
+}
+
+export async function getGuard(accessToken: string, id: string): Promise<Guard> {
+  return apiFetch<Guard>(`/api/guards/${id}`, { accessToken });
+}
+
+export async function updateGuard(
+  accessToken: string,
+  id: string,
+  input: Partial<UpdateGuardInput>
+): Promise<Guard> {
+  return apiFetch<Guard>(`/api/guards/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+export async function listGuardShifts(accessToken: string, guardId: string): Promise<GuardShift[]> {
+  const query = new URLSearchParams({ guardId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<GuardShift>>(`/api/guard-shifts?${query}`, { accessToken });
+  return items;
+}
+
+export async function createGuardShift(
+  accessToken: string,
+  input: CreateGuardShiftInput
+): Promise<GuardShift> {
+  return apiFetch<GuardShift>("/api/guard-shifts", { method: "POST", body: input, accessToken });
+}
+
+export async function updateGuardShift(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateGuardShiftInput>
+): Promise<GuardShift> {
+  return apiFetch<GuardShift>(`/api/guard-shifts/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+export async function deleteGuardShift(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/guard-shifts/${id}`, { method: "DELETE", accessToken });
 }

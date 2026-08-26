@@ -3,10 +3,12 @@
 import {
   createTower as apiCreateTower,
   createUnit as apiCreateUnit,
+  updateUnit as apiUpdateUnit,
   listUnits as apiListUnits,
   updateTower as apiUpdateTower,
   closeOwnerUnit as apiCloseOwnerUnit,
   registerOwner as apiRegisterOwner,
+  addResidentContractOccupant as apiAddResidentContractOccupant,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import {
@@ -16,7 +18,12 @@ import {
   type Unit,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
-import { createTowerSchema, createUnitSchema, transferOwnershipSchema } from "./validation";
+import {
+  createTowerSchema,
+  createUnitSchema,
+  transferOwnershipSchema,
+  addResidentOccupantSchema,
+} from "./validation";
 
 export type CreateTowerResult =
   | { error: ApiErrorCode; tower?: undefined }
@@ -138,6 +145,45 @@ export async function createUnitAction(
   }
 }
 
+export type UpdateUnitResult =
+  | { error: ApiErrorCode; unit?: undefined }
+  | { error?: undefined; unit: Unit };
+
+export async function updateUnitAction(
+  unitId: string,
+  maxFloor: number | undefined,
+  formData: FormData
+): Promise<UpdateUnitResult> {
+  const parsed = createUnitSchema(maxFloor).safeParse({
+    number: formData.get("number"),
+    floor: formData.get("floor"),
+    unitTypeId: formData.get("unitTypeId"),
+    areaM2: formData.get("areaM2"),
+  });
+
+  if (!parsed.success) {
+    return { error: "VALIDATION_ERROR" };
+  }
+
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    const unit = await apiUpdateUnit(session.accessToken, unitId, {
+      number: parsed.data.number,
+      floor: parsed.data.floor,
+      unitTypeId: parsed.data.unitTypeId,
+      areaM2: parsed.data.areaM2,
+    });
+    return { unit };
+  } catch (err) {
+    const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
+    return { error: code };
+  }
+}
+
 export type TransferOwnershipResult = { error?: ApiErrorCode; fields?: string[] };
 
 /**
@@ -182,6 +228,60 @@ export async function transferOwnershipAction(
     });
 
     return {};
+  } catch (err) {
+    if (err instanceof ApiClientError) {
+      const fields =
+        err.code === "VALIDATION_ERROR"
+          ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
+          : undefined;
+      return { error: err.code, fields };
+    }
+    return { error: "INTERNAL_ERROR" };
+  }
+}
+
+export type AddResidentOccupantResult = {
+  error?: ApiErrorCode;
+  fields?: string[];
+  occupantId?: string;
+};
+
+/** Adds another occupant (e.g. a family member) to an already-existing resident contract, without opening a new one. */
+export async function addResidentOccupantAction(
+  residentContractId: string,
+  formData: FormData
+): Promise<AddResidentOccupantResult> {
+  const parsed = addResidentOccupantSchema.safeParse({
+    firstName: formData.get("firstName"),
+    lastName: formData.get("lastName"),
+    documentTypeId: formData.get("documentTypeId"),
+    documentNumber: formData.get("documentNumber"),
+    phone: formData.get("phone") || undefined,
+    email: formData.get("email") || undefined,
+    isMinor: formData.get("isMinor") === "true",
+  });
+
+  if (!parsed.success) {
+    return { error: "VALIDATION_ERROR", fields: Object.keys(parsed.error.flatten().fieldErrors) };
+  }
+
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    const { occupantId } = await apiAddResidentContractOccupant(session.accessToken, {
+      residentContractId,
+      documentTypeId: parsed.data.documentTypeId,
+      documentNumber: parsed.data.documentNumber,
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName,
+      phone: parsed.data.phone || undefined,
+      email: parsed.data.email || undefined,
+      isMinor: parsed.data.isMinor,
+    });
+    return { occupantId };
   } catch (err) {
     if (err instanceof ApiClientError) {
       const fields =

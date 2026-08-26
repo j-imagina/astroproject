@@ -1,19 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { Modal } from "@/components/ui/modal";
+import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
+import { addPetAction, deletePetAction, updatePersonAction } from "../actions";
+import { addPetSchema, editPersonSchema, type AddPetFormValues, type EditPersonFormValues } from "../validation";
 import type {
+  ApiErrorCode,
   CommonAreaReservation,
+  DocumentType,
   Invoice,
   Payment,
   Person,
   PersonDirectoryEntry,
   PersonRole,
+  Pet,
+  PetType,
 } from "@/lib/auth/types";
 
 export type InvoiceWithPayments = { invoice: Invoice; payments: Payment[] };
@@ -60,22 +68,48 @@ const TONE_TEXT_CLASSES = {
   neutral: "text-text-secondary",
 } as const;
 
-type SectionKey = "roles" | "invoices" | "reservations";
+type SectionKey = "roles" | "invoices" | "reservations" | "pets" | "guard";
 
 export function PersonDetailView({
-  person,
+  person: initialPerson,
   entries,
   invoices,
   reservations,
+  pets: initialPets,
+  petTypes,
+  canCreatePets,
+  canDeletePets,
+  documentTypes,
+  canUpdatePerson,
+  isGuard,
+  guardId,
 }: {
   person: Person;
   entries: PersonDirectoryEntry[];
   invoices: InvoiceWithPayments[];
   reservations: ReservationEntry[];
+  pets: Pet[];
+  petTypes: PetType[];
+  /** UI-gating hints from GET /me/permissions (modules.pets) — a guard, for example, is read-only here. */
+  canCreatePets: boolean;
+  canDeletePets: boolean;
+  documentTypes: DocumentType[];
+  canUpdatePerson: boolean;
+  /** Guards don't reserve, don't own pets, and aren't invoiced — those tabs are swapped for a Guards-section link. */
+  isGuard: boolean;
+  guardId?: string;
 }) {
   const t = useTranslations("PersonsPage");
   const format = useFormatter();
+  const [ person, setPerson ] = useState<Person>(initialPerson);
   const [ section, setSection ] = useState<SectionKey>("roles");
+  const [ editPersonOpen, setEditPersonOpen ] = useState(false);
+  const [ editPersonError, setEditPersonError ] = useState<{ code: ApiErrorCode; fields?: string[] } | undefined>();
+  const [ isEditingPerson, startEditPerson ] = useTransition();
+  const [ pets, setPets ] = useState<Pet[]>(initialPets);
+  const [ addPetOpen, setAddPetOpen ] = useState(false);
+  const [ petFormError, setPetFormError ] = useState<{ code: ApiErrorCode; fields?: string[] } | undefined>();
+  const [ isPetPending, startPetTransition ] = useTransition();
 
   const name = `${person.firstName} ${person.lastName}`.trim();
   const roleCounts = entries.reduce(
@@ -89,11 +123,156 @@ export function PersonDetailView({
   const formatCurrency = (value: number) =>
     format.number(value, { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
-  const SECTIONS: { key: SectionKey; label: string; count: number }[] = [
-    { key: "roles", label: t("detail.tabs.roles"), count: entries.length },
-    { key: "invoices", label: t("detail.tabs.invoices"), count: invoices.length },
-    { key: "reservations", label: t("detail.tabs.reservations"), count: reservations.length },
+  const unitOptions = Array.from(
+    new Map(
+      entries
+        .filter((entry) => entry.unitId)
+        .map((entry) => [
+          entry.unitId!,
+          { value: entry.unitId!, label: [ entry.towerName, entry.unitNumber ].filter(Boolean).join(" · ") },
+        ])
+    ).values()
+  );
+
+  const handleUpdatePerson = (values: EditPersonFormValues) => {
+    setEditPersonError(undefined);
+    startEditPerson(async () => {
+      const formData = new FormData();
+      formData.set("firstName", values.firstName);
+      formData.set("lastName", values.lastName);
+      formData.set("documentTypeId", values.documentTypeId);
+      formData.set("documentNumber", values.documentNumber);
+      if (values.phone) formData.set("phone", values.phone);
+      if (values.email) formData.set("email", values.email);
+
+      const result = await updatePersonAction(person.id, formData);
+      if (result.error || !result.person) {
+        setEditPersonError({ code: result.error ?? "INTERNAL_ERROR", fields: result.fields });
+        return;
+      }
+
+      setPerson(result.person);
+      setEditPersonOpen(false);
+    });
+  };
+
+  const editPersonFields: DynamicFieldConfig<EditPersonFormValues>[] = [
+    {
+      name: "firstName",
+      label: t("personForm.fieldNames.firstName"),
+      type: "text",
+      icon: <Icon name="user" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "lastName",
+      label: t("personForm.fieldNames.lastName"),
+      type: "text",
+      icon: <Icon name="user" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "documentTypeId",
+      label: t("personForm.documentTypeLabel"),
+      placeholder: t("personForm.documentTypePlaceholder"),
+      type: "select",
+      icon: <Icon name="badge-check" size={18} strokeWidth={1.75} />,
+      options: documentTypes.map((docType) => ({
+        value: docType.id,
+        label:
+          docType.code && t.has(`personForm.documentTypes.${docType.code}`)
+            ? t(`personForm.documentTypes.${docType.code}`)
+            : docType.name,
+      })),
+    },
+    {
+      name: "documentNumber",
+      label: t("personForm.documentNumberLabel"),
+      placeholder: t("personForm.documentNumberPlaceholder"),
+      type: "text",
+      icon: <Icon name="hash" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "phone",
+      label: t("detail.editPerson.phoneLabel"),
+      type: "tel",
+      icon: <Icon name="phone" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "email",
+      label: t("detail.editPerson.emailLabel"),
+      type: "email",
+      icon: <Icon name="mail" size={18} strokeWidth={1.75} />,
+    },
   ];
+
+  const handleAddPet = (values: AddPetFormValues) => {
+    setPetFormError(undefined);
+    startPetTransition(async () => {
+      const formData = new FormData();
+      formData.set("name", values.name);
+      if (values.petTypeId) formData.set("petTypeId", values.petTypeId);
+      if (values.unitId) formData.set("unitId", values.unitId);
+
+      const result = await addPetAction(person.id, formData);
+      if (result.error || !result.pet) {
+        setPetFormError({ code: result.error ?? "INTERNAL_ERROR", fields: result.fields });
+        return;
+      }
+
+      setPets((prev) => [ ...prev, result.pet! ]);
+      setAddPetOpen(false);
+    });
+  };
+
+  const handleDeletePet = (petId: string) => {
+    if (!window.confirm(t("detail.pets.confirmDelete"))) return;
+    startPetTransition(async () => {
+      const result = await deletePetAction(petId);
+      if (result.error) return;
+      setPets((prev) => prev.filter((pet) => pet.id !== petId));
+    });
+  };
+
+  const petFields: DynamicFieldConfig<AddPetFormValues>[] = [
+    {
+      name: "name",
+      label: t("detail.pets.form.nameLabel"),
+      placeholder: t("detail.pets.form.namePlaceholder"),
+      type: "text",
+      icon: <Icon name="paw-print" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "petTypeId",
+      label: t("detail.pets.form.typeLabel"),
+      placeholder: t("detail.pets.form.typePlaceholder"),
+      type: "select",
+      icon: <Icon name="tag" size={18} strokeWidth={1.75} />,
+      options: petTypes.map((petType) => ({ value: petType.id, label: petType.name })),
+    },
+    ...(unitOptions.length > 0
+      ? [
+          {
+            name: "unitId" as const,
+            label: t("detail.pets.form.unitLabel"),
+            placeholder: t("detail.pets.form.unitPlaceholder"),
+            type: "select" as const,
+            icon: <Icon name="building-2" size={18} strokeWidth={1.75} />,
+            options: unitOptions,
+          },
+        ]
+      : []),
+  ];
+
+  const SECTIONS: { key: SectionKey; label: string; count: number }[] = isGuard
+    ? [
+        { key: "roles", label: t("detail.tabs.roles"), count: entries.length },
+        { key: "guard", label: t("detail.tabs.guard"), count: 0 },
+      ]
+    : [
+        { key: "roles", label: t("detail.tabs.roles"), count: entries.length },
+        { key: "invoices", label: t("detail.tabs.invoices"), count: invoices.length },
+        { key: "reservations", label: t("detail.tabs.reservations"), count: reservations.length },
+        { key: "pets", label: t("detail.tabs.pets"), count: pets.length },
+      ];
 
   return (
     <div>
@@ -105,33 +284,45 @@ export function PersonDetailView({
         {t("detail.backToPersons")}
       </Link>
 
-      <div className="mt-4 flex items-center gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-          <Icon name="user" size={26} strokeWidth={1.75} />
-        </span>
-        <div className="min-w-0">
-          <h1 className="truncate font-heading text-2xl font-bold text-text-primary">{name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-text-secondary">
-            {person.documentNumber && (
-              <span className="flex items-center gap-1">
-                <Icon name="hash" size={13} strokeWidth={2} />
-                {person.documentNumber}
-              </span>
-            )}
-            {person.phone && (
-              <span className="flex items-center gap-1">
-                <Icon name="phone" size={13} strokeWidth={2} />
-                {person.phone}
-              </span>
-            )}
-            {person.email && (
-              <span className="flex items-center gap-1">
-                <Icon name="mail" size={13} strokeWidth={2} />
-                {person.email}
-              </span>
-            )}
-          </p>
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+        <div className="flex items-center gap-4 min-w-0">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
+            <Icon name="user" size={26} strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate font-heading text-2xl font-bold text-text-primary">{name}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-text-secondary">
+              {person.documentNumber && (
+                <span className="flex items-center gap-1">
+                  <Icon name="hash" size={13} strokeWidth={2} />
+                  {person.documentNumber}
+                </span>
+              )}
+              {person.phone && (
+                <span className="flex items-center gap-1">
+                  <Icon name="phone" size={13} strokeWidth={2} />
+                  {person.phone}
+                </span>
+              )}
+              {person.email && (
+                <span className="flex items-center gap-1">
+                  <Icon name="mail" size={13} strokeWidth={2} />
+                  {person.email}
+                </span>
+              )}
+            </p>
+          </div>
         </div>
+        {canUpdatePerson && (
+          <button
+            type="button"
+            onClick={() => setEditPersonOpen(true)}
+            className="flex shrink-0 items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
+          >
+            <Icon name="pencil" size={14} strokeWidth={1.75} />
+            {t("detail.editPerson.title")}
+          </button>
+        )}
       </div>
 
       <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
@@ -190,15 +381,92 @@ export function PersonDetailView({
             className="p-5"
           >
             {section === "roles" && <RolesSection entries={entries} formatDate={formatDate} t={t} />}
+            {section === "guard" && <GuardSection guardId={guardId} t={t} />}
             {section === "invoices" && (
               <InvoicesSection invoices={invoices} formatDate={formatDate} formatCurrency={formatCurrency} t={t} />
             )}
             {section === "reservations" && (
               <ReservationsSection reservations={reservations} formatDate={formatDate} t={t} />
             )}
+            {section === "pets" && (
+              <PetsSection
+                pets={pets}
+                petTypes={petTypes}
+                unitOptions={unitOptions}
+                onAdd={() => setAddPetOpen(true)}
+                onDelete={handleDeletePet}
+                canCreate={canCreatePets}
+                canDelete={canDeletePets}
+                t={t}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <Modal
+        open={addPetOpen}
+        onClose={() => setAddPetOpen(false)}
+        title={t("detail.pets.addPet")}
+        description={t("detail.pets.addPetDescription")}
+        icon={<Icon name="paw-print" size={20} strokeWidth={1.75} />}
+      >
+        <DynamicForm
+          fields={petFields}
+          schema={addPetSchema}
+          onSubmit={handleAddPet}
+          translateError={(message) => t(`detail.pets.form.validation.${message}`)}
+          submitLabel={t("detail.pets.form.submit")}
+          submittingLabel={t("detail.pets.form.submitting")}
+          pending={isPetPending}
+          formError={
+            petFormError
+              ? petFormError.fields?.length
+                ? t("form.errors.VALIDATION_ERROR_FIELDS", { fields: petFormError.fields.join(", ") })
+                : t(`form.errors.${petFormError.code}`)
+              : undefined
+          }
+        />
+      </Modal>
+
+      <Modal
+        open={editPersonOpen}
+        onClose={() => setEditPersonOpen(false)}
+        title={t("detail.editPerson.title")}
+        description={t("detail.editPerson.description")}
+        icon={<Icon name="pencil" size={20} strokeWidth={1.75} />}
+      >
+        <DynamicForm
+          fields={editPersonFields}
+          schema={editPersonSchema}
+          onSubmit={handleUpdatePerson}
+          translateError={(message) => t(`personForm.validation.${message}`)}
+          submitLabel={t("detail.editPerson.saveChanges")}
+          submittingLabel={t("personForm.submitting")}
+          pending={isEditingPerson}
+          formError={
+            editPersonError
+              ? editPersonError.fields?.length
+                ? t("personForm.errors.VALIDATION_ERROR_FIELDS", {
+                    fields: editPersonError.fields
+                      .map((field) =>
+                        t.has(`personForm.fieldNames.${field}`) ? t(`personForm.fieldNames.${field}`) : field
+                      )
+                      .join(", "),
+                  })
+                : t(`personForm.errors.${editPersonError.code}`)
+              : undefined
+          }
+          defaultValues={{
+            firstName: person.firstName,
+            lastName: person.lastName,
+            documentTypeId: person.documentTypeId,
+            documentNumber: person.documentNumber,
+            phone: person.phone,
+            email: person.email,
+          }}
+        />
+      </Modal>
     </div>
   );
 }
@@ -255,6 +523,28 @@ function RolesSection({
         </li>
       ))}
     </ul>
+  );
+}
+
+function GuardSection({ guardId, t }: { guardId?: string; t: ReturnType<typeof useTranslations> }) {
+  if (!guardId) {
+    return <EmptyState message={t("detail.guard.notFound")} />;
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-50 text-secondary-700 ring-4 ring-secondary-500/10">
+        <Icon name="shield-check" size={22} strokeWidth={1.75} />
+      </span>
+      <p className="max-w-sm text-sm font-medium text-text-secondary">{t("detail.guard.description")}</p>
+      <Link
+        href={`/admin/guards/${guardId}`}
+        className="mt-1 inline-flex items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
+      >
+        <Icon name="shield-check" size={14} strokeWidth={1.75} />
+        {t("detail.guard.viewProfile")}
+      </Link>
+    </div>
   );
 }
 
@@ -382,5 +672,79 @@ function ReservationsSection({
         </li>
       ))}
     </ul>
+  );
+}
+
+function PetsSection({
+  pets,
+  petTypes,
+  unitOptions,
+  onAdd,
+  onDelete,
+  canCreate,
+  canDelete,
+  t,
+}: {
+  pets: Pet[];
+  petTypes: PetType[];
+  unitOptions: { value: string; label: string }[];
+  onAdd: () => void;
+  onDelete: (petId: string) => void;
+  canCreate: boolean;
+  canDelete: boolean;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const petTypeName = (petTypeId?: string) => petTypes.find((type) => type.id === petTypeId)?.name;
+  const unitLabel = (unitId?: string) => unitOptions.find((option) => option.value === unitId)?.label;
+
+  return (
+    <div>
+      {canCreate && (
+        <div className="mb-3 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onAdd}
+            className="flex items-center gap-1.5 rounded-pill bg-brand-500 px-3.5 py-2 text-xs font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+          >
+            <Icon name="plus" size={14} strokeWidth={1.75} />
+            {t("detail.pets.addPet")}
+          </button>
+        </div>
+      )}
+
+      {pets.length === 0 ? (
+        <EmptyState message={t("detail.empty.pets")} />
+      ) : (
+        <ul className="flex flex-col gap-0.5">
+          {pets.map((pet) => (
+            <li key={pet.id}>
+              <div className="group flex flex-wrap items-center justify-between gap-3 rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-secondary-700">
+                    <Icon name="paw-print" size={16} strokeWidth={1.75} />
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-text-primary">{pet.name}</p>
+                    <p className="text-xs font-normal text-text-secondary">
+                      {[ petTypeName(pet.petTypeId), unitLabel(pet.unitId) ].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                  </div>
+                </div>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(pet.id)}
+                    aria-label={t("detail.pets.delete")}
+                    className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary opacity-0 transition-colors duration-150 group-hover:opacity-100 hover:bg-surface-1 hover:text-state-urgent-text"
+                  >
+                    <Icon name="trash-2" size={15} strokeWidth={1.75} />
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

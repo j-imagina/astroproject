@@ -8,7 +8,7 @@ import type { UseFormRegisterReturn } from "react-hook-form";
 
 export interface TextFieldProps {
   label: string;
-  type?: "text" | "email" | "password" | "tel" | "number";
+  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "time";
   icon?: React.ReactNode;
   error?: string;
   autoComplete?: string;

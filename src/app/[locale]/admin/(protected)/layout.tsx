@@ -17,7 +17,11 @@ export default async function AdminLayout({
 
   const activeSpace = await getActiveSpace();
   const spaces = await getMySpaces();
-  const hasMultipleSpaces = countSpaces(spaces) > 1;
+  // A super_admin always has the synthetic "App" (platform) option on top of
+  // their real spaces — see spaces/page.tsx — so they can pick between it
+  // and even a single real space.
+  const pickableSpaceCount = countSpaces(spaces) + (user?.isSuperAdmin ? 1 : 0);
+  const hasMultipleSpaces = pickableSpaceCount > 1;
 
   if (!activeSpace && hasMultipleSpaces) {
     redirect({ href: "/admin/spaces", locale });
@@ -25,7 +29,7 @@ export default async function AdminLayout({
 
   return (
     <div className="flex h-screen flex-1 overflow-hidden">
-      <Sidebar />
+      <Sidebar isSuperAdmin={user?.isSuperAdmin ?? false} activeSpaceRole={activeSpace?.role} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Topbar
           locale={locale}

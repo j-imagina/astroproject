@@ -10,6 +10,7 @@ import {
   getTower as apiGetTower,
   getUnit as apiGetUnit,
   getCondominium as apiGetCondominium,
+  getCondominiumSettings as apiGetCondominiumSettings,
   listUnitOccupancy as apiListUnitOccupancy,
   listUnitAccountStatus as apiListUnitAccountStatus,
   countVehiclesForUnit as apiCountVehiclesForUnit,
@@ -23,9 +24,28 @@ import {
   listInvoicesForUnit as apiListInvoicesForUnit,
   listPaymentsForInvoice as apiListPaymentsForInvoice,
   listCommonAreas as apiListCommonAreas,
+  getCommonArea as apiGetCommonArea,
   listReservationsForPerson as apiListReservationsForPerson,
+  listReservationsForCommonArea as apiListReservationsForCommonArea,
+  listSupportTicketsForPerson as apiListSupportTicketsForPerson,
+  getSupportTicket as apiGetSupportTicket,
+  listSupportMessages as apiListSupportMessages,
   listPeopleDirectory as apiListPeopleDirectory,
   getTourProgress as apiGetTourProgress,
+  listPetTypes as apiListPetTypes,
+  listPetsForPerson as apiListPetsForPerson,
+  listPetsForUnit as apiListPetsForUnit,
+  getMyPermissions as apiGetMyPermissions,
+  listCondominiums as apiListCondominiums,
+  getCondominiumSummary as apiGetCondominiumSummary,
+  listParkingSpots as apiListParkingSpots,
+  getParkingSpot as apiGetParkingSpot,
+  listVehiclesForPerson as apiListVehiclesForPerson,
+  listVehiclesForUnit as apiListVehiclesForUnit,
+  getVehicle as apiGetVehicle,
+  listGuards as apiListGuards,
+  getGuard as apiGetGuard,
+  listGuardShifts as apiListGuardShifts,
 } from "./api";
 import type {
   ActiveSpace,
@@ -45,9 +65,21 @@ import type {
   Payment,
   CommonArea,
   CommonAreaReservation,
+  SupportTicket,
+  SupportMessage,
   PersonDirectoryEntry,
   PersonRole,
   Condominium,
+  CondominiumSettings,
+  Pet,
+  PetType,
+  Permissions,
+  CondominiumSummary,
+  PlatformAdmin,
+  ParkingSpot,
+  Vehicle,
+  Guard,
+  GuardShift,
 } from "./types";
 
 /**
@@ -105,6 +137,52 @@ export function countSpaces(spaces: MySpaces): number {
   return spaces.adminOf.length + spaces.ownerOf.length + spaces.residentOf.length + spaces.guardOf.length;
 }
 
+/**
+ * Whether the platform tools (Condominiums/Clients — see sidebar.tsx's
+ * PLATFORM_GROUP) should be reachable right now. Being a super_admin
+ * alone isn't enough: if they've picked a real condominium as their
+ * active space (role "admin", "owner", "resident", or "guard"), they're
+ * "inside" that condominium, not the platform — same mutual exclusion the
+ * sidebar nav already enforces. They'd need to switch back to "App" via
+ * /admin/spaces first. No active space yet (role undefined) still counts
+ * as platform-reachable, matching the sidebar's default before a pick.
+ */
+export async function canAccessPlatform(): Promise<boolean> {
+  const user = await getCurrentUser();
+  if (!user?.isSuperAdmin) return false;
+
+  const activeSpace = await getActiveSpace();
+  return activeSpace === null || activeSpace.role === "platform";
+}
+
+/**
+ * Module permission hints (create/read/update/delete) for the current
+ * active space — a UI-gating helper, not the authorization boundary
+ * (RLS still enforces every request). Resolves condominiumId for an
+ * admin/guard space, unitId for an owner/resident space; a super_admin
+ * is recognized independently of any active space (see getCurrentUser).
+ */
+export const getPermissions = cache(async (): Promise<Permissions> => {
+  const session = await getSessionCookie();
+  const NONE_PERMISSIONS: Permissions = {
+    role: "none",
+    modules: {},
+  };
+  if (!session) return NONE_PERMISSIONS;
+
+  const activeSpace = await getActiveSpace();
+  const isUnitSpace = activeSpace?.role === "owner" || activeSpace?.role === "resident";
+
+  try {
+    return await apiGetMyPermissions(session.accessToken, {
+      condominiumId: activeSpace && !isUnitSpace ? activeSpace.condominiumId : undefined,
+      unitId: activeSpace && isUnitSpace ? activeSpace.id : undefined,
+    });
+  } catch {
+    return NONE_PERMISSIONS;
+  }
+});
+
 /** Every tower in the given condominium. Memoized per request/condominiumId pair. */
 export const getTowers = cache(async (condominiumId: string): Promise<Tower[]> => {
   const session = await getSessionCookie();
@@ -136,6 +214,76 @@ export const getCondominium = cache(async (id: string): Promise<Condominium | nu
 
   try {
     return await apiGetCondominium(session.accessToken, id);
+  } catch {
+    return null;
+  }
+});
+
+/** Which optional modules (pets, vehicles, parking, ...) are enabled for a condominium. */
+export const getCondominiumSettings = cache(async (condominiumId: string): Promise<CondominiumSettings | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetCondominiumSettings(session.accessToken, condominiumId);
+  } catch {
+    return null;
+  }
+});
+
+/** Every condominium visible to the caller — every one on the platform, for a super_admin. */
+export const getCondominiums = cache(async (): Promise<Condominium[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListCondominiums(session.accessToken);
+  } catch {
+    return [];
+  }
+});
+
+/**
+ * Every condominium administrator on the platform ("clients" of
+ * habitapp) — for a super_admin only. Aggregated by fanning out one
+ * people-directory (role=admin) call per condominium, the same shape
+ * used elsewhere (e.g. getPetsForCondominium), since there's no single
+ * "every admin" endpoint.
+ */
+export const getAllAdmins = cache(async (): Promise<PlatformAdmin[]> => {
+  const condominiums = await getCondominiums();
+  const entriesByCondo = await Promise.all(
+    condominiums.map((condominium) => getPeopleDirectory(condominium.id, "admin"))
+  );
+
+  const byPerson = new Map<string, PlatformAdmin>();
+  condominiums.forEach((condominium, index) => {
+    for (const entry of entriesByCondo[ index ]) {
+      const existing = byPerson.get(entry.personId);
+      if (existing) {
+        existing.condominiums.push({ id: condominium.id, name: condominium.name });
+        continue;
+      }
+      byPerson.set(entry.personId, {
+        personId: entry.personId,
+        name: `${entry.firstName} ${entry.lastName}`.trim(),
+        email: entry.email,
+        phone: entry.phone,
+        documentNumber: entry.documentNumber,
+        condominiums: [ { id: condominium.id, name: condominium.name } ],
+      });
+    }
+  });
+
+  return Array.from(byPerson.values());
+});
+
+export const getCondominiumSummary = cache(async (condominiumId: string): Promise<CondominiumSummary | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetCondominiumSummary(session.accessToken, condominiumId);
   } catch {
     return null;
   }
@@ -204,6 +352,154 @@ export const getUnitAccountStatusForTower = cache(
     }
   }
 );
+
+/** Per-condominium pet catalog (dog/cat/other, seeded by default). */
+export const getPetTypes = cache(async (condominiumId: string): Promise<PetType[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListPetTypes(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** Every pet this person is responsible for. */
+export const getPetsForPerson = cache(async (personId: string): Promise<Pet[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListPetsForPerson(session.accessToken, personId);
+  } catch {
+    return [];
+  }
+});
+
+/** Every pet registered to a given unit. */
+export const getPetsForUnit = cache(async (unitId: string): Promise<Pet[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListPetsForUnit(session.accessToken, unitId);
+  } catch {
+    return [];
+  }
+});
+
+/**
+ * Every pet in the condominium. `pets` has no condominium_id column to
+ * filter by directly (see person-tour-progress-style filterableColumns on
+ * the backend) — only responsible_person_id or unit_id — so this fans out
+ * one lookup per person in the directory and flattens the results.
+ */
+export const getPetsForCondominium = cache(async (condominiumId: string): Promise<Pet[]> => {
+  const directory = await getPeopleDirectory(condominiumId);
+  const personIds = Array.from(new Set(directory.map((entry) => entry.personId)));
+  const petsByPerson = await Promise.all(personIds.map((personId) => getPetsForPerson(personId)));
+  return petsByPerson.flat();
+});
+
+/** Every parking spot in the condominium — parking_spots has its own condominium_id, unlike pets/vehicles. */
+export const getParkingSpots = cache(async (condominiumId: string): Promise<ParkingSpot[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListParkingSpots(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+export const getParkingSpot = cache(async (id: string): Promise<ParkingSpot | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetParkingSpot(session.accessToken, id);
+  } catch {
+    return null;
+  }
+});
+
+/** Every vehicle this person is responsible for. */
+export const getVehiclesForPerson = cache(async (personId: string): Promise<Vehicle[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListVehiclesForPerson(session.accessToken, personId);
+  } catch {
+    return [];
+  }
+});
+
+/** Every vehicle registered to a given unit. */
+export const getVehiclesForUnit = cache(async (unitId: string): Promise<Vehicle[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListVehiclesForUnit(session.accessToken, unitId);
+  } catch {
+    return [];
+  }
+});
+
+/** Every vehicle in the condominium — same fan-out-by-person pattern as getPetsForCondominium. */
+export const getVehiclesForCondominium = cache(async (condominiumId: string): Promise<Vehicle[]> => {
+  const directory = await getPeopleDirectory(condominiumId);
+  const personIds = Array.from(new Set(directory.map((entry) => entry.personId)));
+  const vehiclesByPerson = await Promise.all(personIds.map((personId) => getVehiclesForPerson(personId)));
+  return vehiclesByPerson.flat();
+});
+
+export const getVehicle = cache(async (id: string): Promise<Vehicle | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetVehicle(session.accessToken, id);
+  } catch {
+    return null;
+  }
+});
+
+export const getGuards = cache(async (condominiumId: string): Promise<Guard[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListGuards(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+export const getGuard = cache(async (id: string): Promise<Guard | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetGuard(session.accessToken, id);
+  } catch {
+    return null;
+  }
+});
+
+export const getGuardShifts = cache(async (guardId: string): Promise<GuardShift[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListGuardShifts(session.accessToken, guardId);
+  } catch {
+    return [];
+  }
+});
 
 /** Number of vehicles registered to the given unit. */
 export const getVehicleCountForUnit = cache(async (unitId: string): Promise<number> => {
@@ -342,6 +638,18 @@ export const getCommonAreas = cache(async (condominiumId: string): Promise<Commo
   }
 });
 
+/** A single common area (amenity) by id. */
+export const getCommonArea = cache(async (commonAreaId: string): Promise<CommonArea | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetCommonArea(session.accessToken, commonAreaId);
+  } catch {
+    return null;
+  }
+});
+
 /** Every reservation made by the given person, across all common areas. */
 export const getReservationsForPerson = cache(
   async (personId: string): Promise<CommonAreaReservation[]> => {
@@ -355,6 +663,78 @@ export const getReservationsForPerson = cache(
     }
   }
 );
+
+/** Every reservation made against the given common area, across all persons. */
+export const getReservationsForCommonArea = cache(
+  async (commonAreaId: string): Promise<CommonAreaReservation[]> => {
+    const session = await getSessionCookie();
+    if (!session) return [];
+
+    try {
+      return await apiListReservationsForCommonArea(session.accessToken, commonAreaId);
+    } catch {
+      return [];
+    }
+  }
+);
+
+/**
+ * Every reservation across every common area in the condominium. Reservations
+ * have no condominium_id column of their own (only common_area_id), so this
+ * fans out over the condominium's common areas and merges their reservations
+ * — same shape of workaround as getPetsForCondominium.
+ */
+export const getReservationsForCondominium = cache(
+  async (condominiumId: string): Promise<CommonAreaReservation[]> => {
+    const areas = await getCommonAreas(condominiumId);
+    const perArea = await Promise.all(areas.map((area) => getReservationsForCommonArea(area.id)));
+    return perArea.flat();
+  }
+);
+
+/** Every support ticket (PQRS) filed by the given person. */
+export const getSupportTicketsForPerson = cache(async (personId: string): Promise<SupportTicket[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListSupportTicketsForPerson(session.accessToken, personId);
+  } catch {
+    return [];
+  }
+});
+
+/** Every support ticket (PQRS) across the condominium — same fan-out-by-person pattern as getPetsForCondominium. */
+export const getSupportTicketsForCondominium = cache(async (condominiumId: string): Promise<SupportTicket[]> => {
+  const directory = await getPeopleDirectory(condominiumId);
+  const personIds = Array.from(new Set(directory.map((entry) => entry.personId)));
+  const ticketsByPerson = await Promise.all(personIds.map((personId) => getSupportTicketsForPerson(personId)));
+  return ticketsByPerson.flat();
+});
+
+/** A single support ticket (PQRS) by id. */
+export const getSupportTicket = cache(async (ticketId: string): Promise<SupportTicket | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+
+  try {
+    return await apiGetSupportTicket(session.accessToken, ticketId);
+  } catch {
+    return null;
+  }
+});
+
+/** Every message in a support ticket's reply thread, oldest first. */
+export const getSupportMessages = cache(async (ticketId: string): Promise<SupportMessage[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListSupportMessages(session.accessToken, ticketId);
+  } catch {
+    return [];
+  }
+});
 
 /** Every person tied to the condominium, one row per role they hold. */
 export const getPeopleDirectory = cache(

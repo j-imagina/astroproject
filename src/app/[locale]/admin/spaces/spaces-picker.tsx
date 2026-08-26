@@ -13,6 +13,7 @@ const ROLE_ICON: Record<SpaceRole, React.ReactNode> = {
   owner: <Icon name="key-round" size={20} strokeWidth={1.75} />,
   resident: <Icon name="user" size={20} strokeWidth={1.75} />,
   guard: <Icon name="shield" size={20} strokeWidth={1.75} />,
+  platform: <Icon name="layout-grid" size={20} strokeWidth={1.75} />,
 };
 
 export function SpacesPicker({

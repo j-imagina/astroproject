@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { getCurrentUser, getMySpaces, getTourCompleted } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
@@ -49,6 +50,13 @@ export default async function AdminPage({
 
   const spaces = await getMySpaces();
   if (spaces.adminOf.length === 0) {
+    // A pure platform operator has no condominium of their own to onboard
+    // into — send them straight to the platform tools instead.
+    if (user?.isSuperAdmin) {
+      redirect({ href: "/admin/condominiums", locale });
+      return null;
+    }
+
     const welcomeTourCompleted = await getTourCompleted(WELCOME_TOUR_KEY);
     return <WelcomeOnboarding locale={locale} firstName={firstName} tourCompleted={welcomeTourCompleted} />;
   }

@@ -268,7 +268,8 @@
       "admin": "Administrator",
       "owner": "Owner",
       "resident": "Resident",
-      "guard": "Guard"
+      "guard": "Guard",
+      "platform": "Platform"
     },
     "comingSoon": "Soon",
     "greeting": {
@@ -395,6 +396,7 @@
       "empty": "You have no notifications",
       "events": {
         "pqrsCreated": "New PQRS",
+        "pqrsMessage": "New PQRS message",
         "invoiceOverdue": "Overdue invoice",
         "reservationMade": "Reservation made"
       }
@@ -437,15 +439,21 @@
       "expand": "Expand sidebar",
       "groups": {
         "main": "Main",
+        "platform": "Platform",
         "condominium": "Condominium",
         "administration": "Administration",
         "community": "Community",
         "control": "Control"
       },
       "items": {
+        "condominiums": "Condominiums",
+        "clients": "Clients",
         "structure": "Structure",
         "persons": "Persons",
+        "pets": "Pets",
+        "parking": "Parking",
         "commonAreas": "Common areas",
+        "reservations": "Reservations",
         "billing": "Billing",
         "payments": "Payments",
         "delinquency": "Delinquency",
@@ -455,6 +463,7 @@
         "pqrs": "PQRS",
         "notifications": "Notifications",
         "access": "Access",
+        "vehicles": "Vehicles",
         "visitors": "Visitors",
         "security": "Security",
         "logs": "Logs"
@@ -602,6 +611,8 @@
       "areaLabel": "Area in m² (optional)",
       "areaPlaceholder": "e.g. 65",
       "submit": "Create unit",
+      "saveChanges": "Save changes",
+      "editUnit": "Edit unit",
       "submitting": "Creating…",
       "validation": {
         "required": "This field is required.",
@@ -695,6 +706,761 @@
           "EMAIL_ALREADY_REGISTERED": "That email is already tied to a different account.",
           "ROUTE_NOT_FOUND": "That page doesn't exist."
         }
+      },
+      "addOccupant": "Add occupant",
+      "addOccupantDescription": "Register another person (e.g. a family member) on this unit's active resident contract.",
+      "addOccupantErrorFields": "Check the fields and try again. Missing/invalid field(s): {fields}.",
+      "addOccupantForm": {
+        "firstNameLabel": "First name",
+        "firstNamePlaceholder": "e.g. Maria",
+        "lastNameLabel": "Last name",
+        "lastNamePlaceholder": "e.g. Gomez",
+        "documentTypeLabel": "Document type",
+        "documentTypePlaceholder": "Select a document type",
+        "documentNumberLabel": "Document number",
+        "documentNumberPlaceholder": "e.g. 1002003004",
+        "phoneLabel": "Phone (optional)",
+        "emailLabel": "Email (optional)",
+        "isMinorLabel": "Is a minor",
+        "submit": "Add occupant",
+        "submitting": "Adding…",
+        "validation": {
+          "required": "This field is required.",
+          "invalidEmail": "Enter a valid email."
+        },
+        "errors": {
+          "BAD_REQUEST": "Something's off with your request. Check your details and try again.",
+          "VALIDATION_ERROR": "Check the fields and try again.",
+          "UNAUTHORIZED": "Your session has expired. Please sign in again.",
+          "FORBIDDEN": "You don't have permission to do this.",
+          "NOT_FOUND": "We couldn't find that resident contract.",
+          "CONFLICT": "This request conflicts with existing data.",
+          "DUPLICATE_ENTRY": "That entry already exists.",
+          "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+          "INTERNAL_ERROR": "Something went wrong on our end. Please try again.",
+          "MODULE_DISABLED": "This feature isn't enabled for your condominium.",
+          "DOCUMENT_ALREADY_REGISTERED": "This document number is already registered.",
+          "EMAIL_ALREADY_REGISTERED": "That email is already tied to a different account.",
+          "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM": "This person is already an active resident in another unit of this condominium.",
+          "ROUTE_NOT_FOUND": "That page doesn't exist."
+        }
+      }
+    }
+  },
+  "ClientsPage": {
+    "title": "Clients",
+    "description": "Condominium administrators using HabitApp on the platform.",
+    "searchPlaceholder": "Search by name, email, or condominium",
+    "unknownName": "Name unavailable",
+    "stats": {
+      "total": "Clients"
+    },
+    "table": {
+      "name": "Name",
+      "condominiums": "Condominiums",
+      "contact": "Contact",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No clients",
+      "description": "No administrator has been registered on the platform yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No client matches \"{query}\"."
+    }
+  },
+  "CondominiumDetailPage": {
+    "title": "{name} — Condominium",
+    "fallbackTitle": "Condominium",
+    "description": "Towers, administrators, and payments for this condominium.",
+    "backToCondominiums": "Back to condominiums",
+    "areaLabel": "{area} m²",
+    "createdOn": "Created on {date}",
+    "active": "Active",
+    "inactive": "Inactive",
+    "responsibleLabel": "Responsible",
+    "noResponsible": "No administrator assigned",
+    "stats": {
+      "towers": "Towers",
+      "units": "Units",
+      "residents": "Residents",
+      "vehicles": "Vehicles",
+      "pets": "Pets",
+      "commonAreas": "Common areas"
+    },
+    "totalInvoiced": "Total invoiced",
+    "totalCollected": "Total collected",
+    "tabs": {
+      "invoices": "Payments",
+      "towers": "Towers",
+      "admins": "Administrators",
+      "settings": "Settings"
+    },
+    "unitsCount": "{count} units",
+    "unknownName": "Name unavailable",
+    "dueOn": "Due {date}",
+    "empty": {
+      "towers": "This condominium has no towers registered yet.",
+      "admins": "This condominium has no administrators registered yet.",
+      "invoices": "No invoices have been issued in this condominium yet."
+    },
+    "invoiceStatus": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "overdue": "Overdue",
+      "partial_payment": "Partially paid",
+      "voided": "Voided"
+    },
+    "settingsTab": {
+      "modules": {
+        "parkingEnabled": {
+          "label": "Parking",
+          "description": "Manage the condominium's parking spaces and their assigned owners."
+        },
+        "vehiclesEnabled": {
+          "label": "Vehicles",
+          "description": "Keep a directory of residents' and owners' vehicles."
+        },
+        "vehicleAccessEnabled": {
+          "label": "Vehicle access log",
+          "description": "Log vehicle entries and exits at the gate."
+        },
+        "commonAreasEnabled": {
+          "label": "Common areas & reservations",
+          "description": "Let residents book shared spaces like the pool or the BBQ area."
+        },
+        "petsEnabled": {
+          "label": "Pets",
+          "description": "Keep a registry of residents' pets."
+        },
+        "visitorsEnabled": {
+          "label": "Visitors",
+          "description": "Log visitors coming in and out of the condominium."
+        },
+        "supportTicketsEnabled": {
+          "label": "Support tickets",
+          "description": "Let residents open PQRS/support requests to the administration."
+        }
+      }
+    }
+  },
+  "ForbiddenPage": {
+    "title": "You don't have access",
+    "description": "You don't have permission to view this section.",
+    "backToAdmin": "Back to home"
+  },
+  "CondominiumsPage": {
+    "title": "Condominiums",
+    "description": "Every condominium registered on the platform.",
+    "searchPlaceholder": "Search by name or location",
+    "addCondominium": "New condominium",
+    "stats": {
+      "total": "Condominiums"
+    },
+    "createForm": {
+      "title": "New condominium",
+      "description": "Register a new condominium on the platform.",
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the highlighted fields.",
+        "UNAUTHORIZED": "Your session expired. Please sign in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "Something went wrong. Please try again.",
+        "CONFLICT": "Something went wrong. Please try again.",
+        "DUPLICATE_ENTRY": "A condominium with this name already exists.",
+        "BUSINESS_RULE_VIOLATION": "Something went wrong. Please try again.",
+        "INTERNAL_ERROR": "Something went wrong. Please try again."
+      }
+    },
+    "table": {
+      "name": "Name",
+      "towers": "Towers",
+      "units": "Units",
+      "residents": "Residents",
+      "pets": "Pets",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No condominiums",
+      "description": "No condominium has been registered on the platform yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No condominium matches \"{query}\"."
+    }
+  },
+  "GuardsPage": {
+    "title": "Guards",
+    "description": "The condominium's security staff and their shifts.",
+    "searchPlaceholder": "Search by name, document, or status",
+    "addGuard": "Add guard",
+    "addGuardDescription": "Register a new security guard.",
+    "unknownName": "Name unavailable",
+    "backToGuards": "Back to guards",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "shifts": "Shifts",
+    "addShift": "Add shift",
+    "addShiftDescription": "Schedule a shift for this guard.",
+    "editShift": "Edit shift",
+    "deleteShift": "Delete shift",
+    "confirmDeleteShift": "Delete this shift? This can't be undone.",
+    "onDuty": "On duty",
+    "offDuty": "Off duty",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "shiftType": {
+      "day": "Day",
+      "night": "Night",
+      "mixed": "Mixed"
+    },
+    "stats": {
+      "total": "Guards",
+      "active": "Active"
+    },
+    "table": {
+      "name": "Name",
+      "status": "Status",
+      "contact": "Contact",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No guards registered",
+      "description": "No guard has been registered in this condominium yet.",
+      "shifts": "This guard has no scheduled shifts yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No guard matches \"{query}\"."
+    },
+    "form": {
+      "firstNameLabel": "First name",
+      "firstNamePlaceholder": "e.g. Carlos",
+      "lastNameLabel": "Last name",
+      "lastNamePlaceholder": "e.g. Gómez",
+      "documentTypeLabel": "Document type",
+      "documentTypePlaceholder": "Select a document type",
+      "documentNumberLabel": "Document number",
+      "documentNumberPlaceholder": "e.g. 1002003004",
+      "phoneLabel": "Phone",
+      "emailLabel": "Email",
+      "submit": "Add guard",
+      "submitting": "Adding…",
+      "validation": {
+        "required": "This field is required.",
+        "invalidEmail": "Enter a valid email."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "VALIDATION_ERROR_FIELDS": "Check the fields and try again. Missing/invalid field(s): {fields}.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that condominium.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "DUPLICATE_ENTRY": "That record already exists.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "PERSON_ALREADY_GUARD": "This person is already registered as a guard.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    },
+    "shiftForm": {
+      "typeLabel": "Shift type",
+      "typePlaceholder": "Select a type (optional)",
+      "dateLabel": "Date",
+      "datePlaceholder": "Select a date",
+      "startTimeLabel": "Start time",
+      "startTimePlaceholder": "Select a time",
+      "endTimeLabel": "End time",
+      "endTimePlaceholder": "Select a time",
+      "submit": "Add shift",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that guard.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "BUSINESS_RULE_VIOLATION": "The end time must be after the start time.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    }
+  },
+  "CommonAreasPage": {
+    "title": "Common areas",
+    "description": "The condominium's amenities and their reservations.",
+    "searchPlaceholder": "Search by name or description",
+    "addArea": "Add area",
+    "addAreaDescription": "Register a new condominium amenity.",
+    "editArea": "Edit area",
+    "backToCommonAreas": "Back to common areas",
+    "reservations": "Reservations",
+    "addReservation": "Add reservation",
+    "addReservationDescription": "Book a reservation for this common area.",
+    "editReservation": "Edit reservation",
+    "unknownPerson": "Person unavailable",
+    "stats": {
+      "total": "Areas",
+      "reservable": "Reservable"
+    },
+    "table": {
+      "name": "Name",
+      "reservation": "Reservation",
+      "hours": "Hours",
+      "allDay": "All day",
+      "fee": "Fee",
+      "feeValue": "{fee} COP",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No common areas registered",
+      "description": "No amenity has been registered in this condominium yet.",
+      "reservations": "This area has no reservations yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No common area matches \"{query}\"."
+    },
+    "form": {
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Pool",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "e.g. Outdoor pool with kids' area",
+      "opensAtLabel": "Opens at",
+      "opensAtPlaceholder": "Select a time",
+      "closesAtLabel": "Closes at",
+      "closesAtPlaceholder": "Select a time",
+      "requiresReservationLabel": "Requires reservation",
+      "requiresExtraFeeLabel": "Has an extra fee",
+      "yesNoPlaceholder": "Select an option",
+      "yes": "Yes",
+      "no": "No",
+      "reservationFeeLabel": "Reservation fee",
+      "reservationFeePlaceholder": "e.g. 20000",
+      "submit": "Add area",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "VALIDATION_ERROR_FIELDS": "Check the fields and try again. Missing/invalid field(s): {fields}.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that common area.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    },
+    "reservationForm": {
+      "personLabel": "Person",
+      "personPlaceholder": "Select a person",
+      "dateLabel": "Date",
+      "datePlaceholder": "Select a date",
+      "startTimeLabel": "Start time",
+      "startTimePlaceholder": "Select a time",
+      "endTimeLabel": "End time",
+      "endTimePlaceholder": "Select a time",
+      "statusLabel": "Status",
+      "statusPlaceholder": "Select a status (optional)",
+      "feeLabel": "Fee",
+      "feePlaceholder": "e.g. 20000",
+      "submit": "Add reservation",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "VALIDATION_ERROR_FIELDS": "Check the fields and try again. Missing/invalid field(s): {fields}.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that reservation.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "BUSINESS_RULE_VIOLATION": "This reservation isn't allowed at that time.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    },
+    "reservationStatus": {
+      "reserved": "Reserved",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    }
+  },
+  "ReservationsPage": {
+    "title": "Reservations",
+    "description": "Every common-area reservation across the condominium.",
+    "titleSelf": "My reservations",
+    "descriptionSelf": "Your common-area reservation history.",
+    "searchPlaceholder": "Search by area or person",
+    "unknownArea": "Area unavailable",
+    "unknownPerson": "Person unavailable",
+    "addReservation": "Book",
+    "addReservationDescription": "Pick a common area, date, and the time you need.",
+    "status": {
+      "all": "All",
+      "reserved": "Active",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "table": {
+      "area": "Area",
+      "person": "Person",
+      "date": "Date",
+      "status": "Status",
+      "fee": "Fee",
+      "feeValue": "{fee} COP",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No reservations registered",
+      "description": "No reservation has been registered in this condominium yet.",
+      "titleSelf": "No reservations yet",
+      "descriptionSelf": "Once you book a common area, it'll show up here."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No reservation matches \"{query}\"."
+    },
+    "form": {
+      "areaLabel": "Common area",
+      "areaPlaceholder": "Select an area",
+      "dateLabel": "Date",
+      "datePlaceholder": "Select a date",
+      "startTimeLabel": "Start time",
+      "startTimePlaceholder": "Select a time",
+      "endTimeLabel": "End time",
+      "endTimePlaceholder": "Select a time",
+      "personLabel": "Person",
+      "personPlaceholder": "Select a person",
+      "statusLabel": "Status",
+      "statusPlaceholder": "Select a status (optional)",
+      "feeLabel": "Fee",
+      "feePlaceholder": "e.g. 20000",
+      "submit": "Book",
+      "submitting": "Booking…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "VALIDATION_ERROR_FIELDS": "Check the fields and try again. Missing/invalid field(s): {fields}.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that common area.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "BUSINESS_RULE_VIOLATION": "That time slot isn't available.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    },
+    "availability": {
+      "title": "Availability",
+      "loading": "Checking busy time slots…",
+      "free": "No reservations that day — any time works."
+    }
+  },
+  "SupportTicketsPage": {
+    "title": "PQRS",
+    "description": "The condominium's requests, complaints, claims, and suggestions.",
+    "searchPlaceholder": "Search by subject",
+    "addTicket": "Send a PQRS",
+    "addTicketDescription": "Tell us what you need — administration receives your request and replies right here.",
+    "unknownPerson": "Person unavailable",
+    "backToTickets": "Back to PQRS",
+    "thread": "Conversation",
+    "administration": "Administration",
+    "type": {
+      "request": "Request",
+      "complaint": "Complaint",
+      "claim": "Claim",
+      "suggestion": "Suggestion",
+      "compliment": "Compliment"
+    },
+    "status": {
+      "all": "All",
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "table": {
+      "subject": "Subject",
+      "type": "Type",
+      "status": "Status",
+      "date": "Date",
+      "messageCount": "{count} messages",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No PQRS registered",
+      "description": "No PQRS has been submitted yet.",
+      "messages": "No messages in this conversation yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No PQRS matches \"{query}\"."
+    },
+    "form": {
+      "typeLabel": "Type",
+      "typePlaceholder": "Select a type",
+      "subjectLabel": "Subject",
+      "subjectPlaceholder": "e.g. Noise late at night",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Tell us the details",
+      "submit": "Send PQRS",
+      "submitting": "Sending…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "VALIDATION_ERROR_FIELDS": "Check the fields and try again. Missing/invalid field(s): {fields}.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that PQRS.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    },
+    "replyForm": {
+      "messageLabel": "Reply",
+      "messagePlaceholder": "Write a message…",
+      "submit": "Send",
+      "submitting": "Sending…",
+      "validation": {
+        "required": "Write a message before sending."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Write a message before sending.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to reply on this PQRS.",
+        "NOT_FOUND": "We couldn't find that PQRS.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    }
+  },
+  "ParkingPage": {
+    "title": "Parking",
+    "description": "Condominium parking spots and their unit assignment.",
+    "addParkingSpot": "Add parking spot",
+    "addParkingSpotDescription": "Register a parking spot and, optionally, assign it to a unit.",
+    "searchPlaceholder": "Search by number or unit",
+    "areaValue": "{area} m²",
+    "stats": {
+      "total": "Parking spots"
+    },
+    "table": {
+      "number": "Number",
+      "unit": "Unit",
+      "area": "Area",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No parking spots registered",
+      "description": "No parking spot has been registered in this condominium yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No parking spot matches \"{query}\"."
+    },
+    "edit": "Edit parking spot",
+    "editParkingSpot": "Edit parking spot",
+    "editParkingSpotDescription": "Update this parking spot's information.",
+    "delete": "Delete parking spot",
+    "confirmDelete": "Delete this parking spot? This can't be undone.",
+    "form": {
+      "numberLabel": "Number",
+      "numberPlaceholder": "e.g. P-01",
+      "unitLabel": "Unit",
+      "unitPlaceholder": "Select a unit (optional)",
+      "areaLabel": "Area in m² (optional)",
+      "areaPlaceholder": "e.g. 12",
+      "submit": "Add parking spot",
+      "saveChanges": "Save changes",
+      "submitting": "Adding…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that unit or condominium.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "DUPLICATE_ENTRY": "A parking spot with that number already exists.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "MODULE_DISABLED": "This feature isn't enabled for your condominium.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    }
+  },
+  "VehiclesPage": {
+    "title": "Vehicles",
+    "description": "Vehicles registered in the condominium and who's responsible for them.",
+    "addVehicle": "Add vehicle",
+    "addVehicleDescription": "Register a vehicle and its responsible person.",
+    "searchPlaceholder": "Search by plate, responsible person, or unit",
+    "noParkingSpot": "No parking spot",
+    "stats": {
+      "total": "Vehicles"
+    },
+    "table": {
+      "licensePlate": "Plate",
+      "responsible": "Responsible",
+      "parkingSpot": "Parking spot",
+      "unit": "Unit",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No vehicles registered",
+      "description": "No vehicle has been registered in this condominium yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No vehicle matches \"{query}\"."
+    },
+    "edit": "Edit vehicle",
+    "editVehicle": "Edit vehicle",
+    "editVehicleDescription": "Update this vehicle's information.",
+    "delete": "Delete vehicle",
+    "confirmDelete": "Delete this vehicle? This can't be undone.",
+    "detail": {
+      "backToVehicles": "Back to vehicles",
+      "notFound": "We couldn't find that vehicle.",
+      "licensePlateLabel": "Plate",
+      "responsibleLabel": "Responsible",
+      "parkingSpotLabel": "Parking spot",
+      "unitLabel": "Unit",
+      "insideCondominium": "Inside the condominium",
+      "outsideCondominium": "Outside the condominium"
+    },
+    "form": {
+      "licensePlateLabel": "Plate",
+      "licensePlatePlaceholder": "e.g. ABC123",
+      "responsibleLabel": "Responsible person",
+      "responsiblePlaceholder": "Select a person",
+      "parkingSpotLabel": "Parking spot",
+      "parkingSpotPlaceholder": "Select a parking spot (optional)",
+      "unitLabel": "Unit",
+      "unitPlaceholder": "Select a unit (optional)",
+      "submit": "Add vehicle",
+      "saveChanges": "Save changes",
+      "submitting": "Adding…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that person or unit.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "DUPLICATE_ENTRY": "A vehicle with that plate already exists.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "MODULE_DISABLED": "This feature isn't enabled for your condominium.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      }
+    }
+  },
+  "PetsPage": {
+    "title": "Pets",
+    "description": "The condominium's registered pets and who's responsible for them.",
+    "addPet": "Add pet",
+    "addPetDescription": "Register a pet and its responsible person.",
+    "searchPlaceholder": "Search by name, responsible person, or unit",
+    "stats": {
+      "total": "Pets"
+    },
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "responsible": "Responsible",
+      "unit": "Unit",
+      "pageInfo": "{from}–{to} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "empty": {
+      "title": "No pets registered",
+      "description": "No pet has been registered in this condominium yet."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No pet matches \"{query}\"."
+    },
+    "edit": "Edit pet",
+    "editPet": "Edit pet",
+    "editPetDescription": "Update this pet's information.",
+    "delete": "Delete pet",
+    "confirmDelete": "Delete this pet? This can't be undone.",
+    "unknownType": "No type",
+    "form": {
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Max",
+      "typeLabel": "Type",
+      "typePlaceholder": "Select a type (optional)",
+      "responsibleLabel": "Responsible person",
+      "responsiblePlaceholder": "Select a person",
+      "unitLabel": "Unit",
+      "unitPlaceholder": "Select a unit (optional)",
+      "submit": "Add pet",
+      "saveChanges": "Save changes",
+      "submitting": "Adding…",
+      "validation": {
+        "required": "This field is required."
+      },
+      "errors": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that person or unit.",
+        "CONFLICT": "This request conflicts with existing data.",
+        "DUPLICATE_ENTRY": "That record already exists.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
+        "MODULE_DISABLED": "This feature isn't enabled for your condominium.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
       }
     }
   },
@@ -783,7 +1549,8 @@
         "lastName": "Last name"
       },
       "validation": {
-        "required": "This field is required."
+        "required": "This field is required.",
+        "invalidEmail": "Enter a valid email."
       },
       "errors": {
         "BAD_REQUEST": "Something's off with your request. Check your details and try again.",
@@ -816,15 +1583,49 @@
       "dueOn": "Due {date}",
       "remaining": "{amount} remaining",
       "unknownArea": "Unknown amenity",
+      "editPerson": {
+        "title": "Edit person",
+        "description": "Update this person's name, document, and contact info.",
+        "phoneLabel": "Phone",
+        "emailLabel": "Email",
+        "saveChanges": "Save changes"
+      },
       "tabs": {
         "roles": "Roles",
         "invoices": "Invoices",
-        "reservations": "Reservations"
+        "reservations": "Reservations",
+        "pets": "Pets",
+        "guard": "Guard"
       },
       "empty": {
         "roles": "This person has no roles in this condominium yet.",
         "invoices": "No invoices have been issued to this person's units yet.",
-        "reservations": "No amenity reservations found for this person."
+        "reservations": "No amenity reservations found for this person.",
+        "pets": "This person has no registered pets yet."
+      },
+      "guard": {
+        "notFound": "No guard record was found for this person.",
+        "description": "This person is a security guard. Shifts, active status, and post info are managed from the Guards section.",
+        "viewProfile": "View guard profile"
+      },
+      "pets": {
+        "addPet": "Add pet",
+        "addPetDescription": "Register a pet this person is responsible for.",
+        "delete": "Delete pet",
+        "confirmDelete": "Delete this pet? This can't be undone.",
+        "form": {
+          "nameLabel": "Name",
+          "namePlaceholder": "e.g. Max",
+          "typeLabel": "Type",
+          "typePlaceholder": "Select a type (optional)",
+          "unitLabel": "Unit",
+          "unitPlaceholder": "Select a unit (optional)",
+          "submit": "Add pet",
+          "submitting": "Adding…",
+          "validation": {
+            "required": "This field is required."
+          }
+        }
       },
       "invoiceStatus": {
         "pending": "Pending",
@@ -850,11 +1651,13 @@
   "SpacesPage": {
     "title": "Choose a space",
     "description": "Your account has access to more than one space. Pick which one you'd like to view.",
+    "appOption": "App",
     "roles": {
       "admin": "Administrator",
       "owner": "Owner",
       "resident": "Resident",
-      "guard": "Guard"
+      "guard": "Guard",
+      "platform": "Platform"
     }
   }
 }

@@ -19,6 +19,7 @@ import {
   getCommonAreas,
   getReservationsForPerson,
   getCondominium,
+  getPermissions,
 } from "@/lib/auth/dal";
 import { listDocumentTypes } from "@/lib/auth/api";
 import { buildMetadata } from "@/lib/seo/build-metadata";
@@ -80,6 +81,7 @@ export default async function UnitDetailPage({
     invoices,
     commonAreas,
     documentTypes,
+    permissions,
   ] = await Promise.all([
     getUnitTypes(tower.condominiumId),
     getUnitOccupancyForTower(towerId),
@@ -90,6 +92,7 @@ export default async function UnitDetailPage({
     getInvoicesForUnit(unitId),
     getCommonAreas(tower.condominiumId),
     listDocumentTypes(condominium?.countryId),
+    getPermissions(),
   ]);
 
   const unitType = unitTypes.find((type) => type.id === unit.unitTypeId);
@@ -156,6 +159,7 @@ export default async function UnitDetailPage({
         tower={tower}
         unit={unit}
         unitTypeName={unitType?.name}
+        unitTypes={unitTypes}
         isVacant={isVacant}
         vehicleCount={vehicleCount}
         hasParkingSpot={hasParkingSpot}
@@ -164,6 +168,7 @@ export default async function UnitDetailPage({
         invoices={invoicesWithPayments}
         reservations={reservations}
         documentTypes={documentTypes}
+        canUpdate={permissions.modules.units?.update ?? false}
       />
     </div>
   );

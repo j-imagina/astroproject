@@ -75,7 +75,7 @@ export async function logoutAction(locale: Locale) {
 
 export async function selectSpaceAction(locale: Locale, space: ActiveSpace) {
   await setActiveSpaceCookie(space);
-  redirect({ href: "/admin", locale });
+  redirect({ href: space.role === "platform" ? "/admin/condominiums" : "/admin", locale });
 }
 
 export async function switchSpaceAction(locale: Locale) {

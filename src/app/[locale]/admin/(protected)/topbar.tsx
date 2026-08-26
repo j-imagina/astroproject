@@ -66,7 +66,7 @@ export function Topbar({
       </div>
 
       <div className="flex items-center gap-3">
-        <NotificationsBell />
+        <NotificationsBell userId={user?.id} />
         <LanguageSwitcher locale={locale} />
 
         <div className="relative" ref={containerRef}>

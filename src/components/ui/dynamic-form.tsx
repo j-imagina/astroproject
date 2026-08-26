@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from "motion/react";
 import type { z } from "zod";
 import { TextField } from "./text-field";
 import { SelectField, type SelectFieldOption } from "./select-field";
+import { DateField } from "./date-field";
+import { TimeField } from "./time-field";
 import { FloorGridField } from "./floor-grid-field";
 import { Icon } from "./icon";
 import { Button, type ButtonProps } from "./button";
@@ -14,7 +16,7 @@ import { Button, type ButtonProps } from "./button";
 export interface DynamicFieldConfig<T extends FieldValues> {
   name: Path<T>;
   label: string;
-  type?: "text" | "email" | "password" | "tel" | "number" | "select" | "floor-grid";
+  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "time" | "select" | "floor-grid";
   icon?: React.ReactNode;
   autoComplete?: string;
   placeholder?: string;
@@ -48,7 +50,7 @@ export interface DynamicFormProps<Schema extends z.ZodType<FieldValues, FieldVal
   defaultValues?: DefaultValues<z.input<Schema>>;
   /** Display label for each field group key used in `fields[].group`. Groups render as a collapsible section, collapsed by default. */
   groupLabels?: Record<string, string>;
-  /** Fires after a select/floor-grid field's value changes — e.g. to conditionally show/hide another field. */
+  /** Fires after a select/date/floor-grid field's value changes — e.g. to conditionally show/hide another field, or to react to the picked value (like refetching availability once both an area and a date are set). */
   onFieldChange?: (name: Path<z.infer<Schema>>, value: string) => void;
 }
 
@@ -117,6 +119,49 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
               shouldDirty: true,
             });
             onFieldChange?.(field.name, value);
+          }}
+          onBlur={() => trigger(field.name)}
+        />
+      );
+    }
+
+    if (field.type === "date") {
+      return (
+        <DateField
+          key={String(field.name)}
+          name={field.name}
+          label={field.label}
+          icon={field.icon}
+          placeholder={field.placeholder}
+          error={fieldError?.message ? translateError(fieldError.message) : undefined}
+          value={watch(field.name)}
+          onChange={(value) => {
+            setValue(field.name, value as FormValues[typeof field.name], {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+            onFieldChange?.(field.name, value);
+          }}
+          onBlur={() => trigger(field.name)}
+        />
+      );
+    }
+
+    if (field.type === "time") {
+      return (
+        <TimeField
+          key={String(field.name)}
+          name={field.name}
+          label={field.label}
+          icon={field.icon}
+          placeholder={field.placeholder}
+          error={fieldError?.message ? translateError(fieldError.message) : undefined}
+          value={watch(field.name)}
+          onChange={(value) => {
+            setValue(field.name, value as FormValues[typeof field.name], {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
           }}
           onBlur={() => trigger(field.name)}
         />

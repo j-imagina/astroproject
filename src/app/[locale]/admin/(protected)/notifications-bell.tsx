@@ -1,53 +1,124 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useFormatter } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
-import { cn } from "@/lib/cn";
+import { getMessageNotificationsAction, type MessageNotification } from "./support-tickets/actions";
 
-type NotificationItem = {
-  id: string;
-  titleKey: string;
-  detail: string;
-  minutesAgo: number;
-  icon: React.ReactNode;
-  tone: { text: string };
-};
+const MAX_NOTIFICATIONS = 20;
+// First fetch on mount has no prior watermark to work from — look back this
+// far so there's meaningful history to show, without dumping an unbounded
+// backlog (the endpoint also caps at 500 rows server-side either way).
+const INITIAL_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+// Runs alongside the SSE connection at all times, not just when it fails to
+// connect — a stream can look perfectly "open" from the browser's side
+// (readyState never leaves OPEN, no error ever fires) while silently
+// delivering nothing: a migration not yet applied on the Supabase side, the
+// server's realtime subscription dying without closing client connections,
+// a payload shape neither side actually agreed on, etc. None of those trip
+// EventSource's error handling, so without this, that failure mode would go
+// completely unnoticed instead of just degrading to "as fresh as the last
+// safety poll." A header badge doesn't need near-instant freshness the way
+// an open chat thread does, so this stays well spaced out.
+const SAFETY_POLL_INTERVAL_MS = 30000;
 
-/** Mock notifications — see requisites.md #9. Wire to real events once the underlying modules ship. */
-const NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "1",
-    titleKey: "pqrsCreated",
-    detail: "Apto 108",
-    minutesAgo: 43,
-    icon: <Icon name="message-square-warning" size={16} strokeWidth={1.75} />,
-    tone: { text: "text-secondary-700" },
-  },
-  {
-    id: "2",
-    titleKey: "invoiceOverdue",
-    detail: "Apto 305",
-    minutesAgo: 120,
-    icon: <Icon name="file-warning" size={16} strokeWidth={1.75} />,
-    tone: { text: "text-state-attention-text" },
-  },
-  {
-    id: "3",
-    titleKey: "reservationMade",
-    detail: "Salón social",
-    minutesAgo: 210,
-    icon: <Icon name="calendar-check" size={16} strokeWidth={1.75} />,
-    tone: { text: "text-brand-700" },
-  },
-];
+function storageKey(userId: string): string {
+  return `habitapp:notifications:lastSeenAt:${userId}`;
+}
 
-export function NotificationsBell() {
+/**
+ * Notifications currently only ever come from PQRS replies — payments,
+ * reservations, etc. have no live event source yet (their modules aren't
+ * built), so wire those in here once they exist rather than faking data
+ * for them. The `type` field on each pushed event is what future kinds
+ * switch on.
+ */
+export function NotificationsBell({ userId }: { userId?: string }) {
   const t = useTranslations("AdminPage");
+  const format = useFormatter();
   const [ open, setOpen ] = useState(false);
+  const [ notifications, setNotifications ] = useState<MessageNotification[]>([]);
+  const [ lastSeenAt, setLastSeenAt ] = useState<string | null>(() => {
+    if (typeof window === "undefined" || !userId) return null;
+    try {
+      return window.localStorage.getItem(storageKey(userId));
+    } catch {
+      return null;
+    }
+  });
   const containerRef = useRef<HTMLDivElement>(null);
-  const unreadCount = NOTIFICATIONS.length;
+  const initialSince = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getTime() - INITIAL_LOOKBACK_MS).toISOString();
+  }, []);
+  const lastFetchedAtRef = useRef<string>(initialSince);
+
+  // Push when it's working (one persistent connection to /api/notifications/
+  // stream — a same-origin Next.js route proxying the Express SSE endpoint,
+  // since the browser can't reach that backend directly), backed by a
+  // low-frequency safety poll that runs the whole time regardless of
+  // whether the stream looks connected — see SAFETY_POLL_INTERVAL_MS for
+  // why "looks connected" isn't the same as "is actually delivering."
+  useEffect(() => {
+    if (!userId) return;
+
+    let cancelled = false;
+
+    const mergeIn = (items: MessageNotification[]) => {
+      if (items.length === 0) return;
+      setNotifications((prev) => {
+        const merged = [ ...items, ...prev.filter((item) => !items.some((next) => next.id === item.id)) ];
+        return merged.slice(0, MAX_NOTIFICATIONS);
+      });
+    };
+
+    const safetyPoll = async () => {
+      if (document.visibilityState === "hidden") return;
+      const since = lastFetchedAtRef.current;
+      const newItems = await getMessageNotificationsAction(since);
+      if (cancelled) return;
+      lastFetchedAtRef.current = new Date().toISOString();
+      mergeIn(newItems);
+    };
+
+    safetyPoll();
+    const safetyInterval = setInterval(safetyPoll, SAFETY_POLL_INTERVAL_MS);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") safetyPoll();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    const source = new EventSource("/api/notifications/stream");
+
+    source.addEventListener("notification", (event) => {
+      try {
+        const payload = JSON.parse((event as MessageEvent<string>).data);
+        if (payload?.type === "support_message") {
+          mergeIn([
+            {
+              id: payload.id,
+              ticketId: payload.ticketId,
+              subject: payload.subject ?? "",
+              message: payload.message ?? "",
+              createdAt: payload.createdAt,
+            },
+          ]);
+        }
+      } catch {
+        // Malformed event — ignore it rather than crash the stream handler.
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      source.close();
+      clearInterval(safetyInterval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [ userId ]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,11 +138,30 @@ export function NotificationsBell() {
     };
   }, [ open ]);
 
+  const unreadCount = notifications.filter((n) => !lastSeenAt || n.createdAt > lastSeenAt).length;
+
+  const toggleOpen = () => {
+    setOpen((wasOpen) => {
+      const next = !wasOpen;
+      if (next && userId) {
+        const now = new Date().toISOString();
+        setLastSeenAt(now);
+        try {
+          window.localStorage.setItem(storageKey(userId), now);
+        } catch {
+          // Storage can be unavailable (private mode, blocked) — the badge
+          // just won't persist across reloads, nothing else depends on it.
+        }
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("notifications.title")}
@@ -120,40 +210,42 @@ export function NotificationsBell() {
               )}
             </div>
 
-            {NOTIFICATIONS.length === 0 ? (
+            {notifications.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm font-normal text-text-secondary">
                 {t("notifications.empty")}
               </p>
             ) : (
               <ul className="flex max-h-80 flex-col overflow-y-auto py-1.5">
-                {NOTIFICATIONS.map((notification) => (
-                  <li key={notification.id}>
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-1"
-                    >
-                      <span
-                        className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60",
-                          notification.tone.text
-                        )}
+                {notifications.map((notification) => {
+                  const isUnread = !lastSeenAt || notification.createdAt > lastSeenAt;
+                  return (
+                    <li key={notification.id}>
+                      <Link
+                        href={`/admin/support-tickets/${notification.ticketId}`}
+                        onClick={() => setOpen(false)}
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-1"
                       >
-                        {notification.icon}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">
-                          {t(`notifications.events.${notification.titleKey}`)}
-                        </p>
-                        <p className="truncate text-xs font-normal text-text-secondary">
-                          {notification.detail}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-normal text-text-secondary">
-                        {notification.minutesAgo}m
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-border/60">
+                          <Icon name="message-square-warning" size={16} strokeWidth={1.75} />
+                          {isUnread && (
+                            <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-secondary-500 ring-2 ring-surface-0" />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-text-primary">
+                            {notification.subject || t("notifications.events.pqrsMessage")}
+                          </p>
+                          <p className="truncate text-xs font-normal text-text-secondary">
+                            {notification.message}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-normal text-text-secondary">
+                          {format.relativeTime(new Date(notification.createdAt))}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </motion.div>

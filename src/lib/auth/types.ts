@@ -65,6 +65,50 @@ export type AuthUser = {
     documentTypeId: string;
     documentNumber: string;
   } | null;
+  /** Platform-wide operator (super_admins table) — sees/manages every condominium, not just their own spaces. */
+  isSuperAdmin: boolean;
+};
+
+/** Role resolved by GET /api/auth/me/permissions for one specific space. */
+export type PermissionRole = "super_admin" | "admin" | "guard" | "owner" | "resident" | "none";
+
+export type ModuleActions = { create: boolean; read: boolean; update: boolean; delete: boolean };
+
+/**
+ * UI-gating hint only (mirrors the backend's static permissions.config.ts) —
+ * real authorization is still RLS. `resident`/`owner` actions mean "for
+ * their own unit"; this can't express per-row scope, only "can this role
+ * do this at all".
+ */
+export type Permissions = { role: PermissionRole; modules: Record<string, ModuleActions> };
+
+/**
+ * A super_admin's view of one condominium administrator ("client" of the
+ * platform) — aggregated client-side from the per-condominium people
+ * directory (role=admin), since there's no single "every admin on the
+ * platform" endpoint. One admin can run several condominiums.
+ */
+export type PlatformAdmin = {
+  personId: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  documentNumber?: string;
+  condominiums: { id: string; name: string }[];
+};
+
+/** Shape of a row from GET /api/reports/condominium-summary/:condominiumId — vw_condominium_summary. */
+export type CondominiumSummary = {
+  condominiumId: string;
+  name: string;
+  location: string;
+  areaM2?: number;
+  towerCount: number;
+  commonAreaCount: number;
+  unitCount: number;
+  residentCount: number;
+  vehicleCount: number;
+  petCount: number;
 };
 
 export type LoginInput = { email: string; password: string };
@@ -133,7 +177,8 @@ export type MySpaces = {
   guardOf: AdminSpace[];
 };
 
-export type SpaceRole = "admin" | "owner" | "resident" | "guard";
+/** "platform" is a synthetic space — not a real condominium/unit — offered only to a super_admin as "use the platform-wide tools instead of a specific condominium". */
+export type SpaceRole = "admin" | "owner" | "resident" | "guard" | "platform";
 
 /**
  * The single space the user picked from {@link MySpaces} — stored in a cookie
@@ -155,6 +200,8 @@ export type Condominium = {
   name: string;
   location: string;
   areaM2?: number;
+  isActive?: boolean;
+  createdAt?: string;
 };
 
 /** Shape of a row from GET /api/countries. */
@@ -258,6 +305,65 @@ export type UnitType = {
   isActive?: boolean;
 };
 
+/** Shape of a row from GET /api/pet-types. Per-condominium catalog (dog/cat/other, seeded by default). */
+export type PetType = {
+  id: string;
+  condominiumId: string;
+  code?: string;
+  name: string;
+  isActive?: boolean;
+};
+
+/** Shape of a row from GET /api/pets. */
+export type Pet = {
+  id: string;
+  name: string;
+  petTypeId?: string;
+  responsiblePersonId: string;
+  unitId?: string;
+};
+
+export type CreatePetInput = {
+  name: string;
+  petTypeId?: string;
+  responsiblePersonId: string;
+  unitId?: string;
+};
+
+/** Shape of a row from GET /api/parking-spots. Belongs to the condominium, assigned to a unit — not to a person. */
+export type ParkingSpot = {
+  id: string;
+  condominiumId: string;
+  number: string;
+  unitId?: string;
+  areaM2?: number;
+};
+
+export type CreateParkingSpotInput = {
+  condominiumId: string;
+  number: string;
+  unitId?: string;
+  areaM2?: number;
+};
+
+/** Shape of a row from GET /api/vehicles. */
+export type Vehicle = {
+  id: string;
+  licensePlate: string;
+  parkingSpotId?: string;
+  responsiblePersonId: string;
+  unitId?: string;
+  isInsideCondominium?: boolean;
+};
+
+export type CreateVehicleInput = {
+  licensePlate: string;
+  parkingSpotId?: string;
+  responsiblePersonId: string;
+  unitId?: string;
+  isInsideCondominium?: boolean;
+};
+
 /** Shape of a row from GET /api/reports/unit-occupancy — vw_unit_occupancy. */
 export type UnitOccupancy = {
   unitId: string;
@@ -291,6 +397,15 @@ export type Person = {
   documentNumber?: string;
   firstName: string;
   lastName: string;
+  phone?: string;
+  email?: string;
+};
+
+export type UpdatePersonInput = {
+  documentTypeId?: string;
+  documentNumber?: string;
+  firstName?: string;
+  lastName?: string;
   phone?: string;
   email?: string;
 };
@@ -365,6 +480,40 @@ export type RegisterGuardInput = {
   lastName: string;
   phone?: string;
   email?: string;
+};
+
+/** Shape of a row from GET /api/guards. */
+export type Guard = {
+  id: string;
+  personId: string;
+  condominiumId: string;
+  isActive?: boolean;
+};
+
+export type UpdateGuardInput = {
+  isActive?: boolean;
+};
+
+export type GuardShiftType = "day" | "night" | "mixed";
+
+/** Shape of a row from GET /api/guard-shifts. */
+export type GuardShift = {
+  id: string;
+  guardId: string;
+  shiftType?: GuardShiftType;
+  shiftDate: string;
+  startTime: string;
+  endTime: string;
+  isOnDuty?: boolean;
+};
+
+export type CreateGuardShiftInput = {
+  guardId: string;
+  shiftType?: GuardShiftType;
+  shiftDate: string;
+  startTime: string;
+  endTime: string;
+  isOnDuty?: boolean;
 };
 
 /** Shape of a row from GET /api/resident-contracts?unitId=... */
@@ -444,6 +593,22 @@ export type CommonArea = {
   condominiumId: string;
   name: string;
   description?: string;
+  opensAt?: string;
+  closesAt?: string;
+  requiresReservation?: boolean;
+  requiresExtraFee?: boolean;
+  reservationFee?: number;
+};
+
+export type CreateCommonAreaInput = {
+  condominiumId: string;
+  name: string;
+  description?: string;
+  opensAt?: string;
+  closesAt?: string;
+  requiresReservation?: boolean;
+  requiresExtraFee?: boolean;
+  reservationFee?: number;
 };
 
 export type ReservationStatus = "reserved" | "cancelled" | "completed" | "no_show";
@@ -458,4 +623,62 @@ export type CommonAreaReservation = {
   endTime: string;
   status: ReservationStatus;
   fee?: number;
+};
+
+export type CreateReservationInput = {
+  commonAreaId: string;
+  personId: string;
+  reservationDate: string;
+  startTime: string;
+  endTime: string;
+  status?: ReservationStatus;
+  fee?: number;
+};
+
+/** Shape of a row from GET /api/common-areas/:id/availability?date=... — a busy time range, no personal data. */
+export type AvailabilitySlot = {
+  startTime: string;
+  endTime: string;
+};
+
+export type TicketType = "request" | "complaint" | "claim" | "suggestion" | "compliment";
+export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
+
+/** Shape of a row from GET /api/support-tickets?personId=... — a PQRS filed by a resident/owner. */
+export type SupportTicket = {
+  id: string;
+  personId: string;
+  unitId?: string;
+  ticketType: TicketType;
+  subject: string;
+  description: string;
+  status: TicketStatus;
+  createdAt: string;
+};
+
+export type CreateSupportTicketInput = {
+  personId: string;
+  unitId?: string;
+  ticketType?: TicketType;
+  subject: string;
+  description: string;
+};
+
+export type MessageAuthorType = "resident" | "owner" | "administration";
+
+/** Shape of a row from GET /api/support-messages?ticketId=... — one entry in a ticket's reply thread. */
+export type SupportMessage = {
+  id: string;
+  ticketId: string;
+  authorPersonId?: string;
+  authorType: MessageAuthorType;
+  message: string;
+  createdAt: string;
+};
+
+export type CreateSupportMessageInput = {
+  ticketId: string;
+  authorPersonId?: string;
+  authorType: MessageAuthorType;
+  message: string;
 };

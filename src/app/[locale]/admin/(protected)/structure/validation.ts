@@ -42,3 +42,21 @@ export const transferOwnershipSchema = z.object({
 });
 
 export type TransferOwnershipFormValues = z.infer<typeof transferOwnershipSchema>;
+
+/**
+ * A co-occupant added to an already-existing resident contract — unlike the
+ * primary resident (a stub profile the person fills in themselves on claim),
+ * this one may never log in on their own (e.g. a minor), so their real name
+ * is captured up front.
+ */
+export const addResidentOccupantSchema = z.object({
+  firstName: z.string({ message: "required" }).min(1, "required"),
+  lastName: z.string({ message: "required" }).min(1, "required"),
+  documentTypeId: z.string({ message: "required" }).min(1, "required"),
+  documentNumber: z.string().min(1, "required"),
+  phone: z.string().optional(),
+  email: z.string().email("invalidEmail").optional().or(z.literal("")),
+  isMinor: z.boolean().optional(),
+});
+
+export type AddResidentOccupantFormValues = z.infer<typeof addResidentOccupantSchema>;

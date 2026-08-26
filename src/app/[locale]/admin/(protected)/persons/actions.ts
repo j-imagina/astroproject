@@ -3,25 +3,26 @@
 import {
   registerOwner as apiRegisterOwner,
   registerResident as apiRegisterResident,
-  registerGuard as apiRegisterGuard,
+  createPet as apiCreatePet,
+  deletePet as apiDeletePet,
+  updatePerson as apiUpdatePerson,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import {
   ApiClientError,
   type ApiErrorCode,
+  type Pet,
+  type Person,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
-import { createPersonSchema } from "./validation";
+import { createPersonSchema, addPetSchema, editPersonSchema } from "./validation";
 
 export type CreatePersonResult = { error?: ApiErrorCode; fields?: string[] };
 
-export async function createPersonAction(
-  condominiumId: string,
-  formData: FormData
-): Promise<CreatePersonResult> {
+export async function createPersonAction(formData: FormData): Promise<CreatePersonResult> {
   const parsed = createPersonSchema.safeParse({
     role: formData.get("role"),
-    unitId: formData.get("unitId") || undefined,
+    unitId: formData.get("unitId"),
     documentTypeId: formData.get("documentTypeId"),
     documentNumber: formData.get("documentNumber"),
   });
@@ -47,21 +48,14 @@ export async function createPersonAction(
   try {
     if (role === "owner") {
       await apiRegisterOwner(session.accessToken, {
-        unitId: unitId!,
-        documentTypeId,
-        documentNumber,
-        ...stubIdentity,
-      });
-    } else if (role === "resident") {
-      await apiRegisterResident(session.accessToken, {
-        unitId: unitId!,
+        unitId,
         documentTypeId,
         documentNumber,
         ...stubIdentity,
       });
     } else {
-      await apiRegisterGuard(session.accessToken, {
-        condominiumId,
+      await apiRegisterResident(session.accessToken, {
+        unitId,
         documentTypeId,
         documentNumber,
         ...stubIdentity,
@@ -77,5 +71,106 @@ export async function createPersonAction(
       return { error: err.code, fields };
     }
     return { error: "INTERNAL_ERROR" };
+  }
+}
+
+export type UpdatePersonResult = { error?: ApiErrorCode; person?: Person; fields?: string[] };
+
+export async function updatePersonAction(personId: string, formData: FormData): Promise<UpdatePersonResult> {
+  const parsed = editPersonSchema.safeParse({
+    firstName: formData.get("firstName"),
+    lastName: formData.get("lastName"),
+    documentTypeId: formData.get("documentTypeId"),
+    documentNumber: formData.get("documentNumber"),
+    phone: formData.get("phone") || undefined,
+    email: formData.get("email") || undefined,
+  });
+
+  if (!parsed.success) {
+    return { error: "VALIDATION_ERROR", fields: Object.keys(parsed.error.flatten().fieldErrors) };
+  }
+
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    const person = await apiUpdatePerson(session.accessToken, personId, {
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName,
+      documentTypeId: parsed.data.documentTypeId,
+      documentNumber: parsed.data.documentNumber,
+      phone: parsed.data.phone || undefined,
+      email: parsed.data.email || undefined,
+    });
+    return { person };
+  } catch (err) {
+    if (err instanceof ApiClientError) {
+      const fields =
+        err.code === "VALIDATION_ERROR"
+          ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
+          : undefined;
+      return { error: err.code, fields };
+    }
+    return { error: "INTERNAL_ERROR" };
+  }
+}
+
+export type AddPetResult = { error?: ApiErrorCode; pet?: Pet; fields?: string[] };
+
+export async function addPetAction(
+  responsiblePersonId: string,
+  formData: FormData
+): Promise<AddPetResult> {
+  const parsed = addPetSchema.safeParse({
+    name: formData.get("name"),
+    petTypeId: formData.get("petTypeId") || undefined,
+    unitId: formData.get("unitId") || undefined,
+  });
+
+  if (!parsed.success) {
+    return { error: "VALIDATION_ERROR", fields: Object.keys(parsed.error.flatten().fieldErrors) };
+  }
+
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    const pet = await apiCreatePet(session.accessToken, {
+      name: parsed.data.name,
+      petTypeId: parsed.data.petTypeId,
+      responsiblePersonId,
+      unitId: parsed.data.unitId,
+    });
+    return { pet };
+  } catch (err) {
+    if (err instanceof ApiClientError) {
+      const fields =
+        err.code === "VALIDATION_ERROR"
+          ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
+          : undefined;
+      return { error: err.code, fields };
+    }
+    return { error: "INTERNAL_ERROR" };
+  }
+}
+
+export type DeletePetResult = { error?: ApiErrorCode };
+
+export async function deletePetAction(petId: string): Promise<DeletePetResult> {
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    await apiDeletePet(session.accessToken, petId);
+    return {};
+  } catch (err) {
+    const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
+    return { error: code };
   }
 }

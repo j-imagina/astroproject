@@ -13,6 +13,7 @@ dist/
 .next/
 CLAUDE.md
 AGENTS.md
+graphify-out/
 
 
 # dependencies
