@@ -93,7 +93,7 @@ export function ClaimProfileForm({
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.45, ease: [ 0.22, 1, 0.36, 1 ] }}
-      className="w-full max-w-lg rounded-card bg-surface-0 p-8 shadow-[0_8px_24px_rgba(80,147,172,0.10),0_2px_6px_rgba(80,147,172,0.06)]"
+      className="w-full max-w-lg rounded-card bg-surface-0 p-8 shadow-card"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
@@ -175,7 +175,7 @@ export function ClaimProfileForm({
             <div className="flex flex-col gap-2 sm:flex-row">
               <Link
                 href="/admin/login"
-                className="flex-1 rounded-pill bg-brand-500 px-4 py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-brand-700"
+                className="flex-1 rounded-pill bg-brand-700 px-4 py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-brand-900"
               >
                 {t("loginLink")}
               </Link>

@@ -6,6 +6,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
@@ -343,7 +344,7 @@ export function UnitDetailView({
         {t("backToUnits")}
       </Link>
 
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="flex items-center gap-4">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
             <Icon name={isVacant ? "door-open" : "door-closed"} size={26} strokeWidth={1.75} />
@@ -382,7 +383,7 @@ export function UnitDetailView({
         )}
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <StatPill icon="users" label={t("stats.residents")} value={String(activeResidents.length)} tone="brand" />
           <StatPill icon="key-round" label={t("unitDetail.owners")} value={String(activeOwners.length)} tone="secondary" />
@@ -396,7 +397,7 @@ export function UnitDetailView({
         </div>
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
         <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-5 pt-4">
           {SECTIONS.map((tab) => (
             <button
@@ -413,7 +414,7 @@ export function UnitDetailView({
                 <span
                   className={cn(
                     "flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[10px] font-bold",
-                    section === tab.key ? "bg-brand-500 text-white" : "bg-surface-1 text-text-secondary"
+                    section === tab.key ? "bg-brand-700 text-white" : "bg-surface-1 text-text-secondary"
                   )}
                 >
                   {tab.count}
@@ -608,14 +609,6 @@ function SectionHeading({
   );
 }
 
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <Icon name="inbox" size={22} strokeWidth={1.5} className="text-text-secondary" />
-      <p className="text-sm font-medium text-text-secondary">{message}</p>
-    </div>
-  );
-}
 
 function ResidentsSection({
   activeResidents,
@@ -631,7 +624,7 @@ function ResidentsSection({
   onAddOccupant?: (residentContractId: string) => void;
 }) {
   if (activeResidents.length === 0 && pastResidents.length === 0) {
-    return <EmptyState message={t("unitDetail.empty.residents")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("unitDetail.empty.residents")} />;
   }
 
   // Almost always exactly one active contract for a unit — this just picks
@@ -713,7 +706,7 @@ function OwnersSection({
   onTransferOwnership: (ownerUnitId: string) => void;
 }) {
   if (activeOwners.length === 0 && pastOwners.length === 0) {
-    return <EmptyState message={t("unitDetail.empty.owners")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("unitDetail.empty.owners")} />;
   }
 
   return (
@@ -845,7 +838,7 @@ function InvoicesSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (invoices.length === 0) {
-    return <EmptyState message={t("unitDetail.empty.invoices")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("unitDetail.empty.invoices")} />;
   }
 
   const sorted = [ ...invoices ].sort(
@@ -926,7 +919,7 @@ function ReservationsSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (reservations.length === 0) {
-    return <EmptyState message={t("unitDetail.empty.reservations")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("unitDetail.empty.reservations")} />;
   }
 
   const sorted = [ ...reservations ].sort(

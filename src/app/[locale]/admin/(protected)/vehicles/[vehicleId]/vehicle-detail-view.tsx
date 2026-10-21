@@ -134,7 +134,7 @@ export function VehicleDetailView({
         {t("detail.backToVehicles")}
       </Link>
 
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="flex items-center gap-4">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
             <Icon name="car" size={26} strokeWidth={1.75} />
@@ -174,7 +174,7 @@ export function VehicleDetailView({
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
           <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-text-secondary uppercase">
             <Icon name="user" size={13} strokeWidth={2} />
             {t("detail.responsibleLabel")}
@@ -185,7 +185,7 @@ export function VehicleDetailView({
           )}
         </div>
 
-        <div className="rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
           <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-text-secondary uppercase">
             <Icon name="square-parking" size={13} strokeWidth={2} />
             {t("detail.parkingSpotLabel")}
@@ -193,7 +193,7 @@ export function VehicleDetailView({
           <p className="mt-1.5 text-sm font-bold text-text-primary">{parkingSpotNumber ?? t("noParkingSpot")}</p>
         </div>
 
-        <div className="rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
           <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-text-secondary uppercase">
             <Icon name="building-2" size={13} strokeWidth={2} />
             {t("detail.unitLabel")}

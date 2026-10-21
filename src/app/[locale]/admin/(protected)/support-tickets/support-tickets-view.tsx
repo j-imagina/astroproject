@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
@@ -164,8 +165,8 @@ export function SupportTicketsView({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="relative w-full sm:w-64">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60">
+        <div className="relative w-full sm:w-80">
           <Icon
             name="search"
             size={16}
@@ -178,14 +179,14 @@ export function SupportTicketsView({
             onChange={(event) => handleSearch(event.target.value)}
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchPlaceholder")}
-            className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500"
+            className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
           />
         </div>
         {canCreate && (
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-2 rounded-pill bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+            className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
           >
             <Icon name="plus" size={16} strokeWidth={1.75} />
             {t("addTicket")}
@@ -210,7 +211,7 @@ export function SupportTicketsView({
                 <span
                   className={cn(
                     "flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[10px] font-bold",
-                    statusFilter === tab.key ? "bg-brand-500 text-white" : "bg-surface-1 text-text-secondary"
+                    statusFilter === tab.key ? "bg-brand-700 text-white" : "bg-surface-1 text-text-secondary"
                   )}
                 >
                   {tab.count}
@@ -225,23 +226,9 @@ export function SupportTicketsView({
       )}
 
       {tickets.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <Icon name="message-square-warning" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("empty.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">{t("empty.description")}</p>
-        </div>
+        <EmptyState icon={<Icon name="message-square-warning" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
       ) : visibleTickets.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-1 text-text-secondary">
-            <Icon name="search-x" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("noResults.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">
-            {t("noResults.description", { query })}
-          </p>
-        </div>
+        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
       ) : (
         <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
           <table className="w-full border-collapse text-sm">
@@ -337,7 +324,7 @@ export function SupportTicketsView({
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
                   pageNumber === currentPage
-                    ? "bg-brand-500 text-white"
+                    ? "bg-brand-700 text-white"
                     : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
                 )}
               >

@@ -10,6 +10,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import type { SpaceRole } from "@/lib/auth/types";
+import { useMobileNav } from "./mobile-nav";
 
 type SidebarItem = {
   key: string;
@@ -166,6 +167,7 @@ export function Sidebar({
     findActiveGroupKey(pathname, groups)
   );
   const [ collapsed, setCollapsed ] = useState(false);
+  const { open: mobileOpen, setOpen: setMobileOpen } = useMobileNav();
   const [ tooltip, setTooltip ] = useState<{ key: string; position: TooltipPosition } | null>(null);
 
   const toggleGroup = (key: string) => {
@@ -183,8 +185,11 @@ export function Sidebar({
     <aside
       style={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH, transition: "width 0.28s cubic-bezier(0.22,1,0.36,1)" }}
       className={cn(
-        "relative hidden h-full min-h-screen shrink-0 grow-0 self-stretch flex-col shadow-[1px_0_0_rgba(43,43,41,0.06)] transition-colors duration-200 lg:flex",
-        collapsed ? "bg-brand-500" : "bg-surface-0"
+        "h-[calc(100vh-2rem)] shrink-0 grow-0 flex-col rounded-card shadow-card ring-1 ring-white/70 transition-colors duration-200",
+        mobileOpen
+          ? "fixed top-4 left-4 z-40 flex lg:relative lg:top-auto lg:left-auto"
+          : "relative hidden lg:flex",
+        collapsed ? "bg-brand-500" : "bg-surface-0/85 backdrop-blur-xl"
       )}
     >
       <button
@@ -235,6 +240,7 @@ export function Sidebar({
         <div className={cn("flex flex-col gap-0.5", collapsed ? "mt-0" : "mt-1.5")}>
           <Link
             href="/admin"
+            onClick={() => setMobileOpen(false)}
             aria-current={pathname === "/admin" ? "page" : undefined}
             onMouseEnter={showTooltip("dashboard")}
             onMouseLeave={hideTooltip}
@@ -242,7 +248,7 @@ export function Sidebar({
               "relative flex items-center gap-3 rounded-element px-3 py-2.5 text-sm transition-colors duration-200",
               collapsed && "justify-center",
               pathname === "/admin"
-                ? "font-bold text-brand-700"
+                ? cn("font-bold text-brand-700", !collapsed && "bg-brand-50")
                 : collapsed
                   ? "font-medium text-white/70 hover:bg-white/10 hover:text-white"
                   : "font-medium text-text-primary hover:bg-surface-1"
@@ -254,7 +260,7 @@ export function Sidebar({
                 pathname === "/admin" &&
                   (collapsed
                     ? "bg-surface-0 text-brand-500 shadow-[0_4px_10px_rgba(10,34,41,0.18)]"
-                    : "bg-brand-500 text-white shadow-[0_4px_10px_rgba(80,147,172,0.45)]")
+                    : "bg-brand-700 text-white shadow-[0_4px_10px_rgba(80,147,172,0.45)]")
               )}
             >
               <motion.span
@@ -327,6 +333,7 @@ export function Sidebar({
                         <Link
                           key={item.key}
                           href={item.href}
+                          onClick={() => setMobileOpen(false)}
                           aria-current={pathname === item.href ? "page" : undefined}
                           onMouseEnter={showTooltip(item.key)}
                           onMouseLeave={hideTooltip}
@@ -334,7 +341,7 @@ export function Sidebar({
                             "relative flex w-full items-center gap-3 rounded-element px-3 py-2.5 text-left text-sm transition-colors duration-200",
                             collapsed && "justify-center",
                             pathname === item.href
-                              ? "font-bold text-brand-700"
+                              ? cn("font-bold text-brand-700", !collapsed && "bg-brand-50")
                               : collapsed
                                 ? "font-normal text-white/70 hover:bg-white/10 hover:text-white"
                                 : "font-normal text-text-primary hover:bg-surface-1"

@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { createUnitAction } from "../actions";
@@ -165,7 +166,7 @@ export function UnitsView({
         </div>
         <UnitsTour initiallyCompleted={tourCompleted} />
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
           <div className="relative w-full sm:w-56" data-tour="units-search">
             <Icon
               name="search"
@@ -179,7 +180,7 @@ export function UnitsView({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("unitSearchPlaceholder")}
               aria-label={t("unitSearchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500"
+              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
             />
           </div>
           <button
@@ -194,7 +195,7 @@ export function UnitsView({
             type="button"
             data-tour="units-add"
             onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-2 rounded-pill bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+            className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
           >
             <Icon name="plus" size={16} strokeWidth={1.75} />
             {t("addUnit")}
@@ -204,7 +205,7 @@ export function UnitsView({
 
       {unitList.length === 0 ? (
         <div
-          className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60"
+          className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-card ring-1 ring-border/60"
           data-tour="units-grid"
         >
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
@@ -219,28 +220,19 @@ export function UnitsView({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="mt-2 flex items-center gap-2 rounded-pill bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+            className="mt-2 flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
           >
             <Icon name="plus" size={16} strokeWidth={1.75} />
             {t("emptyUnits.addFirst")}
           </button>
         </div>
       ) : visibleUnits.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-1 text-text-secondary">
-            <Icon name="search-x" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("unitNoResults.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">
-            {t("unitNoResults.description", { query })}
-          </p>
-        </div>
+        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("unitNoResults.title")} description={t("unitNoResults.description", { query })} tone="neutral" />
       ) : (
         <div
-          className="mt-6 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60"
+          className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
           data-tour="units-grid"
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {visibleUnits.map(({ unit, isVacant, vehicleCount, residentCount, hasParkingSpot }, index) => {
               return (
                 <motion.div
@@ -255,7 +247,7 @@ export function UnitsView({
                   onKeyDown={(event) => {
                     if (event.key === "Enter") router.push(`/admin/structure/${tower.id}/${unit.id}`);
                   }}
-                  className="group relative cursor-pointer overflow-hidden rounded-card border border-border/70 bg-surface-0 shadow-[0_2px_10px_rgba(43,43,41,0.05)] transition-all duration-200 hover:border-brand-500/30 hover:shadow-[0_16px_32px_rgba(80,147,172,0.14)]"
+                  className="group relative cursor-pointer overflow-hidden rounded-card border border-border/70 bg-surface-0 shadow-card transition-all duration-200 hover:border-brand-500/30 hover:shadow-elevated"
                 >
                   <div className="flex flex-col gap-3.5 p-4">
                     <div className="flex items-center gap-3">
@@ -297,7 +289,6 @@ export function UnitsView({
                 </motion.div>
               );
             })}
-          </div>
         </div>
       )}
 

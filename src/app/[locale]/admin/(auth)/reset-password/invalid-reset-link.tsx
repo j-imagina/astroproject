@@ -6,7 +6,7 @@ export async function InvalidResetLink() {
   const t = await getTranslations("ResetPasswordPage");
 
   return (
-    <main className="w-full max-w-md rounded-card bg-surface-0 p-8 text-center shadow-[0_8px_24px_rgba(80,147,172,0.10),0_2px_6px_rgba(80,147,172,0.06)]">
+    <main className="w-full max-w-md rounded-card bg-surface-0 p-8 text-center shadow-card">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-element bg-bg-danger text-text-danger">
         <Icon name="alert-triangle" size={24} strokeWidth={1.75} />
       </div>

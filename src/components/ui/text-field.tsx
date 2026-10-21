@@ -57,7 +57,7 @@ export function TextField({
             isPassword ? "pr-11" : "pr-4",
             error
               ? "border-text-danger focus:border-text-danger"
-              : "border-border focus:border-brand-500"
+              : "border-border focus:border-brand-500 focus:shadow-focus"
           )}
           {...register}
         />

@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
 import { updateTicketStatusAction, createReplyAction, getRecentMessagesAction } from "../actions";
@@ -156,7 +157,7 @@ export function SupportTicketDetailView({
         {t("backToTickets")}
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="flex items-start gap-4">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
             <Icon name="message-square-warning" size={26} strokeWidth={1.75} />
@@ -203,17 +204,14 @@ export function SupportTicketDetailView({
         )}
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
         <div className="border-b border-border/60 px-5 py-4">
           <h2 className="font-heading text-base font-bold text-text-primary">{t("thread")}</h2>
         </div>
 
         <div className="flex flex-col gap-2.5 bg-surface-2/60 p-5">
           {sortedMessages.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-              <Icon name="inbox" size={22} strokeWidth={1.5} className="text-text-secondary" />
-              <p className="text-sm font-medium text-text-secondary">{t("empty.messages")}</p>
-            </div>
+            <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.messages")} />
           ) : (
             sortedMessages.map((message, index) => {
               // Relative to whoever's looking — the viewer's own messages
@@ -238,7 +236,7 @@ export function SupportTicketDetailView({
                       isGrouped
                         ? "invisible"
                         : isMine
-                          ? "bg-brand-500 text-white ring-brand-500/30"
+                          ? "bg-brand-700 text-white ring-brand-500/30"
                           : "bg-surface-0 text-secondary-700 ring-border/60"
                     )}
                   >
@@ -254,7 +252,7 @@ export function SupportTicketDetailView({
                       className={cn(
                         "rounded-2xl px-4 py-2.5 text-sm shadow-[0_1px_2px_rgba(43,43,41,0.06)]",
                         isMine
-                          ? "rounded-br-sm bg-brand-500 text-white"
+                          ? "rounded-br-sm bg-brand-700 text-white"
                           : "rounded-bl-sm bg-secondary-50 text-text-primary ring-1 ring-secondary-500/15"
                       )}
                     >

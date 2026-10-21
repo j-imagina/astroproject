@@ -7,7 +7,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-1 items-center justify-center bg-surface-1 px-6 py-16">
-      <main className="w-full max-w-md rounded-card bg-surface-0 p-8 shadow-[0_8px_24px_rgba(80,147,172,0.10),0_2px_6px_rgba(80,147,172,0.06)]">
+      <main className="w-full max-w-md rounded-card bg-surface-0 p-8 shadow-card">
         <p className="font-heading text-sm font-semibold uppercase tracking-wide text-brand-500">
           {t("eyebrow")}
         </p>
@@ -35,7 +35,7 @@ export default function Home() {
             window.location.href = "/en/admin";
           }}
             type="button"
-            className="rounded-element bg-brand-500 px-6 py-3.5 text-sm font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.25)] transition-colors hover:bg-brand-700"
+            className="rounded-element bg-brand-700 px-6 py-3.5 text-sm font-medium text-white shadow-button transition-colors hover:bg-brand-900"
           >
             {t("primaryAction")}
           </button>

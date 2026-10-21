@@ -11,13 +11,13 @@ import "../globals.css";
 const quicksand = Quicksand({
   variable: "--font-quicksand",
   subsets: ["latin"],
-  weight: ["600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const baloo2 = Baloo_2({
-  variable: "--font-body-sans",
+  variable: "--font-baloo",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["500", "600", "700"],
 });
 
 export async function generateMetadata({

@@ -154,7 +154,7 @@ export function TourOverlay({
             <button
               type="button"
               onClick={() => (isLast ? onComplete() : setIndex((i) => i + 1))}
-              className="flex items-center gap-1.5 rounded-pill bg-brand-500 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700"
+              className="flex items-center gap-1.5 rounded-pill bg-brand-700 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-900"
             >
               {isLast ? labels.done : labels.next}
               {!isLast && <Icon name="arrow-right" size={13} strokeWidth={2} />}

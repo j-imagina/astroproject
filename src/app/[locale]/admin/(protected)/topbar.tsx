@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { logoutAction, switchSpaceAction } from "@/lib/auth/actions";
 import { LanguageSwitcher } from "./language-switcher";
 import { NotificationsBell } from "./notifications-bell";
+import { useMobileNav } from "./mobile-nav";
 import type { Locale } from "@/i18n/routing";
 import type { ActiveSpace, AuthUser } from "@/lib/auth/types";
 
@@ -22,6 +23,7 @@ export function Topbar({
   hasMultipleSpaces: boolean;
 }) {
   const t = useTranslations("AdminPage");
+  const { open: mobileNavOpen, setOpen: setMobileNavOpen } = useMobileNav();
   const [ open, setOpen ] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -48,8 +50,17 @@ export function Topbar({
     : user?.email ?? "";
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border/70 bg-surface-0 px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between rounded-card bg-surface-0/80 px-6 shadow-card ring-1 ring-white/70 backdrop-blur-xl">
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(!mobileNavOpen)}
+          aria-label={t(mobileNavOpen ? "sidebar.collapse" : "sidebar.expand")}
+          aria-expanded={mobileNavOpen}
+          className="flex h-10 w-10 items-center justify-center rounded-element text-text-primary transition-colors hover:bg-surface-1 lg:hidden"
+        >
+          <Icon name="menu" size={20} strokeWidth={1.75} />
+        </button>
         <span className="hidden h-8 w-1 rounded-full bg-brand-500 sm:block" aria-hidden />
         <div className="flex flex-col">
           {activeSpace ? (
@@ -77,7 +88,7 @@ export function Topbar({
             aria-expanded={open}
             className="flex items-center gap-3 rounded-element py-2 pr-3 pl-3 text-left transition-colors hover:bg-surface-1"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-white">
               <Icon name="user-round" size={17} strokeWidth={1.75} />
             </span>
             <span className="hidden flex-col sm:flex">

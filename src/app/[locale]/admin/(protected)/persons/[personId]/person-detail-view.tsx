@@ -6,6 +6,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
@@ -284,7 +285,7 @@ export function PersonDetailView({
         {t("detail.backToPersons")}
       </Link>
 
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="flex items-center gap-4 min-w-0">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
             <Icon name="user" size={26} strokeWidth={1.75} />
@@ -325,7 +326,7 @@ export function PersonDetailView({
         )}
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="flex flex-wrap gap-1.5">
           {(Object.keys(ROLE_TONE) as PersonRole[])
             .filter((role) => roleCounts[ role ])
@@ -337,7 +338,7 @@ export function PersonDetailView({
         </div>
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
         <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-5 pt-4">
           {SECTIONS.map((tab) => (
             <button
@@ -354,7 +355,7 @@ export function PersonDetailView({
                 <span
                   className={cn(
                     "flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[10px] font-bold",
-                    section === tab.key ? "bg-brand-500 text-white" : "bg-surface-1 text-text-secondary"
+                    section === tab.key ? "bg-brand-700 text-white" : "bg-surface-1 text-text-secondary"
                   )}
                 >
                   {tab.count}
@@ -471,14 +472,6 @@ export function PersonDetailView({
   );
 }
 
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <Icon name="inbox" size={22} strokeWidth={1.5} className="text-text-secondary" />
-      <p className="text-sm font-medium text-text-secondary">{message}</p>
-    </div>
-  );
-}
 
 function RolesSection({
   entries,
@@ -490,7 +483,7 @@ function RolesSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (entries.length === 0) {
-    return <EmptyState message={t("detail.empty.roles")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.roles")} />;
   }
 
   return (
@@ -528,7 +521,7 @@ function RolesSection({
 
 function GuardSection({ guardId, t }: { guardId?: string; t: ReturnType<typeof useTranslations> }) {
   if (!guardId) {
-    return <EmptyState message={t("detail.guard.notFound")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.guard.notFound")} />;
   }
 
   return (
@@ -560,7 +553,7 @@ function InvoicesSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (invoices.length === 0) {
-    return <EmptyState message={t("detail.empty.invoices")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.invoices")} />;
   }
 
   const sorted = [ ...invoices ].sort(
@@ -634,7 +627,7 @@ function ReservationsSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (reservations.length === 0) {
-    return <EmptyState message={t("detail.empty.reservations")} />;
+    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.reservations")} />;
   }
 
   const sorted = [ ...reservations ].sort(
@@ -704,7 +697,7 @@ function PetsSection({
           <button
             type="button"
             onClick={onAdd}
-            className="flex items-center gap-1.5 rounded-pill bg-brand-500 px-3.5 py-2 text-xs font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+            className="flex items-center gap-1.5 rounded-pill bg-brand-700 px-3.5 py-2 text-xs font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
           >
             <Icon name="plus" size={14} strokeWidth={1.75} />
             {t("detail.pets.addPet")}
@@ -713,7 +706,7 @@ function PetsSection({
       )}
 
       {pets.length === 0 ? (
-        <EmptyState message={t("detail.empty.pets")} />
+        <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.pets")} />
       ) : (
         <ul className="flex flex-col gap-0.5">
           {pets.map((pet) => (

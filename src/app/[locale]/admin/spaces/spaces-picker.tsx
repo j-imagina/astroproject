@@ -36,7 +36,7 @@ export function SpacesPicker({
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease: [ 0.22, 1, 0.36, 1 ] }}
-        className="w-full max-w-lg rounded-card bg-surface-0 p-8 shadow-[0_8px_24px_rgba(80,147,172,0.10),0_2px_6px_rgba(80,147,172,0.06)]"
+        className="w-full max-w-lg rounded-card bg-surface-0 p-8 shadow-card"
       >
         <h1 className="font-heading text-2xl font-semibold text-text-primary">{t("title")}</h1>
         <p className="mt-2 text-sm leading-relaxed text-text-secondary">{t("description")}</p>

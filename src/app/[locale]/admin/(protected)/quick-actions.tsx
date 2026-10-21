@@ -24,7 +24,7 @@ const ACTIONS: (QuickAction & { style: ActionStyle })[] = [
 ];
 
 const ACTION_STYLE_CLASSES: Record<ActionStyle, string> = {
-  solid: "bg-brand-500 text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] hover:bg-brand-700 hover:shadow-[0_10px_22px_rgba(80,147,172,0.34)]",
+  solid: "bg-brand-700 text-white shadow-button hover:bg-brand-900 hover:shadow-[0_10px_22px_rgba(80,147,172,0.34)]",
   "outline-brand": "border border-brand-200 bg-surface-0 text-brand-700 hover:bg-brand-50 hover:border-brand-500",
   "outline-secondary": "border border-secondary-500/30 bg-surface-0 text-secondary-700 hover:bg-secondary-50 hover:border-secondary-500",
 };
@@ -34,10 +34,10 @@ export function QuickActions() {
   const [ activeAction, setActiveAction ] = useState<QuickAction | null>(null);
 
   return (
-    <div className="rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+    <div className="dash-card rounded-card p-6">
       <div className="flex items-center gap-2.5">
         <span className="h-5 w-1 rounded-full bg-brand-500" aria-hidden />
-        <h2 className="font-heading text-base font-bold text-text-primary">
+        <h2 className="font-heading text-lg font-bold text-text-primary">
           {t("quickActions.title")}
         </h2>
       </div>

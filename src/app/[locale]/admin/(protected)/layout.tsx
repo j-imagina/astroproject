@@ -2,6 +2,7 @@ import { redirect } from "@/i18n/navigation";
 import { countSpaces, getActiveSpace, getCurrentUser, getMySpaces } from "@/lib/auth/dal";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
+import { MobileNavProvider } from "./mobile-nav";
 import type { Locale } from "@/i18n/routing";
 
 export default async function AdminLayout({
@@ -28,17 +29,19 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex h-screen flex-1 overflow-hidden">
-      <Sidebar isSuperAdmin={user?.isSuperAdmin ?? false} activeSpaceRole={activeSpace?.role} />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <Topbar
-          locale={locale}
-          user={user}
-          activeSpace={activeSpace}
-          hasMultipleSpaces={hasMultipleSpaces}
-        />
-        <main className="flex-1 overflow-y-auto bg-surface-2">{children}</main>
+    <MobileNavProvider>
+      <div className="app-canvas flex h-screen flex-1 gap-4 overflow-hidden p-4">
+        <Sidebar isSuperAdmin={user?.isSuperAdmin ?? false} activeSpaceRole={activeSpace?.role} />
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden">
+          <Topbar
+            locale={locale}
+            user={user}
+            activeSpace={activeSpace}
+            hasMultipleSpaces={hasMultipleSpaces}
+          />
+          <main className="flex-1 overflow-y-auto pr-1 pb-2">{children}</main>
+        </div>
       </div>
-    </div>
+    </MobileNavProvider>
   );
 }

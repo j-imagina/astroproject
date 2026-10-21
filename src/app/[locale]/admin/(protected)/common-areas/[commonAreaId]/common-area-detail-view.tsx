@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import {
@@ -252,7 +253,7 @@ export function CommonAreaDetailView({
         {t("backToCommonAreas")}
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="flex items-center gap-4">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
             <Icon name="trees" size={26} strokeWidth={1.75} />
@@ -298,14 +299,14 @@ export function CommonAreaDetailView({
         )}
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
           <h2 className="font-heading text-base font-bold text-text-primary">{t("reservations")}</h2>
           {canCreateReservation && (
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-1.5 rounded-pill bg-brand-500 px-3.5 py-2 text-xs font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+              className="flex items-center gap-1.5 rounded-pill bg-brand-700 px-3.5 py-2 text-xs font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
             >
               <Icon name="plus" size={14} strokeWidth={1.75} />
               {t("addReservation")}
@@ -315,10 +316,7 @@ export function CommonAreaDetailView({
 
         <div className="p-5">
           {sortedReservations.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-              <Icon name="inbox" size={22} strokeWidth={1.5} className="text-text-secondary" />
-              <p className="text-sm font-medium text-text-secondary">{t("empty.reservations")}</p>
-            </div>
+            <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.reservations")} />
           ) : (
             <ul className="flex flex-col gap-0.5">
               {sortedReservations.map((reservation) => (

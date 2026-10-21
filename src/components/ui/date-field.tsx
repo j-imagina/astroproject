@@ -164,7 +164,7 @@ export function DateField({ label, icon, error, placeholder, value, onChange, on
             selectedDate ? "text-text-primary" : "text-text-secondary",
             error
               ? "border-text-danger focus:border-text-danger"
-              : "border-border focus:border-brand-500"
+              : "border-border focus:border-brand-500 focus:shadow-focus"
           )}
         >
           {icon && (
@@ -187,7 +187,7 @@ export function DateField({ label, icon, error, placeholder, value, onChange, on
               role="dialog"
               aria-labelledby={`${id}-label`}
               className={cn(
-                "absolute z-20 left-1/2 w-76 -translate-x-1/2 rounded-element border border-border bg-surface-0 p-3 shadow-[0_12px_32px_rgba(80,147,172,0.16),0_4px_10px_rgba(80,147,172,0.08)]",
+                "absolute z-20 left-1/2 w-76 -translate-x-1/2 rounded-element border border-border bg-surface-0 p-3 shadow-elevated",
                 openUpward ? "bottom-full mb-2" : "top-full mt-2"
               )}
             >
@@ -237,7 +237,7 @@ export function DateField({ label, icon, error, placeholder, value, onChange, on
                         !inCurrentMonth && "text-text-secondary/50",
                         inCurrentMonth && !isSelected && "text-text-primary",
                         !isSelected && !disabled && "hover:bg-surface-1",
-                        isSelected && "bg-brand-500 font-semibold text-white",
+                        isSelected && "bg-brand-700 font-semibold text-white",
                         !isSelected && isToday && "ring-1 ring-inset ring-brand-500/50",
                         disabled && "cursor-not-allowed opacity-30 hover:bg-transparent"
                       )}

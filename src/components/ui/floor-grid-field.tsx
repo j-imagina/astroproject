@@ -85,7 +85,7 @@ export function FloorGridField({
             value ? "text-text-primary" : "text-text-secondary",
             error
               ? "border-text-danger focus:border-text-danger"
-              : "border-border focus:border-brand-500"
+              : "border-border focus:border-brand-500 focus:shadow-focus"
           )}
         >
           {icon && (
@@ -113,7 +113,7 @@ export function FloorGridField({
               id={`${id}-grid`}
               role="grid"
               aria-labelledby={`${id}-label`}
-              className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-element border border-border bg-surface-1 p-3 shadow-[0_12px_32px_rgba(80,147,172,0.16),0_4px_10px_rgba(80,147,172,0.08)]"
+              className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-element border border-border bg-surface-1 p-3 shadow-elevated"
             >
               <div className="grid grid-cols-5 gap-2">
                 {floors.map((floor) => {
@@ -135,7 +135,7 @@ export function FloorGridField({
                       className={cn(
                         "flex aspect-square items-center justify-center rounded-full text-sm font-semibold transition-colors",
                         isSelected
-                          ? "bg-brand-500 text-white"
+                          ? "bg-brand-700 text-white"
                           : "bg-surface-0 text-text-primary hover:bg-brand-50 hover:text-brand-700"
                       )}
                     >

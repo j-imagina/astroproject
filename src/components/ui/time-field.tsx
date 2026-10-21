@@ -381,7 +381,7 @@ export function TimeField({ label, icon, error, placeholder, value, onChange, on
             selectedLabel ? "text-text-primary" : "text-text-secondary",
             error
               ? "border-text-danger focus:border-text-danger"
-              : "border-border focus:border-brand-500"
+              : "border-border focus:border-brand-500 focus:shadow-focus"
           )}
         >
           {icon && (
@@ -402,7 +402,7 @@ export function TimeField({ label, icon, error, placeholder, value, onChange, on
               role="dialog"
               aria-labelledby={`${id}-label`}
               className={cn(
-                "absolute z-20 left-1/2 w-76 -translate-x-1/2 rounded-element border border-border bg-surface-0 p-3 shadow-[0_12px_32px_rgba(80,147,172,0.16),0_4px_10px_rgba(80,147,172,0.08)]",
+                "absolute z-20 left-1/2 w-76 -translate-x-1/2 rounded-element border border-border bg-surface-0 p-3 shadow-elevated",
                 openUpward ? "bottom-full mb-2" : "top-full mt-2"
               )}
             >

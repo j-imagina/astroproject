@@ -17,9 +17,17 @@
   --surface-0: #ffffff;
   --surface-1: #f8fafa;
   --surface-2: #f1eef0;
-  --border: #e5e7eb;
-  --text-primary: #2b2b29;
-  --text-secondary: #5f6260;
+  --surface-canvas: #f3f7fa;
+  --surface-blue: #e7f0f8;
+  --border: #dce6ec;
+  --text-primary: #24343d;
+  --text-secondary: #64747d;
+
+  /* Profundidad — sombras con tinte de marca, nunca grises planas */
+  --elev-card: 0 2px 6px rgba(18, 61, 68, 0.04), 0 12px 32px rgba(80, 147, 172, 0.14);
+  --elev-elevated: 0 18px 40px rgba(80, 147, 172, 0.2);
+  --elev-button: 0 6px 16px rgba(80, 147, 172, 0.25);
+  --elev-focus: 0 0 0 3px rgba(80, 147, 172, 0.28);
 
   /* Estados (normal / atención / urgente) */
   --state-normal-bg: #dff3ec;
@@ -42,11 +50,11 @@
   --text-teal: #1f6e57;
 
   /* Tipografía */
-  --font-heading: var(--font-quicksand), sans-serif;
-  --font-body: var(--font-body-sans), sans-serif;
+  --font-heading: var(--font-baloo), sans-serif;
+  --font-body: var(--font-quicksand), sans-serif;
 
   /* Forma */
-  --radius-card: 24px;
+  --radius-card: 22px;
   --radius-element: 16px;
   --radius-pill: 20px;
 
@@ -72,7 +80,14 @@
   --color-surface-0: var(--surface-0);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-blue: var(--surface-blue);
   --color-border: var(--border);
+
+  --shadow-card: var(--elev-card);
+  --shadow-elevated: var(--elev-elevated);
+  --shadow-button: var(--elev-button);
+  --shadow-focus: var(--elev-focus);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
 
@@ -119,4 +134,37 @@ h2 {
 button,
 a {
   cursor: pointer;
+}
+
+/* Lienzo azulado con luz suave en las esquinas — profundidad sin gradientes fuertes */
+.app-canvas {
+  background-color: #e8f0f5;
+  background-image:
+    radial-gradient(circle at 8% 0%, rgba(80, 147, 172, 0.22), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(160, 107, 150, 0.1), transparent 40%),
+    linear-gradient(160deg, #dfeaf2 0%, #f3f7fa 45%, #e3edf4 100%);
+}
+
+/* Tarjeta limpia del dashboard — blanca sólida, borde sutil, sombra con tinte de marca */
+.dash-card {
+  background-color: var(--surface-0);
+  border: 1px solid rgba(18, 61, 68, 0.06);
+  box-shadow:
+    0 1px 2px rgba(18, 61, 68, 0.04),
+    0 8px 24px rgba(18, 61, 68, 0.06);
+}
+
+/* Foco visible para navegación por teclado */
+:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

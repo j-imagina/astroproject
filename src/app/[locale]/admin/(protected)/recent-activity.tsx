@@ -48,11 +48,11 @@ export function RecentActivity() {
   const [ expandedId, setExpandedId ] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+    <div className="dash-card flex flex-col rounded-card p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <span className="h-5 w-1 rounded-full bg-brand-500" aria-hidden />
-          <h2 className="font-heading text-base font-bold text-text-primary">
+          <h2 className="font-heading text-lg font-bold text-text-primary">
             {t("recentActivity.title")}
           </h2>
         </div>
@@ -77,7 +77,7 @@ export function RecentActivity() {
               >
                 <span
                   className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 transition-transform duration-150 group-hover:scale-105",
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-element bg-surface-blue transition-transform duration-150 group-hover:scale-105",
                     event.tone.text
                   )}
                 >

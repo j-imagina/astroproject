@@ -107,10 +107,16 @@ export default async function AdminPage({
   return (
     <div className="flex flex-1 flex-col gap-6 pb-8">
       <div className="px-6 pt-8 lg:px-10">
-        <h1 className="font-heading text-2xl font-bold text-text-primary">
-          {t(`greeting.${greetingPeriod}`, { name: firstName ? `, ${firstName}` : "" })}
-        </h1>
-        <p className="mt-1 text-sm font-normal text-text-secondary">{t("welcomeDescription")}</p>
+        <div className="relative overflow-hidden rounded-card bg-gradient-to-r from-brand-900 via-brand-700 to-brand-500 p-8 text-white shadow-elevated">
+          <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-20 right-32 h-56 w-56 rounded-full bg-secondary-500/40 blur-3xl" />
+          <div className="relative">
+            <h1 className="font-heading text-3xl font-bold tracking-tight">
+              {t(`greeting.${greetingPeriod}`, { name: firstName ? `, ${firstName}` : "" })}
+            </h1>
+            <p className="mt-1.5 text-sm font-normal text-white/80">{t("welcomeDescription")}</p>
+          </div>
+        </div>
       </div>
 
       <DashboardTour initiallyCompleted={tourCompleted} />

@@ -90,7 +90,7 @@ export function SelectField({
             selected ? "text-text-primary" : "text-text-secondary",
             error
               ? "border-text-danger focus:border-text-danger"
-              : "border-border focus:border-brand-500"
+              : "border-border focus:border-brand-500 focus:shadow-focus"
           )}
         >
           {icon && (
@@ -118,7 +118,7 @@ export function SelectField({
               id={`${id}-listbox`}
               role="listbox"
               aria-labelledby={`${id}-label`}
-              className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-element border border-border bg-surface-0 p-1.5 shadow-[0_12px_32px_rgba(80,147,172,0.16),0_4px_10px_rgba(80,147,172,0.08)]"
+              className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-element border border-border bg-surface-0 p-1.5 shadow-elevated"
             >
               {placeholder && (
                 <li role="presentation">

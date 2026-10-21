@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
@@ -233,8 +234,8 @@ export function VehiclesView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start">
-          <div className="relative w-full sm:w-64">
+        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
+          <div className="relative w-full sm:w-80">
             <Icon
               name="search"
               size={16}
@@ -247,14 +248,14 @@ export function VehiclesView({
               onChange={(event) => handleSearch(event.target.value)}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500"
+              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
             />
           </div>
           {canCreate && (
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-2 rounded-pill bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-[0_6px_16px_rgba(80,147,172,0.28)] transition-colors duration-150 hover:bg-brand-700"
+              className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
             >
               <Icon name="plus" size={16} strokeWidth={1.75} />
               {t("addVehicle")}
@@ -264,23 +265,9 @@ export function VehiclesView({
       </div>
 
       {vehicles.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <Icon name="car" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("empty.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">{t("empty.description")}</p>
-        </div>
+        <EmptyState icon={<Icon name="car" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
       ) : visibleVehicles.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-1 text-text-secondary">
-            <Icon name="search-x" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("noResults.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">
-            {t("noResults.description", { query })}
-          </p>
-        </div>
+        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
       ) : (
         <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
           <table className="w-full border-collapse text-sm">
@@ -397,7 +384,7 @@ export function VehiclesView({
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
                   pageNumber === currentPage
-                    ? "bg-brand-500 text-white"
+                    ? "bg-brand-700 text-white"
                     : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
                 )}
               >

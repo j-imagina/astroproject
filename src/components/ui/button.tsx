@@ -12,7 +12,7 @@ const buttonVariants = cva(
     variants: {
       intent: {
         primary:
-          "bg-brand-500 text-white shadow-[0_6px_16px_rgba(80,147,172,0.25)] hover:bg-brand-700",
+          "bg-brand-700 text-white shadow-button hover:bg-brand-900",
         secondary: "bg-surface-1 text-text-primary hover:bg-border",
         outline: "border border-border text-text-primary hover:bg-surface-1",
         ghost: "text-text-primary hover:bg-surface-1",

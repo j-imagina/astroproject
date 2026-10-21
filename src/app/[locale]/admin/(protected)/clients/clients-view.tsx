@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
 import type { PlatformAdmin } from "@/lib/auth/types";
 
@@ -83,7 +84,7 @@ export function ClientsView({ admins }: { admins: PlatformAdmin[] }) {
           </div>
         </div>
 
-        <div className="relative w-full self-start sm:w-64">
+        <div className="relative w-full self-start sm:w-80">
           <Icon
             name="search"
             size={16}
@@ -96,29 +97,15 @@ export function ClientsView({ admins }: { admins: PlatformAdmin[] }) {
             onChange={(event) => handleSearch(event.target.value)}
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchPlaceholder")}
-            className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500"
+            className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
           />
         </div>
       </div>
 
       {admins.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <Icon name="user-round" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("empty.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">{t("empty.description")}</p>
-        </div>
+        <EmptyState icon={<Icon name="user-round" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
       ) : visibleAdmins.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-1 text-text-secondary">
-            <Icon name="search-x" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">{t("noResults.title")}</p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">
-            {t("noResults.description", { query })}
-          </p>
-        </div>
+        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
       ) : (
         <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
           <table className="w-full border-collapse text-sm">
@@ -204,7 +191,7 @@ export function ClientsView({ admins }: { admins: PlatformAdmin[] }) {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
                   pageNumber === currentPage
-                    ? "bg-brand-500 text-white"
+                    ? "bg-brand-700 text-white"
                     : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
                 )}
               >

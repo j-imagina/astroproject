@@ -6,6 +6,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { updateCondominiumSettingsAction } from "../actions";
@@ -37,14 +38,6 @@ const INVOICE_STATUS_TONE: Record<Invoice["status"], "normal" | "attention" | "u
 
 type SectionKey = "towers" | "admins" | "invoices" | "settings";
 
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <Icon name="inbox" size={22} strokeWidth={1.5} className="text-text-secondary" />
-      <p className="text-sm font-medium text-text-secondary">{message}</p>
-    </div>
-  );
-}
 
 function StatPill({
   icon,
@@ -135,7 +128,7 @@ export function CondominiumDetailView({
         {t("backToCondominiums")}
       </Link>
 
-      <div className="mt-4 flex items-center gap-4 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-4 flex items-center gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
           <Icon name="building" size={26} strokeWidth={1.75} />
         </span>
@@ -171,7 +164,7 @@ export function CondominiumDetailView({
         </div>
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           <StatPill icon="layers" label={t("stats.towers")} value={String(summary?.towerCount ?? "—")} />
           <StatPill icon="door-closed" label={t("stats.units")} value={String(summary?.unitCount ?? "—")} />
@@ -183,17 +176,17 @@ export function CondominiumDetailView({
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
           <p className="text-xs font-medium tracking-wide text-text-secondary uppercase">{t("totalInvoiced")}</p>
           <p className="mt-1 font-heading text-xl font-bold text-text-primary">{formatCurrency(totalInvoiced)}</p>
         </div>
-        <div className="rounded-card bg-surface-0 p-5 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
           <p className="text-xs font-medium tracking-wide text-text-secondary uppercase">{t("totalCollected")}</p>
           <p className="mt-1 font-heading text-xl font-bold text-state-normal-text">{formatCurrency(totalCollected)}</p>
         </div>
       </div>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-[0_12px_28px_rgba(10,34,41,0.08)] ring-1 ring-border/60">
+      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
         <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-5 pt-4">
           {SECTIONS.map((tab) => (
             <button
@@ -210,7 +203,7 @@ export function CondominiumDetailView({
                 <span
                   className={cn(
                     "flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[10px] font-bold",
-                    section === tab.key ? "bg-brand-500 text-white" : "bg-surface-1 text-text-secondary"
+                    section === tab.key ? "bg-brand-700 text-white" : "bg-surface-1 text-text-secondary"
                   )}
                 >
                   {tab.count}
@@ -238,7 +231,7 @@ export function CondominiumDetailView({
           >
             {section === "towers" && (
               towers.length === 0 ? (
-                <EmptyState message={t("empty.towers")} />
+                <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.towers")} />
               ) : (
                 <ul className="flex flex-col gap-0.5">
                   {towers.map(({ tower, units }) => (
@@ -262,7 +255,7 @@ export function CondominiumDetailView({
 
             {section === "admins" && (
               admins.length === 0 ? (
-                <EmptyState message={t("empty.admins")} />
+                <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.admins")} />
               ) : (
                 <ul className="flex flex-col gap-0.5">
                   {admins.map((admin) => (
@@ -286,7 +279,7 @@ export function CondominiumDetailView({
 
             {section === "invoices" && (
               invoices.length === 0 ? (
-                <EmptyState message={t("empty.invoices")} />
+                <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.invoices")} />
               ) : (
                 <ul className="flex flex-col gap-0.5">
                   {[ ...invoices ]
