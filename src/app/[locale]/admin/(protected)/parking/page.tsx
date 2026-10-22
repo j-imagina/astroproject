@@ -55,7 +55,7 @@ export default async function ParkingPage({
   const parkingPermissions = permissions.modules[ "parking-spots" ];
 
   return (
-    <div className="flex-1 px-6 py-8 lg:px-10">
+    <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <ParkingView
         initialParkingSpots={parkingSpots}
         towers={towersWithUnits}

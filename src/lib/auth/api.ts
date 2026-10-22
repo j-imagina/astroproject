@@ -43,6 +43,7 @@ import {
   type Condominium,
   type Country,
   type CreateCondominiumInput,
+  type UpdateCondominiumInput,
   type CondominiumSettings,
   type UpdateCondominiumSettingsInput,
   type ClaimableCode,
@@ -73,6 +74,35 @@ import {
 
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
+const KNOWN_ERROR_CODES = new Set<string>([
+  "BAD_REQUEST", "VALIDATION_ERROR", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "CONFLICT",
+  "DUPLICATE_ENTRY", "BUSINESS_RULE_VIOLATION", "INTERNAL_ERROR", "MODULE_DISABLED",
+  "RESIDENT_ALREADY_ACTIVE", "OWNERSHIP_ALREADY_ACTIVE", "PARKING_SPOT_OCCUPIED",
+  "DUPLICATE_INVOICE_PERIOD", "PERSON_ALREADY_GUARD", "DOCUMENT_ALREADY_REGISTERED",
+  "EMAIL_ALREADY_REGISTERED", "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM", "ROUTE_NOT_FOUND",
+] satisfies ApiErrorCode[]);
+
+/**
+ * The API also sends resource-specific snake_case codes ("pets_module_disabled",
+ * "tower_not_found"…). Collapse them onto the generic codes the UI translates,
+ * falling back to the HTTP status, so a form never shows a raw message key.
+ */
+function normalizeErrorCode(raw: string | undefined, status: number): ApiErrorCode {
+  const upper = (raw ?? "").toUpperCase();
+  if (KNOWN_ERROR_CODES.has(upper)) return upper as ApiErrorCode;
+  if (upper.endsWith("MODULE_DISABLED")) return "MODULE_DISABLED";
+  if (upper.endsWith("NOT_FOUND")) return "NOT_FOUND";
+  if (upper.includes("DUPLICATE") || upper.includes("ALREADY")) return "DUPLICATE_ENTRY";
+
+  if (status === 400) return "BAD_REQUEST";
+  if (status === 401) return "UNAUTHORIZED";
+  if (status === 403) return "FORBIDDEN";
+  if (status === 404) return "NOT_FOUND";
+  if (status === 409) return "CONFLICT";
+  if (status === 422) return "VALIDATION_ERROR";
+  return "INTERNAL_ERROR";
+}
+
 async function apiFetch<T>(
   path: string,
   options: { method?: string; body?: unknown; accessToken?: string } = {}
@@ -102,7 +132,7 @@ async function apiFetch<T>(
 
   if (!res.ok || !json?.success) {
     const failure = json as ApiFailure | null;
-    const code: ApiErrorCode = failure?.code ?? "INTERNAL_ERROR";
+    const code = normalizeErrorCode(failure?.code, res.status);
     throw new ApiClientError(code, failure?.error ?? "Request failed", failure?.details);
   }
 
@@ -220,6 +250,15 @@ export async function createCondominium(
     body: input,
     accessToken,
   });
+}
+
+/** Edits a condominium's own data (name, location, area, active flag) — returns the updated row. */
+export async function updateCondominium(
+  accessToken: string,
+  id: string,
+  input: UpdateCondominiumInput
+): Promise<Condominium> {
+  return apiFetch<Condominium>(`/api/condominiums/${id}`, { method: "PATCH", body: input, accessToken });
 }
 
 /**

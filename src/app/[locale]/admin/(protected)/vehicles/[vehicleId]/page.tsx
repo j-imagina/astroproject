@@ -84,7 +84,7 @@ export default async function VehicleDetailPage({
   const vehiclePermissions = permissions.modules.vehicles;
 
   return (
-    <div className="flex-1 px-6 py-8 lg:px-10">
+    <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <VehicleDetailView
         vehicle={vehicle}
         responsiblePersonName={`${responsiblePerson?.firstName ?? ""} ${responsiblePerson?.lastName ?? ""}`.trim()}

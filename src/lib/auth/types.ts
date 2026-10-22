@@ -220,6 +220,9 @@ export type CreateCondominiumInput = {
   areaM2?: number;
 };
 
+/** Body of PATCH /api/condominiums/:id — only the fields sent are changed. */
+export type UpdateCondominiumInput = Partial<Pick<Condominium, "name" | "location" | "areaM2" | "isActive">>;
+
 /** Shape of a row from GET /api/condominiums/:id/settings — every module defaults to enabled when the row is missing. */
 export type CondominiumSettings = {
   condominiumId: string;

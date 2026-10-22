@@ -3,11 +3,21 @@
 import { useMemo, useState, useTransition } from "react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  DataPanel,
+  DataToolbar,
+  FilterSelect,
+  RowActionButton,
+  SearchInput,
+  StatusPill,
+  TablePagination,
+} from "@/components/ui/data-panel";
 import { createUnitAction } from "../actions";
 import { createUnitSchema, type CreateUnitFormValues } from "../validation";
 import { UnitsTour } from "./units-tour";
@@ -20,6 +30,10 @@ export type UnitWithDetails = {
   residentCount: number;
   hasParkingSpot: boolean;
 };
+
+type OccupancyFilter = "all" | "occupied" | "vacant";
+
+const PAGE_SIZE = 12;
 
 export function UnitsView({
   tower,
@@ -36,14 +50,29 @@ export function UnitsView({
   const router = useRouter();
   const [ unitList, setUnitList ] = useState<UnitWithDetails[]>(units);
   const [ query, setQuery ] = useState("");
+  const [ occupancyFilter, setOccupancyFilter ] = useState<OccupancyFilter>("all");
+  const [ page, setPage ] = useState(1);
   const [ createOpen, setCreateOpen ] = useState(false);
   const [ formError, setFormError ] = useState<ApiErrorCode | undefined>();
   const [ isPending, startTransition ] = useTransition();
 
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleUnits = normalizedQuery
-    ? unitList.filter(({ unit }) => unit.number.toLowerCase().includes(normalizedQuery))
-    : unitList;
+  const byOccupancy =
+    occupancyFilter === "all"
+      ? unitList
+      : unitList.filter((entry) => entry.isVacant === (occupancyFilter === "vacant"));
+  const filteredUnits = normalizedQuery
+    ? byOccupancy.filter(({ unit }) => unit.number.toLowerCase().includes(normalizedQuery))
+    : byOccupancy;
+
+  const pageCount = Math.max(1, Math.ceil(filteredUnits.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleUnits = filteredUnits.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const handleSearch = (value: string) => {
+    setQuery(value);
+    setPage(1);
+  };
 
   const hasFloorCount = Boolean(tower.floorCount && tower.floorCount > 0);
 
@@ -147,92 +176,76 @@ export function UnitsView({
     },
   ];
 
+  const occupiedCount = unitList.filter((entry) => !entry.isVacant).length;
+
+  const occupancyOptions: { value: OccupancyFilter; label: string }[] = [
+    { value: "all", label: t("filters.allOccupancy") },
+    { value: "occupied", label: t("badges.occupied") },
+    { value: "vacant", label: t("badges.vacant") },
+  ];
+
   return (
     <div>
-      <Link
-        href="/admin/structure"
-        className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-700"
-      >
-        <Icon name="arrow-left" size={16} strokeWidth={1.75} />
-        {t("backToStructure")}
-      </Link>
-
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary">
-            {t("towerLabel", { number: tower.name })}
-          </h1>
-          <p className="mt-1 text-sm font-normal text-text-secondary">{t("unitsDescription")}</p>
-        </div>
-        <UnitsTour initiallyCompleted={tourCompleted} />
-
-        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
-          <div className="relative w-full sm:w-56" data-tour="units-search">
-            <Icon
-              name="search"
-              size={16}
-              strokeWidth={1.75}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("unitSearchPlaceholder")}
-              aria-label={t("unitSearchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
-            />
+      <PageHeader
+        backHref="/admin/structure"
+        backLabel={t("backToStructure")}
+        icon={<Icon name="building-2" size={28} strokeWidth={1.75} />}
+        title={t("towerLabel", { number: tower.name })}
+        description={t("unitsDescription")}
+        badge={<UnitsTour initiallyCompleted={tourCompleted} />}
+        stats={[
+          { icon: <Icon name="door-closed" size={22} strokeWidth={1.75} />, value: unitList.length, label: t("table.units") },
+          { dot: "normal", value: occupiedCount, label: t("stats.occupiedUnits") },
+        ]}
+        action={
+          <div data-tour="units-add">
+            <PageActionButton onClick={() => setCreateOpen(true)}>{t("addUnit")}</PageActionButton>
           </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="flex items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
-          >
-            <Icon name="download" size={15} strokeWidth={1.75} />
-            {t("exportCsv")}
-          </button>
-          <button
-            type="button"
-            data-tour="units-add"
-            onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-          >
-            <Icon name="plus" size={16} strokeWidth={1.75} />
-            {t("addUnit")}
-          </button>
-        </div>
-      </div>
+        }
+      />
 
-      {unitList.length === 0 ? (
-        <div
-          className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface-0 px-6 py-16 text-center shadow-card ring-1 ring-border/60"
-          data-tour="units-grid"
-        >
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <Icon name="door-closed" size={26} strokeWidth={1.5} />
-          </span>
-          <p className="font-heading text-base font-bold text-text-primary">
-            {t("emptyUnits.title")}
-          </p>
-          <p className="max-w-sm text-sm font-normal text-text-secondary">
-            {t("emptyUnits.description")}
-          </p>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="mt-2 flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
+      <DataPanel>
+        <DataToolbar>
+          <div className="w-full sm:w-80" data-tour="units-search">
+            <SearchInput value={query} onChange={handleSearch} placeholder={t("unitSearchPlaceholder")} />
+          </div>
+          <FilterSelect
+            icon="circle-dot"
+            label={t("table.occupancy")}
+            value={occupancyFilter}
+            onChange={(value) => {
+              setOccupancyFilter(value);
+              setPage(1);
+            }}
+            options={occupancyOptions}
+          />
+          <div className="sm:ml-auto">
+            <RowActionButton icon="download" onClick={handleExportCsv}>
+              {t("exportCsv")}
+            </RowActionButton>
+          </div>
+        </DataToolbar>
+
+        {unitList.length === 0 ? (
+          <div data-tour="units-grid">
+            <EmptyState
+              icon={<Icon name="door-closed" size={26} strokeWidth={1.5} />}
+              title={t("emptyUnits.title")}
+              description={t("emptyUnits.description")}
+              surface="element"
+            >
+              <PageActionButton onClick={() => setCreateOpen(true)} className="mt-2 h-12">
+                {t("emptyUnits.addFirst")}
+              </PageActionButton>
+            </EmptyState>
+          </div>
+        ) : visibleUnits.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("unitNoResults.title")} description={t("unitNoResults.description", { query })} tone="neutral" surface="element" />
+        ) : (
+          <div
+            className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            data-tour="units-grid"
           >
-            <Icon name="plus" size={16} strokeWidth={1.75} />
-            {t("emptyUnits.addFirst")}
-          </button>
-        </div>
-      ) : visibleUnits.length === 0 ? (
-        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("unitNoResults.title")} description={t("unitNoResults.description", { query })} tone="neutral" />
-      ) : (
-        <div
-          className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-          data-tour="units-grid"
-        >
             {visibleUnits.map(({ unit, isVacant, vehicleCount, residentCount, hasParkingSpot }, index) => {
               return (
                 <motion.div
@@ -247,19 +260,19 @@ export function UnitsView({
                   onKeyDown={(event) => {
                     if (event.key === "Enter") router.push(`/admin/structure/${tower.id}/${unit.id}`);
                   }}
-                  className="group relative cursor-pointer overflow-hidden rounded-card border border-border/70 bg-surface-0 shadow-card transition-all duration-200 hover:border-brand-500/30 hover:shadow-elevated"
+                  className="dash-card group relative cursor-pointer overflow-hidden rounded-[22px] transition-shadow duration-200 hover:shadow-elevated"
                 >
-                  <div className="flex flex-col gap-3.5 p-4">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-0 text-brand-700 ring-1 ring-border/60 transition-transform duration-200 group-hover:scale-105">
+                  <div className="flex flex-col gap-4 p-5">
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition-transform duration-200 group-hover:scale-105">
                         {isVacant ? (
-                          <Icon name="door-open" size={19} strokeWidth={1.75} />
+                          <Icon name="door-open" size={21} strokeWidth={1.75} />
                         ) : (
-                          <Icon name="door-closed" size={19} strokeWidth={1.75} />
+                          <Icon name="door-closed" size={21} strokeWidth={1.75} />
                         )}
                       </span>
-                      <div className="min-w-0">
-                        <p className="truncate font-heading text-lg font-bold text-text-primary">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-heading text-lg font-bold text-brand-900">
                           {t("unitLabel", { number: unit.number })}
                         </p>
                         <p className="flex items-center gap-1 truncate text-xs font-medium text-text-secondary">
@@ -267,21 +280,24 @@ export function UnitsView({
                           {t("floorLabel", { floor: unit.floor })}
                         </p>
                       </div>
+                      <StatusPill tone={isVacant ? "neutral" : "normal"}>
+                        {isVacant ? t("badges.vacant") : t("badges.occupied")}
+                      </StatusPill>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1 border-t border-border/60 pt-3">
-                      <div className="flex items-center gap-1.5">
-                        <Icon name="users" size={14} strokeWidth={1.75} className="text-brand-700" />
+                    <div className="grid grid-cols-3 gap-1 border-t border-border/60 pt-3.5">
+                      <div className="flex items-center gap-1.5" title={t("stats.residents")}>
+                        <Icon name="users" size={15} strokeWidth={1.75} className="text-brand-700" />
                         <span className="text-sm font-bold text-text-primary">{residentCount}</span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Icon name="square-parking" size={14} strokeWidth={1.75} className="text-secondary-700" />
+                      <div className="flex items-center gap-1.5" title={t("stats.parking")}>
+                        <Icon name="square-parking" size={15} strokeWidth={1.75} className="text-brand-700" />
                         <span className="text-sm font-bold text-text-primary">
                           {hasParkingSpot ? t("stats.yes") : t("stats.no")}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Icon name="car" size={14} strokeWidth={1.75} className="text-brand-700" />
+                      <div className="flex items-center gap-1.5" title={t("stats.vehicles")}>
+                        <Icon name="car" size={15} strokeWidth={1.75} className="text-brand-700" />
                         <span className="text-sm font-bold text-text-primary">{vehicleCount}</span>
                       </div>
                     </div>
@@ -289,8 +305,20 @@ export function UnitsView({
                 </motion.div>
               );
             })}
-        </div>
-      )}
+          </div>
+        )}
+
+        {visibleUnits.length > 0 && (
+          <TablePagination
+            summary={t("unitsShowing", { count: visibleUnits.length, total: filteredUnits.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
 
       <Modal
         open={createOpen}

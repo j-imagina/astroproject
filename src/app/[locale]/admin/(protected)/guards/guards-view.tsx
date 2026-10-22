@@ -3,12 +3,27 @@
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
-import { cn } from "@/lib/cn";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  Avatar,
+  DataPanel,
+  DataToolbar,
+  FilterSelect,
+  RowActionButton,
+  RowMenuButton,
+  SearchInput,
+  StatusPill,
+  TablePagination,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { registerGuardAction, setGuardActiveAction } from "./actions";
 import { registerGuardSchema, type RegisterGuardFormValues } from "./validation";
 import type { ApiErrorCode, DocumentType, Guard, Person } from "@/lib/auth/types";
@@ -17,6 +32,7 @@ export type GuardEntry = { guard: Guard; person: Person | null };
 
 type SortKey = "name" | "status";
 type SortDirection = "asc" | "desc";
+type StatusFilter = "all" | "active" | "inactive";
 
 const PAGE_SIZE = 10;
 
@@ -42,6 +58,7 @@ export function GuardsView({
   const router = useRouter();
   const [ guards, setGuards ] = useState<GuardEntry[]>(initialGuards);
   const [ query, setQuery ] = useState("");
+  const [ statusFilter, setStatusFilter ] = useState<StatusFilter>("all");
   const [ sortKey, setSortKey ] = useState<SortKey>("name");
   const [ sortDirection, setSortDirection ] = useState<SortDirection>("asc");
   const [ page, setPage ] = useState(1);
@@ -51,21 +68,23 @@ export function GuardsView({
 
   const normalizedQuery = query.trim().toLowerCase();
   const sortedGuards = useMemo(() => {
+    const byStatus =
+      statusFilter === "all" ? guards : guards.filter(({ guard }) => guard.isActive === (statusFilter === "active"));
     const filtered = normalizedQuery
-      ? guards.filter(
+      ? byStatus.filter(
           ({ guard, person }) =>
             guardName(person, "").toLowerCase().includes(normalizedQuery) ||
             (person?.documentNumber ?? "").toLowerCase().includes(normalizedQuery) ||
             (guard.isActive ? t("status.active") : t("status.inactive")).toLowerCase().includes(normalizedQuery)
         )
-      : guards;
+      : byStatus;
 
     const sign = sortDirection === "asc" ? 1 : -1;
     return [ ...filtered ].sort((a, b) => {
       if (sortKey === "status") return (Number(a.guard.isActive) - Number(b.guard.isActive)) * sign;
       return guardName(a.person, "").localeCompare(guardName(b.person, "")) * sign;
     });
-  }, [ guards, normalizedQuery, sortKey, sortDirection, t ]);
+  }, [ guards, statusFilter, normalizedQuery, sortKey, sortDirection, t ]);
 
   const activeCount = guards.filter(({ guard }) => guard.isActive).length;
 
@@ -163,211 +182,156 @@ export function GuardsView({
     },
   ];
 
-  const columns: { key: SortKey; label: string }[] = [
-    { key: "name", label: t("table.name") },
-    { key: "status", label: t("table.status") },
+  const statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: "all", label: t("filters.allStatuses") },
+    { value: "active", label: t("status.active") },
+    { value: "inactive", label: t("status.inactive") },
   ];
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary">{t("title")}</h1>
-          <p className="mt-1 text-sm font-normal text-text-secondary">{t("description")}</p>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Icon name="shield-check" size={28} strokeWidth={1.75} />}
+        title={t("title")}
+        description={t("description")}
+        stats={[
+          { icon: <Icon name="users" size={22} strokeWidth={1.75} />, value: guards.length, label: t("stats.total") },
+          { dot: "normal", value: activeCount, label: t("stats.active") },
+        ]}
+        action={
+          canCreate && <PageActionButton onClick={() => setCreateOpen(true)}>{t("addGuard")}</PageActionButton>
+        }
+      />
 
-      <div className="mt-5 flex flex-wrap items-stretch justify-between gap-3">
-        <div className="flex flex-wrap items-stretch gap-3">
-          <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-brand-50 text-brand-700">
-              <Icon name="shield-check" size={18} strokeWidth={1.75} />
-            </span>
-            <div>
-              <p className="font-heading text-lg font-bold text-text-primary">{guards.length}</p>
-              <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-                {t("stats.total")}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-secondary-50 text-secondary-700">
-              <Icon name="shield-check" size={18} strokeWidth={1.75} />
-            </span>
-            <div>
-              <p className="font-heading text-lg font-bold text-text-primary">{activeCount}</p>
-              <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-                {t("stats.active")}
-              </p>
-            </div>
-          </div>
-        </div>
+      <DataPanel>
+        <DataToolbar>
+          <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
+          <FilterSelect
+            icon="circle-dot"
+            label={t("table.status")}
+            value={statusFilter}
+            onChange={(value) => {
+              setStatusFilter(value);
+              setPage(1);
+            }}
+            options={statusOptions}
+          />
+          <FilterSelect
+            icon="arrow-up-down"
+            label={t("filters.sortBy")}
+            value={sortKey}
+            onChange={(value) => {
+              setSortKey(value);
+              setSortDirection("asc");
+              setPage(1);
+            }}
+            options={[
+              { value: "name", label: t("table.name") },
+              { value: "status", label: t("table.status") },
+            ]}
+          />
+        </DataToolbar>
 
-        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
-          <div className="relative w-full sm:w-80">
-            <Icon
-              name="search"
-              size={16}
-              strokeWidth={1.75}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => handleSearch(event.target.value)}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
-            />
-          </div>
-          {canCreate && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-            >
-              <Icon name="plus" size={16} strokeWidth={1.75} />
-              {t("addGuard")}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {guards.length === 0 ? (
-        <EmptyState icon={<Icon name="shield-check" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
-      ) : visibleGuards.length === 0 ? (
-        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
-          <table className="w-full border-collapse text-sm">
+        {guards.length === 0 ? (
+          <EmptyState icon={<Icon name="shield-check" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} surface="element" />
+        ) : visibleGuards.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" surface="element" />
+        ) : (
+          <TableShell>
             <thead>
-              <tr className="border-b border-brand-200/60 bg-brand-50">
-                {columns.map((column) => (
-                  <th key={column.key} scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-brand-700 uppercase">
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column.key)}
-                      className="inline-flex items-center gap-1 transition-colors hover:text-brand-900"
-                    >
-                      {column.label}
-                      <Icon
-                        name={
-                          sortKey === column.key
-                            ? sortDirection === "asc"
-                              ? "arrow-up"
-                              : "arrow-down"
-                            : "arrow-up-down"
-                        }
-                        size={12}
-                        strokeWidth={2}
-                        className={sortKey === column.key ? "text-brand-900" : "text-brand-700/50"}
-                      />
-                    </button>
-                  </th>
-                ))}
-                <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-brand-700 uppercase">
-                  {t("table.contact")}
-                </th>
-                {canUpdate && <th scope="col" className="px-4 py-2.5" />}
+              <tr className={tableHeadRowClass}>
+                <Th onSort={() => toggleSort("name")} sorted={sortKey === "name" && sortDirection}>{t("table.name")}</Th>
+                <Th onSort={() => toggleSort("status")} sorted={sortKey === "status" && sortDirection}>{t("table.status")}</Th>
+                <Th>{t("table.contact")}</Th>
+                {canUpdate && <Th>{t("table.actions")}</Th>}
               </tr>
             </thead>
             <tbody>
-              {visibleGuards.map((entry) => (
-                <tr
-                  key={entry.guard.id}
-                  onClick={() => router.push(`/admin/guards/${entry.guard.id}`)}
-                  className="cursor-pointer border-b border-border/60 bg-surface-0 last:border-b-0 hover:bg-surface-1"
-                >
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-brand-700">
-                        <Icon name="shield-check" size={14} strokeWidth={1.75} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-text-primary">
-                          {guardName(entry.person, t("unknownName"))}
-                        </p>
-                        {entry.person?.documentNumber && (
-                          <p className="truncate text-xs font-normal text-text-secondary">
-                            {entry.person.documentNumber}
-                          </p>
-                        )}
+              {visibleGuards.map((entry) => {
+                const name = guardName(entry.person, t("unknownName"));
+                return (
+                  <tr
+                    key={entry.guard.id}
+                    onClick={() => router.push(`/admin/guards/${entry.guard.id}`)}
+                    className={tableRowClass}
+                  >
+                    <td className={tableCellClass}>
+                      <div className="flex items-center gap-5">
+                        <Avatar name={name} size={64} />
+                        <div className="min-w-0">
+                          <p className="truncate text-base font-semibold text-brand-900">{name}</p>
+                          {entry.person?.documentNumber && (
+                            <p className="mt-0.5 truncate text-sm font-normal text-text-secondary">
+                              {entry.person.documentNumber}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone={entry.guard.isActive ? "normal" : "neutral"}>
-                      {entry.guard.isActive ? t("status.active") : t("status.inactive")}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">
-                    {[ entry.person?.phone, entry.person?.email ].filter(Boolean).join(" · ") || "—"}
-                  </td>
-                  {canUpdate && (
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={(event) => handleToggleActive(event, entry)}
-                        className="rounded-pill border border-border/60 px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors duration-150 hover:bg-surface-1"
-                      >
-                        {entry.guard.isActive ? t("deactivate") : t("activate")}
-                      </button>
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className={tableCellClass}>
+                      <StatusPill tone={entry.guard.isActive ? "normal" : "neutral"}>
+                        {entry.guard.isActive ? t("status.active") : t("status.inactive")}
+                      </StatusPill>
+                    </td>
+                    <td className={tableCellClass}>
+                      {entry.person?.phone || entry.person?.email ? (
+                        <div className="flex flex-col gap-2 text-sm text-text-primary">
+                          {entry.person?.phone && (
+                            <span className="flex items-center gap-3">
+                              <Icon name="phone" size={17} strokeWidth={1.75} className="text-brand-700" />
+                              {entry.person.phone}
+                            </span>
+                          )}
+                          {entry.person?.email && (
+                            <span className="flex items-center gap-3">
+                              <Icon name="mail" size={17} strokeWidth={1.75} className="text-brand-700" />
+                              <span className="truncate">{entry.person.email}</span>
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-text-secondary">—</span>
+                      )}
+                    </td>
+                    {canUpdate && (
+                      <td className={tableCellClass}>
+                        <div className="flex items-center justify-between gap-3">
+                          <RowActionButton
+                            icon="power"
+                            tone={entry.guard.isActive ? "danger" : "brand"}
+                            onClick={(event) => handleToggleActive(event, entry)}
+                            disabled={isPending}
+                          >
+                            {entry.guard.isActive ? t("deactivate") : t("activate")}
+                          </RowActionButton>
+                          <RowMenuButton
+                            label={t("table.openDetail")}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              router.push(`/admin/guards/${entry.guard.id}`);
+                            }}
+                          />
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
-          </table>
-        </div>
-      )}
+          </TableShell>
+        )}
 
-      {visibleGuards.length > 0 && pageCount > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-normal text-text-secondary">
-            {t("table.pageInfo", {
-              from: (currentPage - 1) * PAGE_SIZE + 1,
-              to: Math.min(currentPage * PAGE_SIZE, sortedGuards.length),
-              total: sortedGuards.length,
-            })}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              aria-label={t("table.previousPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-left" size={16} strokeWidth={1.75} />
-            </button>
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                onClick={() => setPage(pageNumber)}
-                aria-current={pageNumber === currentPage ? "page" : undefined}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
-                  pageNumber === currentPage
-                    ? "bg-brand-700 text-white"
-                    : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
-                )}
-              >
-                {pageNumber}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.min(pageCount, prev + 1))}
-              disabled={currentPage === pageCount}
-              aria-label={t("table.nextPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-right" size={16} strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-      )}
+        {visibleGuards.length > 0 && (
+          <TablePagination
+            summary={t("table.showing", { count: visibleGuards.length, total: sortedGuards.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
 
       <Modal
         open={createOpen}

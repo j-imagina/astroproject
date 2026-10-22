@@ -2,6 +2,7 @@
 
 import {
   createCondominium as apiCreateCondominium,
+  updateCondominium as apiUpdateCondominium,
   updateCondominiumSettings as apiUpdateCondominiumSettings,
   listCountries as apiListCountries,
 } from "@/lib/auth/api";
@@ -10,6 +11,7 @@ import { canAccessPlatform, getCurrentUser } from "@/lib/auth/dal";
 import {
   ApiClientError,
   type ApiErrorCode,
+  type Condominium,
   type CondominiumSettings,
   CONDOMINIUM_MODULE_KEYS,
 } from "@/lib/auth/types";
@@ -71,6 +73,48 @@ export async function createCondominiumForPlatformAction(
       const settingsPatch = Object.fromEntries(disabledModules.map((key) => [ key, false ]));
       await apiUpdateCondominiumSettings(session.accessToken, condominiumId, settingsPatch);
     }
+  } catch (err) {
+    const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
+    return { error: code };
+  }
+}
+
+export type UpdateCondominiumResult =
+  | { error: ApiErrorCode; condominium?: undefined }
+  | { error?: undefined; condominium: Condominium };
+
+/** Edits a condominium's name, location, area and active flag — super_admin only, like the rest of this page. */
+export async function updateCondominiumAction(
+  condominiumId: string,
+  formData: FormData
+): Promise<UpdateCondominiumResult> {
+  if (!(await canAccessPlatform())) {
+    return { error: "FORBIDDEN" };
+  }
+
+  const parsed = createCondominiumSchema.safeParse({
+    name: formData.get("name"),
+    location: formData.get("location"),
+    areaM2: formData.get("areaM2") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    return { error: "VALIDATION_ERROR" };
+  }
+
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    const condominium = await apiUpdateCondominium(session.accessToken, condominiumId, {
+      name: parsed.data.name,
+      location: parsed.data.location,
+      areaM2: parsed.data.areaM2,
+      isActive: formData.get("isActive") !== "false",
+    });
+    return { condominium };
   } catch (err) {
     const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
     return { error: code };

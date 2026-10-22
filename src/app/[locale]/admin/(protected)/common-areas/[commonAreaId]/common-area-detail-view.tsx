@@ -2,12 +2,23 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations, useFormatter } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  Avatar,
+  DataPanel,
+  RowActionButton,
+  StatusPill,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
+import { cn } from "@/lib/cn";
 import {
   updateCommonAreaAction,
   createReservationAction,
@@ -245,114 +256,128 @@ export function CommonAreaDetailView({
 
   return (
     <div>
-      <Link
-        href="/admin/common-areas"
-        className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-700"
-      >
-        <Icon name="arrow-left" size={16} strokeWidth={1.75} />
-        {t("backToCommonAreas")}
-      </Link>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-        <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-            <Icon name="trees" size={26} strokeWidth={1.75} />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading text-2xl font-bold text-text-primary">{area.name}</h1>
-              {area.requiresReservation && <Badge tone="attention">{t("form.requiresReservationLabel")}</Badge>}
-              {area.requiresExtraFee && <Badge tone="info">{t("form.requiresExtraFeeLabel")}</Badge>}
-            </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-text-secondary">
+      <PageHeader
+        backHref="/admin/common-areas"
+        backLabel={t("backToCommonAreas")}
+        icon={<Icon name="trees" size={28} strokeWidth={1.75} />}
+        title={area.name}
+        badge={
+          <>
+            {area.requiresReservation && <StatusPill tone="attention">{t("form.requiresReservationLabel")}</StatusPill>}
+            {area.requiresExtraFee && <StatusPill tone="info">{t("form.requiresExtraFeeLabel")}</StatusPill>}
+          </>
+        }
+        description={
+          (area.description || (area.opensAt && area.closesAt) || (area.requiresExtraFee && area.reservationFee !== undefined)) && (
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {area.description && <span>{area.description}</span>}
               {area.opensAt && area.closesAt && (
-                <span className="flex items-center gap-1">
-                  <Icon name="clock" size={13} strokeWidth={2} />
+                <span className="flex items-center gap-1.5">
+                  <Icon name="clock" size={14} strokeWidth={1.75} className="text-brand-700" />
                   {area.opensAt}–{area.closesAt}
                 </span>
               )}
               {area.requiresExtraFee && area.reservationFee !== undefined && (
-                <span className="flex items-center gap-1">
-                  <Icon name="banknote" size={13} strokeWidth={2} />
+                <span className="flex items-center gap-1.5">
+                  <Icon name="banknote" size={14} strokeWidth={1.75} className="text-brand-700" />
                   {t("table.feeValue", { fee: area.reservationFee })}
                 </span>
               )}
-            </p>
-          </div>
-        </div>
+            </span>
+          )
+        }
+        stats={[
+          { icon: <Icon name="calendar-check" size={22} strokeWidth={1.75} />, value: reservations.length, label: t("reservations") },
+        ]}
+        action={
+          (canUpdateArea || canCreateReservation) && (
+            <div className="flex flex-wrap items-center gap-3">
+              {canUpdateArea && (
+                <RowActionButton
+                  icon="pencil"
+                  onClick={() => {
+                    setEditAreaRequiresExtraFee(
+                      area.requiresExtraFee === undefined ? undefined : area.requiresExtraFee ? "yes" : "no"
+                    );
+                    setEditAreaOpen(true);
+                  }}
+                >
+                  {t("editArea")}
+                </RowActionButton>
+              )}
+              {canCreateReservation && (
+                <PageActionButton onClick={() => setCreateOpen(true)}>{t("addReservation")}</PageActionButton>
+              )}
+            </div>
+          )
+        }
+      />
 
-        {canUpdateArea && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditAreaRequiresExtraFee(
-                area.requiresExtraFee === undefined ? undefined : area.requiresExtraFee ? "yes" : "no"
-              );
-              setEditAreaOpen(true);
-            }}
-            className="flex shrink-0 items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
-          >
-            <Icon name="pencil" size={14} strokeWidth={1.75} />
-            {t("editArea")}
-          </button>
-        )}
-      </div>
+      <DataPanel>
+        <h2 className="font-heading text-lg font-bold text-brand-900">{t("reservations")}</h2>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
-          <h2 className="font-heading text-base font-bold text-text-primary">{t("reservations")}</h2>
-          {canCreateReservation && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-1.5 rounded-pill bg-brand-700 px-3.5 py-2 text-xs font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-            >
-              <Icon name="plus" size={14} strokeWidth={1.75} />
-              {t("addReservation")}
-            </button>
-          )}
-        </div>
-
-        <div className="p-5">
-          {sortedReservations.length === 0 ? (
-            <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.reservations")} />
-          ) : (
-            <ul className="flex flex-col gap-0.5">
-              {sortedReservations.map((reservation) => (
-                <li key={reservation.id}>
-                  <div className="group flex flex-wrap items-center justify-between gap-3 rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-secondary-700">
-                        <Icon name="user" size={16} strokeWidth={1.75} />
-                      </span>
-                      <div>
-                        <p className="text-sm font-medium text-text-primary">{personName(reservation.personId)}</p>
-                        <p className="text-xs font-normal text-text-secondary">
-                          {formatDate(reservation.reservationDate)} · {reservation.startTime}–{reservation.endTime}
-                        </p>
+        {sortedReservations.length === 0 ? (
+          <EmptyState icon={<Icon name="inbox" size={26} strokeWidth={1.5} />} title={t("empty.reservations")} surface="element" />
+        ) : (
+          <TableShell>
+            <thead>
+              <tr className={tableHeadRowClass}>
+                <Th>{t("reservationForm.personLabel")}</Th>
+                <Th>{t("reservationForm.dateLabel")}</Th>
+                <Th>{t("reservationForm.statusLabel")}</Th>
+                <Th>{t("reservationForm.feeLabel")}</Th>
+                {canUpdateReservation && <Th>{t("table.actions")}</Th>}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedReservations.map((reservation) => {
+                const name = personName(reservation.personId);
+                return (
+                  <tr key={reservation.id} className={cn(tableRowClass, "cursor-default")}>
+                    <td className={tableCellClass}>
+                      <div className="flex items-center gap-4">
+                        <Avatar name={name} size={48} />
+                        <p className="truncate text-base font-semibold text-brand-900">{name}</p>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={STATUS_TONE[ reservation.status ]}>{t(`reservationStatus.${reservation.status}`)}</Badge>
-                      {canUpdateReservation && (
-                        <button
-                          type="button"
-                          onClick={() => setEditingReservation(reservation)}
-                          aria-label={t("editReservation")}
-                          className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary opacity-0 transition-colors duration-150 group-hover:opacity-100 hover:bg-surface-1 hover:text-brand-700"
-                        >
-                          <Icon name="pencil" size={15} strokeWidth={1.75} />
-                        </button>
+                    </td>
+                    <td className={tableCellClass}>
+                      <div className="flex flex-col gap-1.5 text-sm text-text-primary">
+                        <span className="flex items-center gap-3 whitespace-nowrap">
+                          <Icon name="calendar" size={17} strokeWidth={1.75} className="text-brand-700" />
+                          {formatDate(reservation.reservationDate)}
+                        </span>
+                        <span className="flex items-center gap-3 whitespace-nowrap text-text-secondary">
+                          <Icon name="clock" size={17} strokeWidth={1.75} className="text-brand-700" />
+                          {reservation.startTime}–{reservation.endTime}
+                        </span>
+                      </div>
+                    </td>
+                    <td className={tableCellClass}>
+                      <StatusPill tone={STATUS_TONE[ reservation.status ]}>
+                        {t(`reservationStatus.${reservation.status}`)}
+                      </StatusPill>
+                    </td>
+                    <td className={tableCellClass}>
+                      {reservation.fee !== undefined ? (
+                        <span className="text-text-primary">{t("table.feeValue", { fee: reservation.fee })}</span>
+                      ) : (
+                        <span className="text-text-secondary">—</span>
                       )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+                    </td>
+                    {canUpdateReservation && (
+                      <td className={tableCellClass}>
+                        <RowActionButton icon="pencil" onClick={() => setEditingReservation(reservation)}>
+                          {t("editReservation")}
+                        </RowActionButton>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableShell>
+        )}
+      </DataPanel>
 
       <Modal
         open={editAreaOpen}

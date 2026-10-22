@@ -2,10 +2,11 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
+import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/ui/page-header";
+import { Avatar, RowActionButton, StatusPill } from "@/components/ui/data-panel";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { updateVehicleAction, deleteVehicleAction } from "../actions";
 import { createVehicleSchema, type CreateVehicleFormValues } from "../validation";
@@ -126,79 +127,76 @@ export function VehicleDetailView({
 
   return (
     <div>
-      <Link
-        href="/admin/vehicles"
-        className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-700"
-      >
-        <Icon name="arrow-left" size={16} strokeWidth={1.75} />
-        {t("detail.backToVehicles")}
-      </Link>
+      <PageHeader
+        backHref="/admin/vehicles"
+        backLabel={t("detail.backToVehicles")}
+        icon={<Icon name="car" size={28} strokeWidth={1.75} />}
+        title={<span className="uppercase">{vehicle.licensePlate}</span>}
+        badge={
+          <StatusPill tone={vehicle.isInsideCondominium ? "normal" : "neutral"}>
+            {vehicle.isInsideCondominium ? t("detail.insideCondominium") : t("detail.outsideCondominium")}
+          </StatusPill>
+        }
+        description={t("description")}
+        action={
+          (canUpdate || canDelete) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {canUpdate && (
+                <RowActionButton icon="pencil" onClick={() => setEditOpen(true)}>
+                  {t("edit")}
+                </RowActionButton>
+              )}
+              {canDelete && (
+                <RowActionButton icon="trash-2" tone="danger" onClick={handleDeleteVehicle} disabled={isPending}>
+                  {t("delete")}
+                </RowActionButton>
+              )}
+            </div>
+          )
+        }
+      />
 
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-        <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-            <Icon name="car" size={26} strokeWidth={1.75} />
-          </span>
-          <div>
-            <h1 className="font-heading text-2xl font-bold text-text-primary uppercase">{vehicle.licensePlate}</h1>
-            <Badge tone={vehicle.isInsideCondominium ? "normal" : "neutral"}>
-              {vehicle.isInsideCondominium ? t("detail.insideCondominium") : t("detail.outsideCondominium")}
-            </Badge>
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="dash-card rounded-[22px] p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="user" size={20} strokeWidth={1.75} />
+            </span>
+            <p className="text-sm font-medium text-text-secondary">{t("detail.responsibleLabel")}</p>
           </div>
-        </div>
-
-        {(canUpdate || canDelete) && (
-          <div className="flex items-center gap-2">
-            {canUpdate && (
-              <button
-                type="button"
-                onClick={() => setEditOpen(true)}
-                className="flex items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
-              >
-                <Icon name="pencil" size={14} strokeWidth={1.75} />
-                {t("edit")}
-              </button>
-            )}
-            {canDelete && (
-              <button
-                type="button"
-                onClick={handleDeleteVehicle}
-                className="flex items-center gap-1.5 rounded-pill border border-border/60 px-3.5 py-2 text-sm font-medium text-text-secondary transition-colors duration-150 hover:border-state-urgent-text hover:text-state-urgent-text"
-              >
-                <Icon name="trash-2" size={14} strokeWidth={1.75} />
-                {t("delete")}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-          <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-text-secondary uppercase">
-            <Icon name="user" size={13} strokeWidth={2} />
-            {t("detail.responsibleLabel")}
-          </p>
-          <p className="mt-1.5 text-sm font-bold text-text-primary">{responsiblePersonName || "—"}</p>
-          {responsiblePersonContact && (
-            <p className="mt-0.5 text-xs font-normal text-text-secondary">{responsiblePersonContact}</p>
+          {responsiblePersonName ? (
+            <div className="mt-4 flex items-center gap-3">
+              <Avatar name={responsiblePersonName} size={44} />
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-brand-900">{responsiblePersonName}</p>
+                {responsiblePersonContact && (
+                  <p className="mt-0.5 truncate text-sm font-normal text-text-secondary">{responsiblePersonContact}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-base font-semibold text-brand-900">—</p>
           )}
         </div>
 
-        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-          <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-text-secondary uppercase">
-            <Icon name="square-parking" size={13} strokeWidth={2} />
-            {t("detail.parkingSpotLabel")}
-          </p>
-          <p className="mt-1.5 text-sm font-bold text-text-primary">{parkingSpotNumber ?? t("noParkingSpot")}</p>
+        <div className="dash-card rounded-[22px] p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="square-parking" size={20} strokeWidth={1.75} />
+            </span>
+            <p className="text-sm font-medium text-text-secondary">{t("detail.parkingSpotLabel")}</p>
+          </div>
+          <p className="mt-4 font-heading text-2xl font-bold text-brand-900">{parkingSpotNumber ?? t("noParkingSpot")}</p>
         </div>
 
-        <div className="rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-          <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-text-secondary uppercase">
-            <Icon name="building-2" size={13} strokeWidth={2} />
-            {t("detail.unitLabel")}
-          </p>
-          <p className="mt-1.5 text-sm font-bold text-text-primary">{unitLabel ?? "—"}</p>
+        <div className="dash-card rounded-[22px] p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="building-2" size={20} strokeWidth={1.75} />
+            </span>
+            <p className="text-sm font-medium text-text-secondary">{t("detail.unitLabel")}</p>
+          </div>
+          <p className="mt-4 font-heading text-2xl font-bold text-brand-900">{unitLabel ?? "—"}</p>
         </div>
       </div>
 

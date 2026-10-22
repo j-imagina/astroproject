@@ -136,22 +136,50 @@ a {
   cursor: pointer;
 }
 
-/* Lienzo azulado con luz suave en las esquinas — profundidad sin gradientes fuertes */
+/* Lienzo azul hielo — luz suave en las esquinas, como en el diseño de referencia */
 .app-canvas {
-  background-color: #e8f0f5;
+  background-color: #eaf2f7;
   background-image:
-    radial-gradient(circle at 8% 0%, rgba(80, 147, 172, 0.22), transparent 45%),
-    radial-gradient(circle at 100% 100%, rgba(160, 107, 150, 0.1), transparent 40%),
-    linear-gradient(160deg, #dfeaf2 0%, #f3f7fa 45%, #e3edf4 100%);
+    radial-gradient(circle at 0% 0%, rgba(80, 147, 172, 0.16), transparent 40%),
+    radial-gradient(circle at 100% 0%, rgba(185, 217, 225, 0.45), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(160, 107, 150, 0.06), transparent 40%),
+    linear-gradient(170deg, #e4eef5 0%, #f2f7fa 50%, #e6eff5 100%);
+  background-attachment: fixed;
+}
+
+/* Panel de vidrio — sidebar, topbar y contenedores grandes */
+.glass-panel {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 1px 2px rgba(18, 61, 68, 0.03),
+    0 10px 30px rgba(80, 147, 172, 0.1);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 /* Tarjeta limpia del dashboard — blanca sólida, borde sutil, sombra con tinte de marca */
 .dash-card {
   background-color: var(--surface-0);
-  border: 1px solid rgba(18, 61, 68, 0.06);
+  border: 1px solid rgba(18, 61, 68, 0.05);
   box-shadow:
-    0 1px 2px rgba(18, 61, 68, 0.04),
-    0 8px 24px rgba(18, 61, 68, 0.06);
+    0 1px 2px rgba(18, 61, 68, 0.03),
+    0 8px 24px rgba(80, 147, 172, 0.08);
+}
+
+/* Botón primario degradado (Agregar unidad / Agregar guardia) */
+.btn-gradient {
+  background-image: linear-gradient(135deg, #5f9fb7 0%, #3f7a91 55%, #2e5e70 100%);
+  box-shadow: 0 10px 22px rgba(46, 94, 112, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.btn-gradient:hover {
+  background-image: linear-gradient(135deg, #5093ac 0%, #2e5e70 60%, #123d44 100%);
+}
+
+/* Scroll discreto */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(80, 147, 172, 0.25) transparent;
 }
 
 /* Foco visible para navegación por teclado */

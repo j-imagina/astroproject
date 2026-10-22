@@ -4,11 +4,21 @@ import { useState, useTransition } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  DataPanel,
+  RowActionButton,
+  StatusPill,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { cn } from "@/lib/cn";
 import { addPetAction, deletePetAction, updatePersonAction } from "../actions";
 import { addPetSchema, editPersonSchema, type AddPetFormValues, type EditPersonFormValues } from "../validation";
@@ -28,18 +38,20 @@ import type {
 export type InvoiceWithPayments = { invoice: Invoice; payments: Payment[] };
 export type ReservationEntry = { reservation: CommonAreaReservation; commonAreaName?: string };
 
-const ROLE_TONE: Record<PersonRole, "brand" | "secondary"> = {
-  owner: "secondary",
-  resident: "brand",
-  guard: "secondary",
-  admin: "brand",
+const ROLE_ORDER: PersonRole[] = [ "owner", "resident", "guard", "admin" ];
+
+const ROLE_PILL_TONE: Record<PersonRole, "normal" | "attention" | "neutral" | "info"> = {
+  owner: "info",
+  resident: "normal",
+  guard: "neutral",
+  admin: "attention",
 };
 
-const ROLE_BADGE_TONE: Record<PersonRole, "teal" | "secondary" | "neutral" | "info"> = {
-  owner: "teal",
-  resident: "secondary",
-  guard: "neutral",
-  admin: "info",
+const ROLE_ICON: Record<PersonRole, "key-round" | "user-round" | "shield-check" | "user-check"> = {
+  owner: "key-round",
+  resident: "user-round",
+  guard: "shield-check",
+  admin: "user-check",
 };
 
 const INVOICE_STATUS_TONE: Record<Invoice["status"], "normal" | "attention" | "urgent" | "neutral"> = {
@@ -60,14 +72,8 @@ const RESERVATION_STATUS_TONE: Record<
   no_show: "urgent",
 };
 
-const TONE_TEXT_CLASSES = {
-  brand: "text-brand-700",
-  secondary: "text-secondary-700",
-  normal: "text-state-normal-text",
-  attention: "text-state-attention-text",
-  urgent: "text-state-urgent-text",
-  neutral: "text-text-secondary",
-} as const;
+/** Rows inside the detail tabs aren't links — keep the hover tint but drop the pointer. */
+const staticRowClass = cn(tableRowClass, "cursor-default");
 
 type SectionKey = "roles" | "invoices" | "reservations" | "pets" | "guard";
 
@@ -275,98 +281,92 @@ export function PersonDetailView({
         { key: "pets", label: t("detail.tabs.pets"), count: pets.length },
       ];
 
+  const contactItems = [
+    person.documentNumber && { icon: "hash" as const, value: person.documentNumber },
+    person.phone && { icon: "phone" as const, value: person.phone },
+    person.email && { icon: "mail" as const, value: person.email },
+  ].filter((item): item is { icon: "hash" | "phone" | "mail"; value: string } => Boolean(item));
+
   return (
     <div>
-      <Link
-        href="/admin/persons"
-        className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-700"
-      >
-        <Icon name="arrow-left" size={16} strokeWidth={1.75} />
-        {t("detail.backToPersons")}
-      </Link>
-
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-        <div className="flex items-center gap-4 min-w-0">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-            <Icon name="user" size={26} strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate font-heading text-2xl font-bold text-text-primary">{name}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-text-secondary">
-              {person.documentNumber && (
-                <span className="flex items-center gap-1">
-                  <Icon name="hash" size={13} strokeWidth={2} />
-                  {person.documentNumber}
+      <PageHeader
+        backHref="/admin/persons"
+        backLabel={t("detail.backToPersons")}
+        icon={<Icon name="user" size={28} strokeWidth={1.75} />}
+        title={name}
+        badge={
+          ROLE_ORDER.some((role) => roleCounts[ role ]) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {ROLE_ORDER.filter((role) => roleCounts[ role ]).map((role) => (
+                <StatusPill key={role} tone={ROLE_PILL_TONE[ role ]}>
+                  {roleCounts[ role ]} × {t(`roles.${role}`)}
+                </StatusPill>
+              ))}
+            </div>
+          )
+        }
+        description={
+          contactItems.length > 0 && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+              {contactItems.map((item) => (
+                <span key={item.icon} className="flex items-center gap-2">
+                  <Icon name={item.icon} size={15} strokeWidth={1.75} className="text-brand-700" />
+                  {item.value}
                 </span>
-              )}
-              {person.phone && (
-                <span className="flex items-center gap-1">
-                  <Icon name="phone" size={13} strokeWidth={2} />
-                  {person.phone}
-                </span>
-              )}
-              {person.email && (
-                <span className="flex items-center gap-1">
-                  <Icon name="mail" size={13} strokeWidth={2} />
-                  {person.email}
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
-        {canUpdatePerson && (
-          <button
-            type="button"
-            onClick={() => setEditPersonOpen(true)}
-            className="flex shrink-0 items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
-          >
-            <Icon name="pencil" size={14} strokeWidth={1.75} />
-            {t("detail.editPerson.title")}
-          </button>
-        )}
-      </div>
+              ))}
+            </span>
+          )
+        }
+        stats={[
+          { icon: <Icon name="user-check" size={22} strokeWidth={1.75} />, value: entries.length, label: t("detail.tabs.roles") },
+          ...(isGuard
+            ? []
+            : [
+                { icon: <Icon name="receipt" size={22} strokeWidth={1.75} />, value: invoices.length, label: t("detail.tabs.invoices") },
+                { icon: <Icon name="paw-print" size={22} strokeWidth={1.75} />, value: pets.length, label: t("detail.tabs.pets") },
+              ]),
+        ]}
+        action={
+          canUpdatePerson && (
+            <PageActionButton icon={null} onClick={() => setEditPersonOpen(true)}>
+              <Icon name="pencil" size={18} strokeWidth={2} />
+              {t("detail.editPerson.title")}
+            </PageActionButton>
+          )
+        }
+      />
 
-      <div className="mt-6 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-        <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(ROLE_TONE) as PersonRole[])
-            .filter((role) => roleCounts[ role ])
-            .map((role) => (
-              <Badge key={role} tone={ROLE_BADGE_TONE[ role ]}>
-                {roleCounts[ role ]} × {t(`roles.${role}`)}
-              </Badge>
-            ))}
-        </div>
-      </div>
-
-      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
-        <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-5 pt-4">
+      <DataPanel>
+        <div className="flex flex-wrap gap-2">
           {SECTIONS.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setSection(tab.key)}
               className={cn(
-                "relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium transition-colors",
-                section === tab.key ? "text-brand-700" : "text-text-secondary hover:text-text-primary"
+                "relative flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors duration-150",
+                section === tab.key
+                  ? "font-semibold text-brand-900"
+                  : "font-medium text-text-secondary hover:bg-surface-1 hover:text-text-primary"
               )}
             >
-              {tab.label}
+              {section === tab.key && (
+                <motion.span
+                  layoutId="person-detail-tab-pill"
+                  className="absolute inset-0 rounded-full bg-brand-50 ring-1 ring-brand-200/60"
+                  transition={{ duration: 0.2, ease: [ 0.22, 1, 0.36, 1 ] }}
+                />
+              )}
+              <span className="relative">{tab.label}</span>
               {tab.count > 0 && (
                 <span
                   className={cn(
-                    "flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[10px] font-bold",
-                    section === tab.key ? "bg-brand-700 text-white" : "bg-surface-1 text-text-secondary"
+                    "relative flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
+                    section === tab.key ? "btn-gradient text-white" : "bg-surface-2 text-text-secondary"
                   )}
                 >
                   {tab.count}
                 </span>
-              )}
-              {section === tab.key && (
-                <motion.span
-                  layoutId="person-detail-tab-underline"
-                  className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand-500"
-                  transition={{ duration: 0.2, ease: [ 0.22, 1, 0.36, 1 ] }}
-                />
               )}
             </button>
           ))}
@@ -379,7 +379,6 @@ export function PersonDetailView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="p-5"
           >
             {section === "roles" && <RolesSection entries={entries} formatDate={formatDate} t={t} />}
             {section === "guard" && <GuardSection guardId={guardId} t={t} />}
@@ -403,7 +402,7 @@ export function PersonDetailView({
             )}
           </motion.div>
         </AnimatePresence>
-      </div>
+      </DataPanel>
 
       <Modal
         open={addPetOpen}
@@ -472,6 +471,19 @@ export function PersonDetailView({
   );
 }
 
+function SectionEmpty({ title }: { title: string }) {
+  return (
+    <EmptyState icon={<Icon name="inbox" size={24} strokeWidth={1.5} />} title={title} surface="element" />
+  );
+}
+
+function RoundIcon({ name, className }: { name: Parameters<typeof Icon>[ 0 ][ "name" ]; className?: string }) {
+  return (
+    <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700", className)}>
+      <Icon name={name} size={19} strokeWidth={1.75} />
+    </span>
+  );
+}
 
 function RolesSection({
   entries,
@@ -483,58 +495,63 @@ function RolesSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (entries.length === 0) {
-    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.roles")} />;
+    return <SectionEmpty title={t("detail.empty.roles")} />;
   }
 
   return (
-    <ul className="flex flex-col gap-0.5">
-      {entries.map((entry) => (
-        <li key={`${entry.role}-${entry.unitId ?? "none"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
-            <div className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60",
-                  TONE_TEXT_CLASSES[ ROLE_TONE[ entry.role ] ]
-                )}
-              >
-                <Icon name={entry.role === "owner" ? "key-round" : entry.role === "guard" ? "shield-check" : entry.role === "admin" ? "user-check" : "user-round"} size={16} strokeWidth={1.75} />
-              </span>
-              <div>
-                <p className="flex items-center gap-2 text-sm font-medium text-text-primary">
-                  <Badge tone={ROLE_BADGE_TONE[ entry.role ]}>{t(`roles.${entry.role}`)}</Badge>
-                  {entry.unitNumber && entry.towerName && (
-                    <span>{entry.towerName} · {entry.unitNumber}</span>
-                  )}
-                </p>
-                <p className="text-xs font-normal text-text-secondary">
-                  {t("detail.since", { date: formatDate(entry.roleSince) })}
-                </p>
+    <TableShell>
+      <thead>
+        <tr className={tableHeadRowClass}>
+          <Th>{t("table.role")}</Th>
+          <Th>{t("table.unit")}</Th>
+          <Th align="right">{t("table.since")}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {entries.map((entry) => (
+          <tr key={`${entry.role}-${entry.unitId ?? "none"}`} className={staticRowClass}>
+            <td className={tableCellClass}>
+              <div className="flex items-center gap-4">
+                <RoundIcon name={ROLE_ICON[ entry.role ]} />
+                <StatusPill tone={ROLE_PILL_TONE[ entry.role ]}>{t(`roles.${entry.role}`)}</StatusPill>
               </div>
-            </div>
-          </div>
-        </li>
-      ))}
-    </ul>
+            </td>
+            <td className={cn(tableCellClass, "text-text-primary")}>
+              {entry.unitNumber && entry.towerName ? (
+                <span className="flex items-center gap-2.5 whitespace-nowrap">
+                  <Icon name="door-closed" size={17} strokeWidth={1.75} className="text-brand-700" />
+                  {entry.towerName} · {entry.unitNumber}
+                </span>
+              ) : (
+                <span className="text-text-secondary">—</span>
+              )}
+            </td>
+            <td className={cn(tableCellClass, "text-right whitespace-nowrap text-text-secondary")}>
+              {formatDate(entry.roleSince)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </TableShell>
   );
 }
 
 function GuardSection({ guardId, t }: { guardId?: string; t: ReturnType<typeof useTranslations> }) {
   if (!guardId) {
-    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.guard.notFound")} />;
+    return <SectionEmpty title={t("detail.guard.notFound")} />;
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary-50 text-secondary-700 ring-4 ring-secondary-500/10">
-        <Icon name="shield-check" size={22} strokeWidth={1.75} />
+    <div className="mt-6 flex flex-col items-center gap-4 rounded-[22px] border border-border/80 bg-surface-0 px-6 py-12 text-center">
+      <span className="btn-gradient flex h-14 w-14 items-center justify-center rounded-full text-white">
+        <Icon name="shield-check" size={24} strokeWidth={1.75} />
       </span>
       <p className="max-w-sm text-sm font-medium text-text-secondary">{t("detail.guard.description")}</p>
       <Link
         href={`/admin/guards/${guardId}`}
-        className="mt-1 inline-flex items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
+        className="inline-flex items-center gap-2 rounded-element border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 transition-colors duration-150 hover:border-brand-500/50"
       >
-        <Icon name="shield-check" size={14} strokeWidth={1.75} />
+        <Icon name="shield-check" size={17} strokeWidth={2} />
         {t("detail.guard.viewProfile")}
       </Link>
     </div>
@@ -553,7 +570,7 @@ function InvoicesSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (invoices.length === 0) {
-    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.invoices")} />;
+    return <SectionEmpty title={t("detail.empty.invoices")} />;
   }
 
   const sorted = [ ...invoices ].sort(
@@ -561,59 +578,63 @@ function InvoicesSection({
   );
 
   return (
-    <ul className="flex flex-col gap-0.5">
-      {sorted.map(({ invoice, payments }) => {
-        const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
-        return (
-          <li key={invoice.id} className="rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60",
-                    TONE_TEXT_CLASSES[ INVOICE_STATUS_TONE[ invoice.status ] ]
-                  )}
-                >
-                  <Icon name="receipt" size={16} strokeWidth={1.75} />
-                </span>
-                <div>
-                  <p className="text-sm font-medium text-text-primary">{invoice.description}</p>
-                  <p className="text-xs font-normal text-text-secondary">
-                    {t("detail.dueOn", { date: formatDate(invoice.dueOn) })}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge tone={INVOICE_STATUS_TONE[ invoice.status ]}>
-                  {t(`detail.invoiceStatus.${invoice.status}`)}
-                </Badge>
-                <span className="text-sm font-bold text-text-primary">{formatCurrency(invoice.amount)}</span>
-              </div>
-            </div>
+    <TableShell>
+      <thead>
+        <tr className={tableHeadRowClass}>
+          <Th>{t("detail.table.concept")}</Th>
+          <Th>{t("detail.table.status")}</Th>
+          <Th align="right">{t("detail.table.amount")}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map(({ invoice, payments }) => {
+          const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
+          return (
+            <tr key={invoice.id} className={staticRowClass}>
+              <td className={tableCellClass}>
+                <div className="flex items-start gap-4">
+                  <RoundIcon name="receipt" />
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-brand-900">{invoice.description}</p>
+                    <p className="mt-0.5 text-sm font-normal text-text-secondary">
+                      {t("detail.dueOn", { date: formatDate(invoice.dueOn) })}
+                    </p>
 
-            {payments.length > 0 && (
-              <div className="mt-2 flex flex-col gap-1.5 pl-12">
-                {payments.map((payment) => (
-                  <div key={payment.id} className="flex items-center justify-between text-xs text-text-secondary">
-                    <span className="flex items-center gap-1.5">
-                      <Icon name="check-circle-2" size={12} strokeWidth={2} className="text-state-normal-text" />
-                      {formatDate(payment.paidAt)}
-                      {payment.paymentMethod && ` · ${t(`detail.paymentMethod.${payment.paymentMethod}`)}`}
-                    </span>
-                    <span className="font-medium text-text-primary">{formatCurrency(payment.amount)}</span>
+                    {payments.length > 0 && (
+                      <div className="mt-3 flex flex-col gap-1.5">
+                        {payments.map((payment) => (
+                          <div key={payment.id} className="flex items-center justify-between gap-6 text-xs text-text-secondary">
+                            <span className="flex items-center gap-1.5">
+                              <Icon name="check-circle-2" size={13} strokeWidth={2} className="text-state-normal-text" />
+                              {formatDate(payment.paidAt)}
+                              {payment.paymentMethod && ` · ${t(`detail.paymentMethod.${payment.paymentMethod}`)}`}
+                            </span>
+                            <span className="font-medium text-text-primary">{formatCurrency(payment.amount)}</span>
+                          </div>
+                        ))}
+                        {totalPaid < invoice.amount && (
+                          <p className="text-xs font-medium text-state-attention-text">
+                            {t("detail.remaining", { amount: formatCurrency(invoice.amount - totalPaid) })}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
-                ))}
-                {totalPaid < invoice.amount && (
-                  <p className="text-xs font-medium text-state-attention-text">
-                    {t("detail.remaining", { amount: formatCurrency(invoice.amount - totalPaid) })}
-                  </p>
-                )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                </div>
+              </td>
+              <td className={tableCellClass}>
+                <StatusPill tone={INVOICE_STATUS_TONE[ invoice.status ]}>
+                  {t(`detail.invoiceStatus.${invoice.status}`)}
+                </StatusPill>
+              </td>
+              <td className={cn(tableCellClass, "text-right font-heading text-base font-bold whitespace-nowrap text-text-primary")}>
+                {formatCurrency(invoice.amount)}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </TableShell>
   );
 }
 
@@ -627,7 +648,7 @@ function ReservationsSection({
   t: ReturnType<typeof useTranslations>;
 }) {
   if (reservations.length === 0) {
-    return <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.reservations")} />;
+    return <SectionEmpty title={t("detail.empty.reservations")} />;
   }
 
   const sorted = [ ...reservations ].sort(
@@ -636,35 +657,38 @@ function ReservationsSection({
   );
 
   return (
-    <ul className="flex flex-col gap-0.5">
-      {sorted.map(({ reservation, commonAreaName }) => (
-        <li key={reservation.id}>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
-            <div className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60",
-                  TONE_TEXT_CLASSES[ RESERVATION_STATUS_TONE[ reservation.status ] ]
-                )}
-              >
-                <Icon name="calendar" size={16} strokeWidth={1.75} />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-text-primary">
-                  {commonAreaName ?? t("detail.unknownArea")}
-                </p>
-                <p className="text-xs font-normal text-text-secondary">
-                  {formatDate(reservation.reservationDate)} · {reservation.startTime}–{reservation.endTime}
-                </p>
+    <TableShell>
+      <thead>
+        <tr className={tableHeadRowClass}>
+          <Th>{t("detail.table.area")}</Th>
+          <Th>{t("detail.table.schedule")}</Th>
+          <Th>{t("detail.table.status")}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map(({ reservation, commonAreaName }) => (
+          <tr key={reservation.id} className={staticRowClass}>
+            <td className={tableCellClass}>
+              <div className="flex items-center gap-4">
+                <RoundIcon name="calendar" />
+                <p className="text-base font-semibold text-brand-900">{commonAreaName ?? t("detail.unknownArea")}</p>
               </div>
-            </div>
-            <Badge tone={RESERVATION_STATUS_TONE[ reservation.status ]}>
-              {t(`detail.reservationStatus.${reservation.status}`)}
-            </Badge>
-          </div>
-        </li>
-      ))}
-    </ul>
+            </td>
+            <td className={cn(tableCellClass, "whitespace-nowrap text-text-primary")}>
+              <span className="flex items-center gap-2.5">
+                <Icon name="clock" size={17} strokeWidth={1.75} className="text-brand-700" />
+                {formatDate(reservation.reservationDate)} · {reservation.startTime}–{reservation.endTime}
+              </span>
+            </td>
+            <td className={tableCellClass}>
+              <StatusPill tone={RESERVATION_STATUS_TONE[ reservation.status ]}>
+                {t(`detail.reservationStatus.${reservation.status}`)}
+              </StatusPill>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </TableShell>
   );
 }
 
@@ -693,50 +717,66 @@ function PetsSection({
   return (
     <div>
       {canCreate && (
-        <div className="mb-3 flex items-center justify-end">
-          <button
-            type="button"
-            onClick={onAdd}
-            className="flex items-center gap-1.5 rounded-pill bg-brand-700 px-3.5 py-2 text-xs font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-          >
-            <Icon name="plus" size={14} strokeWidth={1.75} />
+        <div className="mt-5 flex items-center justify-end">
+          <RowActionButton icon="plus" onClick={onAdd}>
             {t("detail.pets.addPet")}
-          </button>
+          </RowActionButton>
         </div>
       )}
 
       {pets.length === 0 ? (
-        <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("detail.empty.pets")} />
+        <SectionEmpty title={t("detail.empty.pets")} />
       ) : (
-        <ul className="flex flex-col gap-0.5">
-          {pets.map((pet) => (
-            <li key={pet.id}>
-              <div className="group flex flex-wrap items-center justify-between gap-3 rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-secondary-700">
-                    <Icon name="paw-print" size={16} strokeWidth={1.75} />
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium text-text-primary">{pet.name}</p>
-                    <p className="text-xs font-normal text-text-secondary">
-                      {[ petTypeName(pet.petTypeId), unitLabel(pet.unitId) ].filter(Boolean).join(" · ") || "—"}
-                    </p>
-                  </div>
-                </div>
-                {canDelete && (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(pet.id)}
-                    aria-label={t("detail.pets.delete")}
-                    className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary opacity-0 transition-colors duration-150 group-hover:opacity-100 hover:bg-surface-1 hover:text-state-urgent-text"
-                  >
-                    <Icon name="trash-2" size={15} strokeWidth={1.75} />
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <TableShell className={canCreate ? "mt-4" : undefined}>
+          <thead>
+            <tr className={tableHeadRowClass}>
+              <Th>{t("detail.pets.form.nameLabel")}</Th>
+              <Th>{t("detail.pets.form.typeLabel")}</Th>
+              <Th>{t("detail.pets.form.unitLabel")}</Th>
+              {canDelete && <Th>{t("detail.table.actions")}</Th>}
+            </tr>
+          </thead>
+          <tbody>
+            {pets.map((pet) => {
+              const typeName = petTypeName(pet.petTypeId);
+              const unit = unitLabel(pet.unitId);
+              return (
+                <tr key={pet.id} className={staticRowClass}>
+                  <td className={tableCellClass}>
+                    <div className="flex items-center gap-4">
+                      <RoundIcon name="paw-print" />
+                      <p className="text-base font-semibold text-brand-900">{pet.name}</p>
+                    </div>
+                  </td>
+                  <td className={tableCellClass}>
+                    {typeName ? (
+                      <StatusPill tone="info">{typeName}</StatusPill>
+                    ) : (
+                      <span className="text-text-secondary">—</span>
+                    )}
+                  </td>
+                  <td className={cn(tableCellClass, "text-text-primary")}>
+                    {unit ? (
+                      <span className="flex items-center gap-2.5 whitespace-nowrap">
+                        <Icon name="door-closed" size={17} strokeWidth={1.75} className="text-brand-700" />
+                        {unit}
+                      </span>
+                    ) : (
+                      <span className="text-text-secondary">—</span>
+                    )}
+                  </td>
+                  {canDelete && (
+                    <td className={tableCellClass}>
+                      <RowActionButton icon="trash-2" tone="danger" onClick={() => onDelete(pet.id)}>
+                        {t("detail.pets.delete")}
+                      </RowActionButton>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableShell>
       )}
     </div>
   );

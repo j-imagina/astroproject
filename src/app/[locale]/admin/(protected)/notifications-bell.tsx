@@ -165,7 +165,7 @@ export function NotificationsBell({ userId }: { userId?: string }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("notifications.title")}
-        className="relative flex items-center justify-center rounded-element p-2 text-text-secondary transition-colors hover:bg-surface-1 hover:text-text-primary"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-surface-0 text-brand-900 transition-colors hover:border-brand-200 hover:bg-brand-50"
       >
         <motion.span
           animate={
@@ -180,10 +180,10 @@ export function NotificationsBell({ userId }: { userId?: string }) {
           }
           className="flex items-center justify-center"
         >
-          <Icon name="bell" size={18} strokeWidth={1.75} />
+          <Icon name="bell" size={20} strokeWidth={1.75} />
         </motion.span>
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary-500 px-1 text-[11px] font-semibold text-white">
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e0567a] px-1 text-[11px] font-semibold text-white ring-2 ring-surface-0">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -197,7 +197,7 @@ export function NotificationsBell({ userId }: { userId?: string }) {
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: [ 0.22, 1, 0.36, 1 ] }}
             role="menu"
-            className="absolute left-0 z-30 mt-2 w-80 overflow-hidden rounded-element bg-surface-0 shadow-[0_12px_28px_rgba(43,43,41,0.14)]"
+            className="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-element bg-surface-0 shadow-[0_12px_28px_rgba(43,43,41,0.14)]"
           >
             <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
               <h2 className="font-heading text-sm font-bold text-text-primary">

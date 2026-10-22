@@ -307,7 +307,8 @@
           "CONFLICT": "Algo salió mal. Inténtalo de nuevo.",
           "DUPLICATE_ENTRY": "Ya existe un condominio con este nombre.",
           "BUSINESS_RULE_VIOLATION": "Algo salió mal. Inténtalo de nuevo.",
-          "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo."
+          "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
+          "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
         }
       },
       "modulesForm": {
@@ -360,19 +361,19 @@
       "steps": {
         "indicators": {
           "title": "Tus números clave",
-          "description": "Unidades, residentes, morosidad y PQRS pendientes de un vistazo — esta fila siempre muestra lo que necesita atención primero."
+          "description": "Unidades, ocupación, parqueaderos y mascotas de un vistazo."
         },
         "activity": {
-          "title": "Actividad reciente",
-          "description": "Un feed en vivo de lo que pasa en tu condominio — pagos, PQRS, reservas."
+          "title": "Ocupación y finanzas",
+          "description": "El estado de ocupación de tus unidades, lo recaudado y la cartera pendiente."
         },
         "tasks": {
-          "title": "Tareas pendientes",
-          "description": "Cosas que esperan por ti — aprobaciones, facturas vencidas y más."
+          "title": "Próximos eventos",
+          "description": "Las próximas reservas de áreas comunes, en orden de fecha."
         },
         "quickActions": {
-          "title": "Acciones rápidas",
-          "description": "Entra directo a las tareas administrativas más comunes desde aquí."
+          "title": "Agregar unidad",
+          "description": "Entra directo a la estructura para crear torres y unidades."
         }
       }
     },
@@ -466,7 +467,79 @@
         "vehicles": "Vehículos",
         "visitors": "Visitantes",
         "security": "Seguridad",
-        "logs": "Registros"
+        "logs": "Registros",
+        "settings": "Configuración"
+      },
+      "condominiumLabel": "Conjunto residencial",
+      "viewInfo": "Ver información"
+    },
+    "topbar": {
+      "condominiumLabel": "Conjunto residencial",
+      "searchPlaceholder": "Buscar en el condominio…",
+      "noResults": "Sin resultados"
+    },
+    "footer": {
+      "tagline": "Administración de condominios",
+      "motto": "Tu comunidad, en un solo lugar"
+    },
+    "dashboard": {
+      "welcome": "Bienvenido, <b>{name}</b>",
+      "welcomeNoName": "Bienvenido",
+      "subtitle": "Resumen general del condominio y su gestión.",
+      "today": "Hoy, {date}",
+      "viewAll": "Ver todas",
+      "viewAllMasc": "Ver todos",
+      "addUnit": "Agregar unidad",
+      "kpis": {
+        "units": "Total de unidades",
+        "unitsContext": "{count, plural, =0 {Ninguna nueva este mes} one {# este mes} other {# este mes}}",
+        "occupancy": "Ocupación",
+        "occupancyContext": "{occupied} de {total} unidades",
+        "parking": "Parqueaderos",
+        "parkingContext": "{pct}% asignados",
+        "pets": "Mascotas",
+        "petsContext": "{count, plural, one {# registrada} other {# registradas}}"
+      },
+      "occupancy": {
+        "title": "Estado de ocupación",
+        "label": "Ocupación",
+        "occupied": "Ocupadas",
+        "available": "Disponibles"
+      },
+      "income": {
+        "title": "Recaudo",
+        "context": "de {amount} facturado"
+      },
+      "portfolio": {
+        "title": "Cartera pendiente",
+        "context": "{count, plural, =0 {Sin unidades en mora} one {# unidad en mora} other {# unidades en mora}}"
+      },
+      "latestUnits": {
+        "title": "Últimas unidades registradas",
+        "unit": "Unidad",
+        "floor": "Piso",
+        "occupant": "Propietario / Residente",
+        "status": "Estado",
+        "actions": "Acciones",
+        "occupied": "Ocupada",
+        "available": "Disponible",
+        "empty": "Aún no hay unidades registradas.",
+        "open": "Ver unidad"
+      },
+      "commonAreas": {
+        "title": "Áreas comunes",
+        "available": "Disponible",
+        "inUse": "En uso",
+        "reservationsToday": "{count, plural, =0 {Sin reservas hoy} one {# reserva hoy} other {# reservas hoy}}",
+        "empty": "Aún no hay áreas comunes."
+      },
+      "events": {
+        "title": "Próximos eventos",
+        "empty": "No hay reservas próximas."
+      },
+      "messages": {
+        "title": "PQRS recientes",
+        "empty": "No hay PQRS recientes."
       }
     }
   },
@@ -520,8 +593,15 @@
       "noUnitsYet": "Sin unidades",
       "pageInfo": "Mostrando {from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "openDetail": "Ver detalle",
+      "showing": "Mostrando {count} de {total} {total, plural, one {torre} other {torres}}"
     },
+    "filters": {
+      "sortBy": "Ordenar por",
+      "allOccupancy": "Toda ocupación"
+    },
+    "unitsShowing": "Mostrando {count} de {total} {total, plural, one {unidad} other {unidades}}",
     "addTower": "Agregar torre",
     "editTower": "Editar torre",
     "addUnit": "Agregar unidad",
@@ -575,7 +655,8 @@
       "parking": "Parqueo",
       "vehicles": "Vehículos",
       "yes": "Sí",
-      "no": "No"
+      "no": "No",
+      "occupiedUnits": "Ocupadas"
     },
     "form": {
       "nameLabel": "Número o código",
@@ -598,7 +679,8 @@
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "DUPLICATE_ENTRY": "Ya existe una torre con este nombre.",
         "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "unitForm": {
@@ -643,6 +725,16 @@
         "owners": "Propietarios",
         "invoices": "Facturas",
         "reservations": "Reservas"
+      },
+      "columns": {
+        "name": "Nombre",
+        "contact": "Contacto",
+        "period": "Periodo",
+        "concept": "Concepto",
+        "status": "Estado",
+        "amount": "Monto",
+        "area": "Zona común",
+        "schedule": "Fecha y horario"
       },
       "empty": {
         "residents": "Todavía no se han registrado residentes para esta unidad.",
@@ -761,7 +853,11 @@
       "contact": "Contacto",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "showing": "Mostrando {count} de {total} {total, plural, one {cliente} other {clientes}}"
+    },
+    "filters": {
+      "sortBy": "Ordenar por"
     },
     "empty": {
       "title": "Sin clientes",
@@ -802,6 +898,16 @@
     "unitsCount": "{count} unidades",
     "unknownName": "Nombre no disponible",
     "dueOn": "Vence el {date}",
+    "table": {
+      "tower": "Torre",
+      "units": "Unidades",
+      "name": "Nombre",
+      "contact": "Contacto",
+      "concept": "Concepto",
+      "dueDate": "Vencimiento",
+      "status": "Estado",
+      "amount": "Valor"
+    },
     "empty": {
       "towers": "Este condominio todavía no tiene torres registradas.",
       "admins": "Este condominio todavía no tiene administradores registrados.",
@@ -845,12 +951,38 @@
           "description": "Permite que los residentes abran PQRS/solicitudes a la administración."
         }
       }
+    },
+    "editForm": {
+      "button": "Editar",
+      "title": "Editar condominio",
+      "description": "Actualiza la información del condominio.",
+      "activeLabel": "Condominio activo",
+      "activeDescription": "Si lo desactivas, el condominio queda suspendido en la plataforma.",
+      "save": "Guardar cambios",
+      "submitting": "Guardando…",
+      "errors": {
+        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+        "VALIDATION_ERROR": "Revisa los campos resaltados.",
+        "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+        "FORBIDDEN": "No tienes permiso para hacer esto.",
+        "NOT_FOUND": "Algo salió mal. Inténtalo de nuevo.",
+        "CONFLICT": "Algo salió mal. Inténtalo de nuevo.",
+        "DUPLICATE_ENTRY": "Ya existe un condominio con este nombre.",
+        "BUSINESS_RULE_VIOLATION": "Algo salió mal. Inténtalo de nuevo.",
+        "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
+      }
     }
   },
   "ForbiddenPage": {
     "title": "No tienes acceso",
     "description": "No tienes permiso para ver esta sección.",
-    "backToAdmin": "Volver al inicio"
+    "backToAdmin": "Volver al inicio",
+    "moduleTitle": "Módulo desactivado",
+    "moduleDescription": "Este módulo está desactivado para tu condominio. Un administrador puede activarlo en Configuración.",
+    "code": "Error 403 · Acceso denegado",
+    "help": "Si crees que es un error, contacta a <email></email>.",
+    "moduleHelp": "Si necesitas ayuda con este módulo, contacta a <email></email>."
   },
   "CondominiumsPage": {
     "title": "Condominios",
@@ -858,7 +990,8 @@
     "searchPlaceholder": "Buscar por nombre o ubicación",
     "addCondominium": "Nuevo condominio",
     "stats": {
-      "total": "Condominios"
+      "total": "Condominios",
+      "active": "Activos"
     },
     "createForm": {
       "title": "Nuevo condominio",
@@ -872,7 +1005,8 @@
         "CONFLICT": "Algo salió mal. Inténtalo de nuevo.",
         "DUPLICATE_ENTRY": "Ya existe un condominio con este nombre.",
         "BUSINESS_RULE_VIOLATION": "Algo salió mal. Inténtalo de nuevo.",
-        "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "table": {
@@ -883,7 +1017,11 @@
       "pets": "Mascotas",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "status": "Estado",
+      "actions": "Acciones",
+      "openDetail": "Ver detalle",
+      "showing": "Mostrando {count} de {total} {total, plural, one {condominio} other {condominios}}"
     },
     "empty": {
       "title": "Sin condominios",
@@ -892,6 +1030,14 @@
     "noResults": {
       "title": "Sin resultados",
       "description": "Ningún condominio coincide con \"{query}\"."
+    },
+    "status": {
+      "active": "Activo",
+      "inactive": "Inactivo"
+    },
+    "filters": {
+      "allStatuses": "Todos los estados",
+      "sortBy": "Ordenar por"
     }
   },
   "GuardsPage": {
@@ -933,7 +1079,14 @@
       "contact": "Contacto",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "actions": "Acciones",
+      "openDetail": "Ver detalle",
+      "showing": "Mostrando {count} de {total} {total, plural, one {guarda} other {guardas}}",
+      "date": "Fecha",
+      "shiftType": "Tipo",
+      "schedule": "Horario",
+      "showingShifts": "Mostrando {count} de {total} {total, plural, one {turno} other {turnos}}"
     },
     "empty": {
       "title": "Sin guardas registrados",
@@ -972,7 +1125,8 @@
         "DUPLICATE_ENTRY": "Ese registro ya existe.",
         "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
         "PERSON_ALREADY_GUARD": "Esta persona ya está registrada como guarda.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "shiftForm": {
@@ -998,8 +1152,13 @@
         "NOT_FOUND": "No encontramos ese guarda.",
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "BUSINESS_RULE_VIOLATION": "La hora de fin debe ser posterior a la de inicio.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
+    },
+    "filters": {
+      "allStatuses": "Todos los estados",
+      "sortBy": "Ordenar por"
     }
   },
   "CommonAreasPage": {
@@ -1028,7 +1187,16 @@
       "feeValue": "{fee} COP",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "actions": "Acciones",
+      "openDetail": "Ver detalle",
+      "showing": "Mostrando {count} de {total} {total, plural, one {área} other {áreas}}"
+    },
+    "filters": {
+      "allReservation": "Todas",
+      "withReservation": "Con reserva",
+      "withoutReservation": "Sin reserva",
+      "sortBy": "Ordenar por"
     },
     "empty": {
       "title": "Sin áreas comunes registradas",
@@ -1070,7 +1238,8 @@
         "NOT_FOUND": "No encontramos esa área común.",
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "reservationForm": {
@@ -1101,7 +1270,8 @@
         "NOT_FOUND": "No encontramos esa reserva.",
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "BUSINESS_RULE_VIOLATION": "Esta reserva no está permitida en este horario.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "reservationStatus": {
@@ -1137,7 +1307,14 @@
       "feeValue": "{fee} COP",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "showing": "Mostrando {count} de {total} {total, plural, one {reserva} other {reservas}}"
+    },
+    "stats": {
+      "total": "Reservas"
+    },
+    "filters": {
+      "sortBy": "Ordenar por"
     },
     "empty": {
       "title": "Sin reservas registradas",
@@ -1178,7 +1355,8 @@
         "NOT_FOUND": "No encontramos esa área común.",
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "BUSINESS_RULE_VIOLATION": "Ese horario no está disponible.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "availability": {
@@ -1219,7 +1397,19 @@
       "messageCount": "{count} mensajes",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "actions": "Acciones",
+      "openDetail": "Ver detalle",
+      "showing": "Mostrando {count} de {total} PQRS"
+    },
+    "stats": {
+      "total": "PQRS",
+      "open": "Abiertas",
+      "messages": "Mensajes"
+    },
+    "filters": {
+      "allTypes": "Todos los tipos",
+      "sortBy": "Ordenar por"
     },
     "empty": {
       "title": "Sin PQRS registradas",
@@ -1251,7 +1441,8 @@
         "NOT_FOUND": "No encontramos esa PQRS.",
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
     "replyForm": {
@@ -1270,7 +1461,8 @@
         "NOT_FOUND": "No encontramos esa PQRS.",
         "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
         "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     }
   },
@@ -1282,12 +1474,24 @@
     "searchPlaceholder": "Buscar por número o unidad",
     "areaValue": "{area} m²",
     "stats": {
-      "total": "Parqueaderos"
+      "total": "Parqueaderos",
+      "assigned": "Asignados"
+    },
+    "status": {
+      "assigned": "Asignado",
+      "available": "Disponible"
+    },
+    "filters": {
+      "allSpots": "Todos los parqueaderos",
+      "assignment": "Asignación",
+      "sortBy": "Ordenar por"
     },
     "table": {
       "number": "Número",
       "unit": "Unidad",
       "area": "Área",
+      "actions": "Acciones",
+      "showing": "Mostrando {count} de {total} {total, plural, one {parqueadero} other {parqueaderos}}",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
       "nextPage": "Página siguiente"
@@ -1340,7 +1544,13 @@
     "searchPlaceholder": "Buscar por placa, responsable o unidad",
     "noParkingSpot": "Sin parqueadero",
     "stats": {
-      "total": "Vehículos"
+      "total": "Vehículos",
+      "withParking": "Con parqueadero"
+    },
+    "filters": {
+      "sortBy": "Ordenar por",
+      "allParking": "Todo parqueadero",
+      "withParking": "Con parqueadero"
     },
     "table": {
       "licensePlate": "Placa",
@@ -1349,7 +1559,12 @@
       "unit": "Unidad",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "actions": "Acciones",
+      "openDetail": "Ver detalle",
+      "editAction": "Editar",
+      "deleteAction": "Eliminar",
+      "showing": "Mostrando {count} de {total} {total, plural, one {vehículo} other {vehículos}}"
     },
     "empty": {
       "title": "Sin vehículos registrados",
@@ -1412,11 +1627,17 @@
     "stats": {
       "total": "Mascotas"
     },
+    "filters": {
+      "allTypes": "Todos los tipos",
+      "sortBy": "Ordenar por"
+    },
     "table": {
       "name": "Nombre",
       "type": "Tipo",
       "responsible": "Responsable",
       "unit": "Unidad",
+      "actions": "Acciones",
+      "showing": "Mostrando {count} de {total} {total, plural, one {mascota} other {mascotas}}",
       "pageInfo": "{from}–{to} de {total}",
       "previousPage": "Página anterior",
       "nextPage": "Página siguiente"
@@ -1495,6 +1716,9 @@
     "stats": {
       "people": "Personas"
     },
+    "filters": {
+      "sortBy": "Ordenar por"
+    },
     "roles": {
       "all": "Todos",
       "owner": "Propietarios",
@@ -1509,6 +1733,9 @@
       "unit": "Unidad",
       "since": "Desde",
       "contact": "Contacto",
+      "actions": "Acciones",
+      "openDetail": "Ver detalle",
+      "showing": "Mostrando {count} de {total} {total, plural, one {registro} other {registros}}",
       "pageInfo": "Mostrando {from}–{to} de {total}",
       "previousPage": "Página anterior",
       "nextPage": "Página siguiente"
@@ -1645,6 +1872,29 @@
         "cancelled": "Cancelada",
         "completed": "Completada",
         "no_show": "No asistió"
+      },
+      "table": {
+        "concept": "Concepto",
+        "status": "Estado",
+        "amount": "Valor",
+        "area": "Zona común",
+        "schedule": "Fecha y hora",
+        "actions": "Acciones"
+      }
+    },
+    "form": {
+      "errors": {
+        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+        "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+        "FORBIDDEN": "No tienes permiso para hacer esto.",
+        "NOT_FOUND": "No encontramos esa persona o unidad.",
+        "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
+        "DUPLICATE_ENTRY": "Ese registro ya existe.",
+        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento.",
+        "MODULE_DISABLED": "Esta función no está habilitada para tu condominio.",
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+        "VALIDATION_ERROR_FIELDS": "Revisa los campos e inténtalo de nuevo. Falta/n campo/s: {fields}."
       }
     }
   },
@@ -1658,6 +1908,25 @@
       "resident": "Residente",
       "guard": "Guarda",
       "platform": "Plataforma"
+    }
+  },
+  "SettingsPage": {
+    "title": "Configuración",
+    "description": "Información del condominio y módulos activos.",
+    "stats": {
+      "towers": "Torres",
+      "units": "Unidades"
+    },
+    "info": {
+      "title": "Información del condominio",
+      "description": "Nombre, ubicación y área que ven tus residentes.",
+      "save": "Guardar cambios",
+      "saving": "Guardando…",
+      "saved": "Cambios guardados."
+    },
+    "modules": {
+      "title": "Módulos",
+      "description": "Activa o desactiva los módulos de tu condominio. Se guarda al instante."
     }
   }
 }

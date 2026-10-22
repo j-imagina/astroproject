@@ -9,6 +9,8 @@ export const siteConfig = {
   name: "HabitApp",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   themeColor: "#5093ac",
+  /** Where users are sent for help (e.g. from the 403 page). Override with NEXT_PUBLIC_SUPPORT_EMAIL. */
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "soporte@habitapp.com",
   ogImage: "/images/logo.png",
   locales: {
     en: { ogLocale: "en_US" },

@@ -3,12 +3,26 @@
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  DataPanel,
+  DataToolbar,
+  FilterSelect,
+  RowMenuButton,
+  SearchInput,
+  StatusPill,
+  TablePagination,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { createTicketAction } from "./actions";
 import { createTicketSchema, type CreateTicketFormValues } from "./validation";
 import type { ApiErrorCode, SupportTicket, TicketStatus, TicketType } from "@/lib/auth/types";
@@ -16,6 +30,7 @@ import type { ApiErrorCode, SupportTicket, TicketStatus, TicketType } from "@/li
 type SortKey = "subject" | "type" | "status" | "date";
 type SortDirection = "asc" | "desc";
 type StatusFilter = TicketStatus | "all";
+type TypeFilter = TicketType | "all";
 
 const PAGE_SIZE = 10;
 
@@ -47,6 +62,7 @@ export function SupportTicketsView({
   const [ tickets, setTickets ] = useState<SupportTicket[]>(initialTickets);
   const [ query, setQuery ] = useState("");
   const [ statusFilter, setStatusFilter ] = useState<StatusFilter>(defaultStatusFilter);
+  const [ typeFilter, setTypeFilter ] = useState<TypeFilter>("all");
   const [ sortKey, setSortKey ] = useState<SortKey>("date");
   const [ sortDirection, setSortDirection ] = useState<SortDirection>("desc");
   const [ page, setPage ] = useState(1);
@@ -67,9 +83,10 @@ export function SupportTicketsView({
   const normalizedQuery = query.trim().toLowerCase();
   const sortedTickets = useMemo(() => {
     const byStatus = statusFilter === "all" ? tickets : tickets.filter((ticket) => ticket.status === statusFilter);
+    const byType = typeFilter === "all" ? byStatus : byStatus.filter((ticket) => ticket.ticketType === typeFilter);
     const filtered = normalizedQuery
-      ? byStatus.filter((ticket) => ticket.subject.toLowerCase().includes(normalizedQuery))
-      : byStatus;
+      ? byType.filter((ticket) => ticket.subject.toLowerCase().includes(normalizedQuery))
+      : byType;
 
     const sign = sortDirection === "asc" ? 1 : -1;
     return [ ...filtered ].sort((a, b) => {
@@ -78,7 +95,7 @@ export function SupportTicketsView({
       if (sortKey === "status") return a.status.localeCompare(b.status) * sign;
       return a.createdAt.localeCompare(b.createdAt) * sign;
     });
-  }, [ tickets, statusFilter, normalizedQuery, sortKey, sortDirection ]);
+  }, [ tickets, statusFilter, typeFilter, normalizedQuery, sortKey, sortDirection ]);
 
   const pageCount = Math.max(1, Math.ceil(sortedTickets.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -158,105 +175,69 @@ export function SupportTicketsView({
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary">{t("title")}</h1>
-          <p className="mt-1 text-sm font-normal text-text-secondary">{t("description")}</p>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Icon name="message-square-warning" size={28} strokeWidth={1.75} />}
+        title={t("title")}
+        description={t("description")}
+        stats={[
+          { icon: <Icon name="inbox" size={22} strokeWidth={1.75} />, value: tickets.length, label: t("stats.total") },
+          { dot: "attention", value: statusCounts.open ?? 0, label: t("stats.open") },
+        ]}
+        action={canCreate && <PageActionButton onClick={() => setCreateOpen(true)}>{t("addTicket")}</PageActionButton>}
+      />
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60">
-        <div className="relative w-full sm:w-80">
-          <Icon
-            name="search"
-            size={16}
-            strokeWidth={1.75}
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
+      <DataPanel>
+        <DataToolbar>
+          <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
+          {tickets.length > 0 && (
+            <FilterSelect
+              icon="circle-dot"
+              label={t("table.status")}
+              value={statusFilter}
+              onChange={handleStatusFilter}
+              options={STATUS_TABS.map((tab) => ({ value: tab.key, label: `${tab.label} (${tab.count})` }))}
+            />
+          )}
+          <FilterSelect
+            icon="tag"
+            label={t("table.type")}
+            value={typeFilter}
+            onChange={(value) => {
+              setTypeFilter(value);
+              setPage(1);
+            }}
+            options={[
+              { value: "all", label: t("filters.allTypes") },
+              ...TICKET_TYPES.map((type) => ({ value: type, label: t(`type.${type}`) })),
+            ]}
           />
-          <input
-            type="text"
-            value={query}
-            onChange={(event) => handleSearch(event.target.value)}
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchPlaceholder")}
-            className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
+          <FilterSelect
+            icon="arrow-up-down"
+            label={t("filters.sortBy")}
+            value={sortKey}
+            onChange={(value) => {
+              setSortKey(value);
+              setSortDirection(value === "date" ? "desc" : "asc");
+              setPage(1);
+            }}
+            options={columns.map((column) => ({ value: column.key, label: column.label }))}
           />
-        </div>
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-          >
-            <Icon name="plus" size={16} strokeWidth={1.75} />
-            {t("addTicket")}
-          </button>
-        )}
-      </div>
+        </DataToolbar>
 
-      {tickets.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5 border-b border-border/60">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => handleStatusFilter(tab.key)}
-              className={cn(
-                "relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium transition-colors",
-                statusFilter === tab.key ? "text-brand-700" : "text-text-secondary hover:text-text-primary"
-              )}
-            >
-              {tab.label}
-              {tab.count > 0 && (
-                <span
-                  className={cn(
-                    "flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[10px] font-bold",
-                    statusFilter === tab.key ? "bg-brand-700 text-white" : "bg-surface-1 text-text-secondary"
-                  )}
-                >
-                  {tab.count}
-                </span>
-              )}
-              {statusFilter === tab.key && (
-                <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand-500" />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {tickets.length === 0 ? (
-        <EmptyState icon={<Icon name="message-square-warning" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
-      ) : visibleTickets.length === 0 ? (
-        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
-          <table className="w-full border-collapse text-sm">
+        {tickets.length === 0 ? (
+          <EmptyState icon={<Icon name="message-square-warning" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} surface="element" />
+        ) : visibleTickets.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" surface="element" />
+        ) : (
+          <TableShell>
             <thead>
-              <tr className="border-b border-brand-200/60 bg-brand-50">
+              <tr className={tableHeadRowClass}>
                 {columns.map((column) => (
-                  <th key={column.key} scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-brand-700 uppercase">
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column.key)}
-                      className="inline-flex items-center gap-1 transition-colors hover:text-brand-900"
-                    >
-                      {column.label}
-                      <Icon
-                        name={
-                          sortKey === column.key
-                            ? sortDirection === "asc"
-                              ? "arrow-up"
-                              : "arrow-down"
-                            : "arrow-up-down"
-                        }
-                        size={12}
-                        strokeWidth={2}
-                        className={sortKey === column.key ? "text-brand-900" : "text-brand-700/50"}
-                      />
-                    </button>
-                  </th>
+                  <Th key={column.key} onSort={() => toggleSort(column.key)} sorted={sortKey === column.key && sortDirection}>
+                    {column.label}
+                  </Th>
                 ))}
+                <Th>{t("table.actions")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -264,86 +245,60 @@ export function SupportTicketsView({
                 <tr
                   key={ticket.id}
                   onClick={() => router.push(`/admin/support-tickets/${ticket.id}`)}
-                  className="cursor-pointer border-b border-border/60 bg-surface-0 last:border-b-0 hover:bg-surface-1"
+                  className={tableRowClass}
                 >
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-brand-700">
-                        <Icon name="message-square-warning" size={14} strokeWidth={1.75} />
+                  <td className={tableCellClass}>
+                    <div className="flex items-center gap-4">
+                      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                        <Icon name="message-square-warning" size={22} strokeWidth={1.75} />
+                        {(messageCounts[ ticket.id ] ?? 0) > 0 && (
+                          <span
+                            className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary-500 px-1 text-[11px] font-semibold text-white ring-2 ring-surface-0"
+                            aria-label={t("table.messageCount", { count: messageCounts[ ticket.id ] })}
+                          >
+                            {messageCounts[ ticket.id ] > 9 ? "9+" : messageCounts[ ticket.id ]}
+                          </span>
+                        )}
                       </span>
-                      <span className="truncate font-medium text-text-primary">{ticket.subject}</span>
-                      {(messageCounts[ ticket.id ] ?? 0) > 0 && (
-                        <span
-                          className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-secondary-500 px-1 text-[11px] font-semibold text-white"
-                          aria-label={t("table.messageCount", { count: messageCounts[ ticket.id ] })}
-                        >
-                          {messageCounts[ ticket.id ] > 9 ? "9+" : messageCounts[ ticket.id ]}
-                        </span>
-                      )}
+                      <p className="truncate text-base font-semibold text-brand-900">{ticket.subject}</p>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-text-secondary">{t(`type.${ticket.ticketType}`)}</td>
-                  <td className="px-4 py-3">
-                    <Badge tone={STATUS_TONE[ ticket.status ]}>{t(`status.${ticket.status}`)}</Badge>
+                  <td className={cn(tableCellClass, "text-text-primary")}>{t(`type.${ticket.ticketType}`)}</td>
+                  <td className={tableCellClass}>
+                    <StatusPill tone={STATUS_TONE[ ticket.status ]}>{t(`status.${ticket.status}`)}</StatusPill>
                   </td>
-                  <td className="px-4 py-3 text-text-secondary">
-                    {format.dateTime(new Date(ticket.createdAt), { dateStyle: "medium" })}
+                  <td className={tableCellClass}>
+                    <span className="flex items-center gap-3 whitespace-nowrap text-sm text-text-primary">
+                      <Icon name="calendar" size={17} strokeWidth={1.75} className="text-brand-700" />
+                      {format.dateTime(new Date(ticket.createdAt), { dateStyle: "medium" })}
+                    </span>
+                  </td>
+                  <td className={tableCellClass}>
+                    <RowMenuButton
+                      label={t("table.openDetail")}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        router.push(`/admin/support-tickets/${ticket.id}`);
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      )}
+          </TableShell>
+        )}
 
-      {visibleTickets.length > 0 && pageCount > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-normal text-text-secondary">
-            {t("table.pageInfo", {
-              from: (currentPage - 1) * PAGE_SIZE + 1,
-              to: Math.min(currentPage * PAGE_SIZE, sortedTickets.length),
-              total: sortedTickets.length,
-            })}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              aria-label={t("table.previousPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-left" size={16} strokeWidth={1.75} />
-            </button>
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                onClick={() => setPage(pageNumber)}
-                aria-current={pageNumber === currentPage ? "page" : undefined}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
-                  pageNumber === currentPage
-                    ? "bg-brand-700 text-white"
-                    : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
-                )}
-              >
-                {pageNumber}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.min(pageCount, prev + 1))}
-              disabled={currentPage === pageCount}
-              aria-label={t("table.nextPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-right" size={16} strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-      )}
-
+        {visibleTickets.length > 0 && (
+          <TablePagination
+            summary={t("table.showing", { count: visibleTickets.length, total: sortedTickets.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}

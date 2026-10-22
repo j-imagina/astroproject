@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
+import { BuildingIllustration } from "@/components/ui/building-illustration";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
@@ -128,24 +129,27 @@ export function WelcomeOnboarding({
   ];
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center lg:px-10">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-        <Icon name="party-popper" size={28} strokeWidth={1.75} />
-      </span>
-      <h1 className="mt-5 font-heading text-2xl font-bold text-text-primary">
-        {t("title", { name: firstName ? `, ${firstName}` : "" })}
-      </h1>
-      <p className="mt-2 max-w-md text-sm font-normal text-text-secondary">{t("description")}</p>
+    <div className="flex flex-1 flex-col items-center justify-center px-2 pt-4 pb-2 sm:px-3">
+      <div className="glass-panel flex w-full max-w-2xl flex-col items-center rounded-[28px] px-6 py-12 text-center sm:px-12">
+        <BuildingIllustration className="h-32 w-52 drop-shadow-[0_12px_20px_rgba(46,94,112,0.18)]" />
+        <span className="btn-gradient -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full text-white ring-4 ring-surface-0">
+          <Icon name="party-popper" size={28} strokeWidth={1.75} />
+        </span>
+        <h1 className="mt-5 font-heading text-3xl leading-tight font-bold tracking-tight text-brand-900 sm:text-[34px]">
+          {t("title", { name: firstName ? `, ${firstName}` : "" })}
+        </h1>
+        <p className="mt-2 max-w-md text-sm font-normal text-text-secondary">{t("description")}</p>
 
-      <button
-        type="button"
-        data-tour="welcome-create-cta"
-        onClick={() => setOpen(true)}
-        className="mt-6 flex items-center gap-2 rounded-pill bg-brand-700 px-5 py-3 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-      >
-        <Icon name="plus" size={16} strokeWidth={1.75} />
-        {t("cta")}
-      </button>
+        <button
+          type="button"
+          data-tour="welcome-create-cta"
+          onClick={() => setOpen(true)}
+          className="btn-gradient mt-8 flex h-14 items-center justify-center gap-2.5 rounded-full px-7 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5"
+        >
+          <Icon name="plus" size={20} strokeWidth={2} />
+          {t("cta")}
+        </button>
+      </div>
 
       {tour.open && (
         <TourOverlay
@@ -203,14 +207,14 @@ export function WelcomeOnboarding({
                 {MODULE_TOGGLES.map(({ key, icon }) => (
                   <div
                     key={key}
-                    className="flex items-center justify-between gap-3 rounded-element px-2 py-2.5 transition-colors duration-150 hover:bg-surface-1"
+                    className="flex items-center justify-between gap-3 rounded-element px-2 py-2.5 transition-colors duration-150 hover:bg-brand-50/40"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-brand-700">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
                         <Icon name={icon} size={16} strokeWidth={1.75} />
                       </span>
                       <div>
-                        <p className="text-sm font-medium text-text-primary">
+                        <p className="text-sm font-semibold text-brand-900">
                           {t(`modulesForm.modules.${key}.label`)}
                         </p>
                         <p className="text-xs font-normal text-text-secondary">
@@ -245,7 +249,7 @@ export function WelcomeOnboarding({
                   type="button"
                   onClick={handleFinalSubmit}
                   disabled={isPending}
-                  className="flex items-center gap-2 rounded-pill bg-brand-700 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn-gradient flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60"
                 >
                   {isPending && <Icon name="loader-2" size={15} strokeWidth={2} className="animate-spin" />}
                   {isPending ? t("form.submitting") : t("form.submit")}

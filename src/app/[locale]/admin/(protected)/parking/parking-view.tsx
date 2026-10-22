@@ -6,6 +6,21 @@ import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  DataPanel,
+  DataToolbar,
+  FilterSelect,
+  RowActionButton,
+  SearchInput,
+  StatusPill,
+  TablePagination,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { cn } from "@/lib/cn";
 import { createParkingSpotAction, deleteParkingSpotAction, updateParkingSpotAction } from "./actions";
 import { createParkingSpotSchema, type CreateParkingSpotFormValues } from "./validation";
@@ -15,6 +30,7 @@ export type TowerWithUnits = { tower: Tower; units: Unit[] };
 
 type SortKey = "number" | "unit" | "area";
 type SortDirection = "asc" | "desc";
+type AssignmentFilter = "all" | "assigned" | "available";
 
 const PAGE_SIZE = 10;
 
@@ -36,6 +52,7 @@ export function ParkingView({
   const t = useTranslations("ParkingPage");
   const [ parkingSpots, setParkingSpots ] = useState<ParkingSpot[]>(initialParkingSpots);
   const [ query, setQuery ] = useState("");
+  const [ assignmentFilter, setAssignmentFilter ] = useState<AssignmentFilter>("all");
   const [ sortKey, setSortKey ] = useState<SortKey>("number");
   const [ sortDirection, setSortDirection ] = useState<SortDirection>("asc");
   const [ page, setPage ] = useState(1);
@@ -59,13 +76,17 @@ export function ParkingView({
 
   const normalizedQuery = query.trim().toLowerCase();
   const sortedSpots = useMemo(() => {
+    const byAssignment =
+      assignmentFilter === "all"
+        ? parkingSpots
+        : parkingSpots.filter((spot) => Boolean(spot.unitId) === (assignmentFilter === "assigned"));
     const filtered = normalizedQuery
-      ? parkingSpots.filter(
+      ? byAssignment.filter(
           (spot) =>
             spot.number.toLowerCase().includes(normalizedQuery) ||
             unitLabel(spot.unitId).toLowerCase().includes(normalizedQuery)
         )
-      : parkingSpots;
+      : byAssignment;
 
     const sign = sortDirection === "asc" ? 1 : -1;
     return [ ...filtered ].sort((a, b) => {
@@ -74,7 +95,7 @@ export function ParkingView({
       return unitLabel(a.unitId).localeCompare(unitLabel(b.unitId)) * sign;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ parkingSpots, normalizedQuery, sortKey, sortDirection, unitLabelById ]);
+  }, [ parkingSpots, assignmentFilter, normalizedQuery, sortKey, sortDirection, unitLabelById ]);
 
   const pageCount = Math.max(1, Math.ceil(sortedSpots.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -178,130 +199,121 @@ export function ParkingView({
     { key: "area", label: t("table.area") },
   ];
 
+  const assignedCount = parkingSpots.filter((spot) => spot.unitId).length;
+
+  const assignmentOptions: { value: AssignmentFilter; label: string }[] = [
+    { value: "all", label: t("filters.allSpots") },
+    { value: "assigned", label: t("status.assigned") },
+    { value: "available", label: t("status.available") },
+  ];
+
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary">{t("title")}</h1>
-          <p className="mt-1 text-sm font-normal text-text-secondary">{t("description")}</p>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Icon name="square-parking" size={28} strokeWidth={1.75} />}
+        title={t("title")}
+        description={t("description")}
+        stats={[
+          { icon: <Icon name="square-parking" size={22} strokeWidth={1.75} />, value: parkingSpots.length, label: t("stats.total") },
+          { dot: "normal", value: assignedCount, label: t("stats.assigned") },
+        ]}
+        action={
+          canCreate && (
+            <PageActionButton onClick={() => setCreateOpen(true)}>{t("addParkingSpot")}</PageActionButton>
+          )
+        }
+      />
 
-      <div className="mt-5 flex flex-wrap items-stretch justify-between gap-3">
-        <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-brand-50 text-brand-700">
-            <Icon name="square-parking" size={18} strokeWidth={1.75} />
-          </span>
-          <div>
-            <p className="font-heading text-lg font-bold text-text-primary">{parkingSpots.length}</p>
-            <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-              {t("stats.total")}
-            </p>
-          </div>
-        </div>
+      <DataPanel>
+        <DataToolbar>
+          <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
+          <FilterSelect
+            icon="circle-dot"
+            label={t("filters.assignment")}
+            value={assignmentFilter}
+            onChange={(value) => {
+              setAssignmentFilter(value);
+              setPage(1);
+            }}
+            options={assignmentOptions}
+          />
+          <FilterSelect
+            icon="arrow-up-down"
+            label={t("filters.sortBy")}
+            value={sortKey}
+            onChange={(value) => {
+              setSortKey(value);
+              setSortDirection("asc");
+              setPage(1);
+            }}
+            options={columns.map((column) => ({ value: column.key, label: column.label }))}
+          />
+        </DataToolbar>
 
-        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
-          <div className="relative w-full sm:w-80">
-            <Icon
-              name="search"
-              size={16}
-              strokeWidth={1.75}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => handleSearch(event.target.value)}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
-            />
-          </div>
-          {canCreate && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-            >
-              <Icon name="plus" size={16} strokeWidth={1.75} />
-              {t("addParkingSpot")}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {parkingSpots.length === 0 ? (
-        <EmptyState icon={<Icon name="square-parking" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
-      ) : visibleSpots.length === 0 ? (
-        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
-          <table className="w-full border-collapse text-sm">
+        {parkingSpots.length === 0 ? (
+          <EmptyState icon={<Icon name="square-parking" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} surface="element" />
+        ) : visibleSpots.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" surface="element" />
+        ) : (
+          <TableShell>
             <thead>
-              <tr className="border-b border-brand-200/60 bg-brand-50">
+              <tr className={tableHeadRowClass}>
                 {columns.map((column) => (
-                  <th key={column.key} scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-brand-700 uppercase">
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column.key)}
-                      className="inline-flex items-center gap-1 transition-colors hover:text-brand-900"
-                    >
-                      {column.label}
-                      <Icon
-                        name={
-                          sortKey === column.key
-                            ? sortDirection === "asc"
-                              ? "arrow-up"
-                              : "arrow-down"
-                            : "arrow-up-down"
-                        }
-                        size={12}
-                        strokeWidth={2}
-                        className={sortKey === column.key ? "text-brand-900" : "text-brand-700/50"}
-                      />
-                    </button>
-                  </th>
+                  <Th key={column.key} onSort={() => toggleSort(column.key)} sorted={sortKey === column.key && sortDirection}>
+                    {column.label}
+                  </Th>
                 ))}
-                {(canUpdate || canDelete) && <th scope="col" className="px-4 py-2.5" />}
+                {(canUpdate || canDelete) && <Th>{t("table.actions")}</Th>}
               </tr>
             </thead>
             <tbody>
               {visibleSpots.map((spot) => (
-                <tr key={spot.id} className="group border-b border-border/60 bg-surface-0 last:border-b-0 hover:bg-surface-1">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-secondary-700">
-                        <Icon name="square-parking" size={14} strokeWidth={1.75} />
+                <tr key={spot.id} className={cn(tableRowClass, "cursor-default")}>
+                  <td className={tableCellClass}>
+                    <div className="flex items-center gap-4">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                        <Icon name="square-parking" size={22} strokeWidth={1.75} />
                       </span>
-                      <p className="font-medium text-text-primary">{spot.number}</p>
+                      <p className="truncate text-base font-semibold text-brand-900">{spot.number}</p>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-text-secondary">{unitLabel(spot.unitId)}</td>
-                  <td className="px-4 py-3 text-text-secondary">
-                    {spot.areaM2 ? t("areaValue", { area: spot.areaM2 }) : "—"}
+                  <td className={tableCellClass}>
+                    {spot.unitId ? (
+                      <span className="flex items-center gap-2.5 whitespace-nowrap text-text-primary">
+                        <Icon name="door-closed" size={17} strokeWidth={1.75} className="text-brand-700" />
+                        {unitLabel(spot.unitId)}
+                      </span>
+                    ) : (
+                      <StatusPill tone="neutral">{t("status.available")}</StatusPill>
+                    )}
+                  </td>
+                  <td className={cn(tableCellClass, "text-text-primary")}>
+                    {spot.areaM2 ? (
+                      <span className="flex items-center gap-2.5 whitespace-nowrap">
+                        <Icon name="ruler" size={17} strokeWidth={1.75} className="text-brand-700" />
+                        {t("areaValue", { area: spot.areaM2 })}
+                      </span>
+                    ) : (
+                      <span className="text-text-secondary">—</span>
+                    )}
                   </td>
                   {(canUpdate || canDelete) && (
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                    <td className={tableCellClass}>
+                      <div className="flex items-center gap-3">
                         {canUpdate && (
-                          <button
-                            type="button"
-                            onClick={() => setEditingSpot(spot)}
-                            aria-label={t("edit")}
-                            className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary hover:bg-surface-1 hover:text-brand-700"
-                          >
-                            <Icon name="pencil" size={15} strokeWidth={1.75} />
-                          </button>
+                          <RowActionButton icon="pencil" onClick={() => setEditingSpot(spot)}>
+                            {t("edit")}
+                          </RowActionButton>
                         )}
                         {canDelete && (
-                          <button
-                            type="button"
+                          <RowActionButton
+                            icon="trash-2"
+                            tone="danger"
                             onClick={() => handleDeleteParkingSpot(spot.id)}
-                            aria-label={t("delete")}
-                            className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary hover:bg-surface-1 hover:text-state-urgent-text"
+                            disabled={isPending}
                           >
-                            <Icon name="trash-2" size={15} strokeWidth={1.75} />
-                          </button>
+                            {t("delete")}
+                          </RowActionButton>
                         )}
                       </div>
                     </td>
@@ -309,57 +321,20 @@ export function ParkingView({
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      )}
+          </TableShell>
+        )}
 
-      {visibleSpots.length > 0 && pageCount > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-normal text-text-secondary">
-            {t("table.pageInfo", {
-              from: (currentPage - 1) * PAGE_SIZE + 1,
-              to: Math.min(currentPage * PAGE_SIZE, sortedSpots.length),
-              total: sortedSpots.length,
-            })}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              aria-label={t("table.previousPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-left" size={16} strokeWidth={1.75} />
-            </button>
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                onClick={() => setPage(pageNumber)}
-                aria-current={pageNumber === currentPage ? "page" : undefined}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
-                  pageNumber === currentPage
-                    ? "bg-brand-700 text-white"
-                    : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
-                )}
-              >
-                {pageNumber}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.min(pageCount, prev + 1))}
-              disabled={currentPage === pageCount}
-              aria-label={t("table.nextPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-right" size={16} strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-      )}
+        {visibleSpots.length > 0 && (
+          <TablePagination
+            summary={t("table.showing", { count: visibleSpots.length, total: sortedSpots.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
 
       <Modal
         open={createOpen}

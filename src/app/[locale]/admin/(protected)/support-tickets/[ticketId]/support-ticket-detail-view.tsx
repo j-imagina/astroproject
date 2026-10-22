@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations, useFormatter } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageHeader } from "@/components/ui/page-header";
+import { DataPanel, StatusPill } from "@/components/ui/data-panel";
 import { cn } from "@/lib/cn";
 import { updateTicketStatusAction, createReplyAction, getRecentMessagesAction } from "../actions";
 import { replySchema, type ReplyFormValues } from "../validation";
@@ -149,67 +149,64 @@ export function SupportTicketDetailView({
 
   return (
     <div>
-      <Link
-        href="/admin/support-tickets"
-        className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-700"
-      >
-        <Icon name="arrow-left" size={16} strokeWidth={1.75} />
-        {t("backToTickets")}
-      </Link>
-
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-        <div className="flex items-start gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-            <Icon name="message-square-warning" size={26} strokeWidth={1.75} />
+      <PageHeader
+        backHref="/admin/support-tickets"
+        backLabel={t("backToTickets")}
+        icon={<Icon name="message-square-warning" size={28} strokeWidth={1.75} />}
+        title={ticket.subject}
+        badge={
+          <>
+            <StatusPill tone="info">{t(`type.${ticket.ticketType}`)}</StatusPill>
+            <StatusPill tone={STATUS_TONE[ ticket.status ]}>{t(`status.${ticket.status}`)}</StatusPill>
+          </>
+        }
+        description={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="flex items-center gap-1.5">
+              <Icon name="user" size={14} strokeWidth={1.75} className="text-brand-700" />
+              {personName(submitter, t("unknownPerson"))}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Icon name="calendar" size={14} strokeWidth={1.75} className="text-brand-700" />
+              {format.dateTime(new Date(ticket.createdAt), { dateStyle: "medium" })}
+            </span>
           </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading text-2xl font-bold text-text-primary">{ticket.subject}</h1>
-              <Badge tone="secondary">{t(`type.${ticket.ticketType}`)}</Badge>
-              <Badge tone={STATUS_TONE[ ticket.status ]}>{t(`status.${ticket.status}`)}</Badge>
+        }
+        stats={[
+          { icon: <Icon name="messages-square" size={22} strokeWidth={1.75} />, value: messages.length, label: t("stats.messages") },
+        ]}
+        action={
+          canUpdateStatus && (
+            <div className="dash-card flex flex-wrap items-center gap-1 rounded-full p-1.5">
+              {TICKET_STATUSES.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => handleStatusChange(status)}
+                  disabled={isPending}
+                  className={cn(
+                    "rounded-full px-4 py-2 text-sm transition-colors disabled:opacity-60",
+                    ticket.status === status
+                      ? "bg-brand-50 font-semibold text-brand-900 ring-1 ring-brand-200/60"
+                      : "font-medium text-text-secondary hover:text-brand-700"
+                  )}
+                >
+                  {t(`status.${status}`)}
+                </button>
+              ))}
             </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-text-secondary">
-              <span className="flex items-center gap-1">
-                <Icon name="user" size={13} strokeWidth={2} />
-                {personName(submitter, t("unknownPerson"))}
-              </span>
-              <span className="flex items-center gap-1">
-                <Icon name="calendar" size={13} strokeWidth={2} />
-                {format.dateTime(new Date(ticket.createdAt), { dateStyle: "medium" })}
-              </span>
-            </p>
-            <p className="mt-3 max-w-2xl text-sm font-normal text-text-secondary">{ticket.description}</p>
-          </div>
-        </div>
+          )
+        }
+      />
 
-        {canUpdateStatus && (
-          <div className="flex shrink-0 items-center gap-0.5 rounded-pill bg-surface-1 p-0.5">
-            {TICKET_STATUSES.map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => handleStatusChange(status)}
-                disabled={isPending}
-                className={cn(
-                  "rounded-pill px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                  ticket.status === status
-                    ? "bg-surface-0 text-brand-700 shadow-sm"
-                    : "text-text-secondary hover:text-text-primary"
-                )}
-              >
-                {t(`status.${status}`)}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <section className="dash-card mt-8 rounded-[22px] p-5">
+        <p className="max-w-3xl text-sm leading-relaxed font-normal text-text-primary">{ticket.description}</p>
+      </section>
 
-      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
-        <div className="border-b border-border/60 px-5 py-4">
-          <h2 className="font-heading text-base font-bold text-text-primary">{t("thread")}</h2>
-        </div>
+      <DataPanel>
+        <h2 className="font-heading text-lg font-bold text-brand-900">{t("thread")}</h2>
 
-        <div className="flex flex-col gap-2.5 bg-surface-2/60 p-5">
+        <div className="mt-5 flex flex-col gap-2.5 rounded-element bg-surface-2/60 p-5">
           {sortedMessages.length === 0 ? (
             <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.messages")} />
           ) : (
@@ -232,15 +229,15 @@ export function SupportTicketDetailView({
                 >
                   <span
                     className={cn(
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-1",
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
                       isGrouped
                         ? "invisible"
                         : isMine
-                          ? "bg-brand-700 text-white ring-brand-500/30"
-                          : "bg-surface-0 text-secondary-700 ring-border/60"
+                          ? "btn-gradient text-white"
+                          : "bg-surface-0 text-brand-700 ring-1 ring-border/60"
                     )}
                   >
-                    <Icon name={isAdministration ? "shield-check" : "user"} size={13} strokeWidth={1.75} />
+                    <Icon name={isAdministration ? "shield-check" : "user"} size={14} strokeWidth={1.75} />
                   </span>
                   <div className={cn("flex max-w-[75%] flex-col", isMine ? "items-end" : "items-start")}>
                     {!isGrouped && (
@@ -253,7 +250,7 @@ export function SupportTicketDetailView({
                         "rounded-2xl px-4 py-2.5 text-sm shadow-[0_1px_2px_rgba(43,43,41,0.06)]",
                         isMine
                           ? "rounded-br-sm bg-brand-700 text-white"
-                          : "rounded-bl-sm bg-secondary-50 text-text-primary ring-1 ring-secondary-500/15"
+                          : "rounded-bl-sm bg-surface-0 text-text-primary ring-1 ring-border/60"
                       )}
                     >
                       {message.message}
@@ -269,7 +266,7 @@ export function SupportTicketDetailView({
         </div>
 
         {canReply && (
-          <div className="border-t border-border/60 p-5">
+          <div className="mt-5">
             <DynamicForm
               key={replyResetKey}
               fields={replyFields}
@@ -285,7 +282,7 @@ export function SupportTicketDetailView({
             />
           </div>
         )}
-      </div>
+      </DataPanel>
     </div>
   );
 }

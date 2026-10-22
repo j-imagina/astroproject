@@ -6,6 +6,22 @@ import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  Avatar,
+  DataPanel,
+  DataToolbar,
+  FilterSelect,
+  RowActionButton,
+  SearchInput,
+  StatusPill,
+  TablePagination,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { cn } from "@/lib/cn";
 import { createPetAction, deletePetAction, updatePetAction } from "./actions";
 import { createPetSchema, type CreatePetFormValues } from "./validation";
@@ -45,6 +61,7 @@ export function PetsView({
   const t = useTranslations("PetsPage");
   const [ pets, setPets ] = useState<Pet[]>(initialPets);
   const [ query, setQuery ] = useState("");
+  const [ typeFilter, setTypeFilter ] = useState<string>("all");
   const [ sortKey, setSortKey ] = useState<SortKey>("name");
   const [ sortDirection, setSortDirection ] = useState<SortDirection>("asc");
   const [ page, setPage ] = useState(1);
@@ -72,14 +89,15 @@ export function PetsView({
 
   const normalizedQuery = query.trim().toLowerCase();
   const sortedPets = useMemo(() => {
+    const byType = typeFilter === "all" ? pets : pets.filter((pet) => pet.petTypeId === typeFilter);
     const filtered = normalizedQuery
-      ? pets.filter(
+      ? byType.filter(
           (pet) =>
             pet.name.toLowerCase().includes(normalizedQuery) ||
             responsibleName(pet.responsiblePersonId).toLowerCase().includes(normalizedQuery) ||
             unitLabel(pet.unitId).toLowerCase().includes(normalizedQuery)
         )
-      : pets;
+      : byType;
 
     const sign = sortDirection === "asc" ? 1 : -1;
     return [ ...filtered ].sort((a, b) => {
@@ -91,7 +109,7 @@ export function PetsView({
       return unitLabel(a.unitId).localeCompare(unitLabel(b.unitId)) * sign;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ pets, normalizedQuery, sortKey, sortDirection, peopleById, petTypesById, unitLabelById ]);
+  }, [ pets, typeFilter, normalizedQuery, sortKey, sortDirection, peopleById, petTypesById, unitLabelById ]);
 
   const pageCount = Math.max(1, Math.ceil(sortedPets.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -207,189 +225,142 @@ export function PetsView({
     ...(lockedUnitId ? [] : [ { key: "unit" as const, label: t("table.unit") } ]),
   ];
 
+  const typeOptions = [
+    { value: "all", label: t("filters.allTypes") },
+    ...petTypes.map((petType) => ({ value: petType.id, label: petType.name })),
+  ];
+
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary">{t("title")}</h1>
-          <p className="mt-1 text-sm font-normal text-text-secondary">
-            {lockedUnitLabel ? `${t("description")} · ${lockedUnitLabel}` : t("description")}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Icon name="paw-print" size={28} strokeWidth={1.75} />}
+        title={t("title")}
+        description={lockedUnitLabel ? `${t("description")} · ${lockedUnitLabel}` : t("description")}
+        stats={[ { icon: <Icon name="paw-print" size={22} strokeWidth={1.75} />, value: pets.length, label: t("stats.total") } ]}
+        action={canCreate && <PageActionButton onClick={() => setCreateOpen(true)}>{t("addPet")}</PageActionButton>}
+      />
 
-      <div className="mt-5 flex flex-wrap items-stretch justify-between gap-3">
-        <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-brand-50 text-brand-700">
-            <Icon name="paw-print" size={18} strokeWidth={1.75} />
-          </span>
-          <div>
-            <p className="font-heading text-lg font-bold text-text-primary">{pets.length}</p>
-            <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-              {t("stats.total")}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
-          <div className="relative w-full sm:w-80">
-            <Icon
-              name="search"
-              size={16}
-              strokeWidth={1.75}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
+      <DataPanel>
+        <DataToolbar>
+          <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
+          {petTypes.length > 0 && (
+            <FilterSelect
+              icon="tag"
+              label={t("table.type")}
+              value={typeFilter}
+              onChange={(value) => {
+                setTypeFilter(value);
+                setPage(1);
+              }}
+              options={typeOptions}
             />
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => handleSearch(event.target.value)}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
-            />
-          </div>
-          {canCreate && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-            >
-              <Icon name="plus" size={16} strokeWidth={1.75} />
-              {t("addPet")}
-            </button>
           )}
-        </div>
-      </div>
+          <FilterSelect
+            icon="arrow-up-down"
+            label={t("filters.sortBy")}
+            value={sortKey}
+            onChange={(value) => {
+              setSortKey(value);
+              setSortDirection("asc");
+              setPage(1);
+            }}
+            options={columns.map((column) => ({ value: column.key, label: column.label }))}
+          />
+        </DataToolbar>
 
-      {pets.length === 0 ? (
-        <EmptyState icon={<Icon name="paw-print" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} />
-      ) : visiblePets.length === 0 ? (
-        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" />
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60">
-          <table className="w-full border-collapse text-sm">
+        {pets.length === 0 ? (
+          <EmptyState icon={<Icon name="paw-print" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} surface="element" />
+        ) : visiblePets.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" surface="element" />
+        ) : (
+          <TableShell>
             <thead>
-              <tr className="border-b border-brand-200/60 bg-brand-50">
+              <tr className={tableHeadRowClass}>
                 {columns.map((column) => (
-                  <th key={column.key} scope="col" className="px-4 py-2.5 text-left text-xs font-semibold text-brand-700 uppercase">
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column.key)}
-                      className="inline-flex items-center gap-1 transition-colors hover:text-brand-900"
-                    >
-                      {column.label}
-                      <Icon
-                        name={
-                          sortKey === column.key
-                            ? sortDirection === "asc"
-                              ? "arrow-up"
-                              : "arrow-down"
-                            : "arrow-up-down"
-                        }
-                        size={12}
-                        strokeWidth={2}
-                        className={sortKey === column.key ? "text-brand-900" : "text-brand-700/50"}
-                      />
-                    </button>
-                  </th>
+                  <Th key={column.key} onSort={() => toggleSort(column.key)} sorted={sortKey === column.key && sortDirection}>
+                    {column.label}
+                  </Th>
                 ))}
-                {(canUpdate || canDelete) && <th scope="col" className="px-4 py-2.5" />}
+                {(canUpdate || canDelete) && <Th>{t("table.actions")}</Th>}
               </tr>
             </thead>
             <tbody>
-              {visiblePets.map((pet) => (
-                <tr key={pet.id} className="group border-b border-border/60 bg-surface-0 last:border-b-0 hover:bg-surface-1">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-secondary-700">
-                        <Icon name="paw-print" size={14} strokeWidth={1.75} />
-                      </span>
-                      <p className="font-medium text-text-primary">{pet.name}</p>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">{typeName(pet.petTypeId)}</td>
-                  <td className="px-4 py-3 text-text-secondary">{responsibleName(pet.responsiblePersonId)}</td>
-                  {!lockedUnitId && <td className="px-4 py-3 text-text-secondary">{unitLabel(pet.unitId)}</td>}
-                  {(canUpdate || canDelete) && (
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                        {canUpdate && (
-                          <button
-                            type="button"
-                            onClick={() => setEditingPet(pet)}
-                            aria-label={t("edit")}
-                            className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary hover:bg-surface-1 hover:text-brand-700"
-                          >
-                            <Icon name="pencil" size={15} strokeWidth={1.75} />
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePet(pet.id)}
-                            aria-label={t("delete")}
-                            className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary hover:bg-surface-1 hover:text-state-urgent-text"
-                          >
-                            <Icon name="trash-2" size={15} strokeWidth={1.75} />
-                          </button>
-                        )}
+              {visiblePets.map((pet) => {
+                const responsible = responsibleName(pet.responsiblePersonId);
+                return (
+                  <tr key={pet.id} className={cn(tableRowClass, "cursor-default")}>
+                    <td className={tableCellClass}>
+                      <div className="flex items-center gap-4">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                          <Icon name="paw-print" size={22} strokeWidth={1.75} />
+                        </span>
+                        <p className="truncate text-base font-semibold text-brand-900">{pet.name}</p>
                       </div>
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className={tableCellClass}>
+                      <StatusPill tone={pet.petTypeId ? "info" : "neutral"}>{typeName(pet.petTypeId)}</StatusPill>
+                    </td>
+                    <td className={tableCellClass}>
+                      {responsible === "—" ? (
+                        <span className="text-text-secondary">—</span>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <Avatar name={responsible} size={40} />
+                          <span className="truncate font-medium text-text-primary">{responsible}</span>
+                        </div>
+                      )}
+                    </td>
+                    {!lockedUnitId && (
+                      <td className={cn(tableCellClass, "text-text-primary")}>
+                        {pet.unitId ? (
+                          <span className="flex items-center gap-2.5 whitespace-nowrap">
+                            <Icon name="door-closed" size={17} strokeWidth={1.75} className="text-brand-700" />
+                            {unitLabel(pet.unitId)}
+                          </span>
+                        ) : (
+                          <span className="text-text-secondary">—</span>
+                        )}
+                      </td>
+                    )}
+                    {(canUpdate || canDelete) && (
+                      <td className={tableCellClass}>
+                        <div className="flex items-center gap-3">
+                          {canUpdate && (
+                            <RowActionButton icon="pencil" onClick={() => setEditingPet(pet)}>
+                              {t("edit")}
+                            </RowActionButton>
+                          )}
+                          {canDelete && (
+                            <RowActionButton
+                              icon="trash-2"
+                              tone="danger"
+                              onClick={() => handleDeletePet(pet.id)}
+                              disabled={isPending}
+                            >
+                              {t("delete")}
+                            </RowActionButton>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
-          </table>
-        </div>
-      )}
+          </TableShell>
+        )}
 
-      {visiblePets.length > 0 && pageCount > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-normal text-text-secondary">
-            {t("table.pageInfo", {
-              from: (currentPage - 1) * PAGE_SIZE + 1,
-              to: Math.min(currentPage * PAGE_SIZE, sortedPets.length),
-              total: sortedPets.length,
-            })}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              aria-label={t("table.previousPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-left" size={16} strokeWidth={1.75} />
-            </button>
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                onClick={() => setPage(pageNumber)}
-                aria-current={pageNumber === currentPage ? "page" : undefined}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
-                  pageNumber === currentPage
-                    ? "bg-brand-700 text-white"
-                    : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
-                )}
-              >
-                {pageNumber}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.min(pageCount, prev + 1))}
-              disabled={currentPage === pageCount}
-              aria-label={t("table.nextPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-right" size={16} strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-      )}
+        {visiblePets.length > 0 && (
+          <TablePagination
+            summary={t("table.showing", { count: visiblePets.length, total: sortedPets.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
 
       <Modal
         open={createOpen}

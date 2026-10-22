@@ -2,12 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations, useFormatter } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { PageActionButton, PageHeader } from "@/components/ui/page-header";
+import {
+  DataPanel,
+  RowActionButton,
+  StatusPill,
+  TablePagination,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+} from "@/components/ui/data-panel";
 import {
   setGuardActiveAction,
   createGuardShiftAction,
@@ -17,6 +26,11 @@ import {
 } from "../actions";
 import { createGuardShiftSchema, type CreateGuardShiftFormValues } from "../validation";
 import type { ApiErrorCode, Guard, GuardShift, Person } from "@/lib/auth/types";
+
+const PAGE_SIZE = 10;
+
+/** Shift rows are not clickable, so they skip the pointer cursor of `tableRowClass`. */
+const staticRowClass = "border-b border-border/70 bg-surface-0 transition-colors last:border-b-0 hover:bg-brand-50/40";
 
 function guardName(person: Person | null, fallback: string): string {
   if (!person) return fallback;
@@ -48,6 +62,7 @@ export function GuardDetailView({
   const [ shifts, setShifts ] = useState<GuardShift[]>(initialShifts);
   const [ createOpen, setCreateOpen ] = useState(false);
   const [ editingShift, setEditingShift ] = useState<GuardShift | null>(null);
+  const [ page, setPage ] = useState(1);
   const [ formError, setFormError ] = useState<{ code: ApiErrorCode; fields?: string[] } | undefined>();
   const [ isPending, startTransition ] = useTransition();
 
@@ -156,143 +171,177 @@ export function GuardDetailView({
   ];
 
   const sortedShifts = [ ...shifts ].sort((a, b) => b.shiftDate.localeCompare(a.shiftDate));
+  const onDutyCount = shifts.filter((shift) => shift.isOnDuty).length;
+  const showActions = isOwnRecord || canUpdateShift || canDeleteShift;
+
+  const pageCount = Math.max(1, Math.ceil(sortedShifts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleShifts = sortedShifts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <div>
-      <Link
-        href="/admin/guards"
-        className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-700"
-      >
-        <Icon name="arrow-left" size={16} strokeWidth={1.75} />
-        {t("backToGuards")}
-      </Link>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface-0 p-5 shadow-card ring-1 ring-border/60">
-        <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-4 ring-brand-500/10">
-            <Icon name="shield-check" size={26} strokeWidth={1.75} />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading text-2xl font-bold text-text-primary">
-                {guardName(person, t("unknownName"))}
-              </h1>
-              <Badge tone={guard.isActive ? "normal" : "neutral"}>
-                {guard.isActive ? t("status.active") : t("status.inactive")}
-              </Badge>
-            </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-text-secondary">
+      <PageHeader
+        backHref="/admin/guards"
+        backLabel={t("backToGuards")}
+        icon={<Icon name="shield-check" size={28} strokeWidth={1.75} />}
+        title={guardName(person, t("unknownName"))}
+        badge={
+          <StatusPill tone={guard.isActive ? "normal" : "neutral"}>
+            {guard.isActive ? t("status.active") : t("status.inactive")}
+          </StatusPill>
+        }
+        description={
+          (person?.documentNumber || person?.phone || person?.email) && (
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {person?.documentNumber && (
-                <span className="flex items-center gap-1">
-                  <Icon name="hash" size={13} strokeWidth={2} />
+                <span className="flex items-center gap-1.5">
+                  <Icon name="hash" size={14} strokeWidth={2} className="text-brand-700" />
                   {person.documentNumber}
                 </span>
               )}
               {person?.phone && (
-                <span className="flex items-center gap-1">
-                  <Icon name="phone" size={13} strokeWidth={2} />
+                <span className="flex items-center gap-1.5">
+                  <Icon name="phone" size={14} strokeWidth={2} className="text-brand-700" />
                   {person.phone}
                 </span>
               )}
               {person?.email && (
-                <span className="flex items-center gap-1">
-                  <Icon name="mail" size={13} strokeWidth={2} />
+                <span className="flex items-center gap-1.5">
+                  <Icon name="mail" size={14} strokeWidth={2} className="text-brand-700" />
                   {person.email}
                 </span>
               )}
-            </p>
-          </div>
+            </span>
+          )
+        }
+        stats={[
+          { icon: <Icon name="calendar-clock" size={22} strokeWidth={1.75} />, value: shifts.length, label: t("shifts") },
+          { dot: "normal", value: onDutyCount, label: t("onDuty") },
+        ]}
+        action={
+          (canUpdateGuard || canCreateShift) && (
+            <div className="flex flex-wrap items-center gap-3">
+              {canUpdateGuard && (
+                <RowActionButton
+                  icon="power"
+                  tone={guard.isActive ? "danger" : "brand"}
+                  onClick={handleToggleActive}
+                  disabled={isPending}
+                >
+                  {guard.isActive ? t("deactivate") : t("activate")}
+                </RowActionButton>
+              )}
+              {canCreateShift && (
+                <PageActionButton onClick={() => setCreateOpen(true)}>{t("addShift")}</PageActionButton>
+              )}
+            </div>
+          )
+        }
+      />
+
+      <DataPanel>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <Icon name="clock" size={18} strokeWidth={1.75} />
+          </span>
+          <h2 className="font-heading text-xl font-bold text-brand-900">{t("shifts")}</h2>
         </div>
 
-        {canUpdateGuard && (
-          <button
-            type="button"
-            onClick={handleToggleActive}
-            className="flex items-center gap-1.5 rounded-pill border border-border/60 px-3.5 py-2 text-sm font-medium text-text-secondary transition-colors duration-150 hover:bg-surface-1"
-          >
-            {guard.isActive ? t("deactivate") : t("activate")}
-          </button>
-        )}
-      </div>
-
-      <div className="mt-6 rounded-card bg-surface-0 shadow-card ring-1 ring-border/60">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
-          <h2 className="font-heading text-base font-bold text-text-primary">{t("shifts")}</h2>
-          {canCreateShift && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-1.5 rounded-pill bg-brand-700 px-3.5 py-2 text-xs font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-            >
-              <Icon name="plus" size={14} strokeWidth={1.75} />
-              {t("addShift")}
-            </button>
-          )}
-        </div>
-
-        <div className="p-5">
-          {sortedShifts.length === 0 ? (
-            <EmptyState variant="inline" icon={<Icon name="inbox" size={22} strokeWidth={1.5} />} title={t("empty.shifts")} />
-          ) : (
-            <ul className="flex flex-col gap-0.5">
-              {sortedShifts.map((shift) => (
-                <li key={shift.id}>
-                  <div className="group flex flex-wrap items-center justify-between gap-3 rounded-element px-2 py-3 transition-colors duration-150 hover:bg-surface-1">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/60 text-secondary-700">
-                        <Icon name="clock" size={16} strokeWidth={1.75} />
+        {sortedShifts.length === 0 ? (
+          <EmptyState icon={<Icon name="inbox" size={26} strokeWidth={1.5} />} title={t("empty.shifts")} surface="element" />
+        ) : (
+          <TableShell>
+            <thead>
+              <tr className={tableHeadRowClass}>
+                <Th>{t("table.date")}</Th>
+                <Th>{t("table.shiftType")}</Th>
+                <Th>{t("table.schedule")}</Th>
+                <Th>{t("table.status")}</Th>
+                {showActions && <Th>{t("table.actions")}</Th>}
+              </tr>
+            </thead>
+            <tbody>
+              {visibleShifts.map((shift) => (
+                <tr key={shift.id} className={staticRowClass}>
+                  <td className={tableCellClass}>
+                    <div className="flex items-center gap-4">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                        <Icon name="calendar" size={18} strokeWidth={1.75} />
                       </span>
-                      <div>
-                        <p className="text-sm font-medium text-text-primary">
-                          {formatDate(shift.shiftDate)}
-                          {shift.shiftType && ` · ${t(`shiftType.${shift.shiftType}`)}`}
-                        </p>
-                        <p className="text-xs font-normal text-text-secondary">
-                          {shift.startTime}–{shift.endTime}
-                        </p>
+                      <span className="font-semibold whitespace-nowrap text-brand-900">{formatDate(shift.shiftDate)}</span>
+                    </div>
+                  </td>
+                  <td className={tableCellClass}>
+                    {shift.shiftType ? (
+                      <span className="text-text-primary">{t(`shiftType.${shift.shiftType}`)}</span>
+                    ) : (
+                      <span className="text-text-secondary">—</span>
+                    )}
+                  </td>
+                  <td className={tableCellClass}>
+                    <span className="flex items-center gap-2 whitespace-nowrap text-text-primary">
+                      <Icon name="clock" size={16} strokeWidth={1.75} className="text-brand-700" />
+                      {shift.startTime}–{shift.endTime}
+                    </span>
+                  </td>
+                  <td className={tableCellClass}>
+                    <StatusPill tone={shift.isOnDuty ? "normal" : "neutral"}>
+                      {shift.isOnDuty ? t("onDuty") : t("offDuty")}
+                    </StatusPill>
+                  </td>
+                  {showActions && (
+                    <td className={tableCellClass}>
+                      <div className="flex items-center gap-2">
+                        {isOwnRecord && (
+                          <RowActionButton
+                            icon={shift.isOnDuty ? "log-out" : "log-in"}
+                            tone={shift.isOnDuty ? "danger" : "brand"}
+                            onClick={() => handleToggleDuty(shift)}
+                            disabled={isPending}
+                          >
+                            {shift.isOnDuty ? t("clockOut") : t("clockIn")}
+                          </RowActionButton>
+                        )}
+                        {canUpdateShift && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingShift(shift)}
+                            aria-label={t("editShift")}
+                            className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
+                          >
+                            <Icon name="pencil" size={16} strokeWidth={1.75} />
+                          </button>
+                        )}
+                        {canDeleteShift && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteShift(shift.id)}
+                            aria-label={t("deleteShift")}
+                            className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700"
+                          >
+                            <Icon name="trash-2" size={16} strokeWidth={1.75} />
+                          </button>
+                        )}
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={shift.isOnDuty ? "normal" : "neutral"}>
-                        {shift.isOnDuty ? t("onDuty") : t("offDuty")}
-                      </Badge>
-                      {isOwnRecord && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleDuty(shift)}
-                          className="rounded-pill border border-secondary-500/30 px-3 py-1.5 text-xs font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
-                        >
-                          {shift.isOnDuty ? t("clockOut") : t("clockIn")}
-                        </button>
-                      )}
-                      {canUpdateShift && (
-                        <button
-                          type="button"
-                          onClick={() => setEditingShift(shift)}
-                          aria-label={t("editShift")}
-                          className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary opacity-0 transition-colors duration-150 group-hover:opacity-100 hover:bg-surface-1 hover:text-brand-700"
-                        >
-                          <Icon name="pencil" size={15} strokeWidth={1.75} />
-                        </button>
-                      )}
-                      {canDeleteShift && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteShift(shift.id)}
-                          aria-label={t("deleteShift")}
-                          className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary opacity-0 transition-colors duration-150 group-hover:opacity-100 hover:bg-surface-1 hover:text-state-urgent-text"
-                        >
-                          <Icon name="trash-2" size={15} strokeWidth={1.75} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </li>
+                    </td>
+                  )}
+                </tr>
               ))}
-            </ul>
-          )}
-        </div>
-      </div>
+            </tbody>
+          </TableShell>
+        )}
+
+        {visibleShifts.length > 0 && (
+          <TablePagination
+            summary={t("table.showingShifts", { count: visibleShifts.length, total: sortedShifts.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
 
       <Modal
         open={createOpen}

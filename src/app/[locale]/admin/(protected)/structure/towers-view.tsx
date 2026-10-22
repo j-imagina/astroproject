@@ -8,6 +8,22 @@ import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
+import { PageActionButton, PageHeader, StatChip } from "@/components/ui/page-header";
+import {
+  DataPanel,
+  DataToolbar,
+  FilterSelect,
+  RowActionButton,
+  RowMenuButton,
+  SearchInput,
+  StatusPill,
+  TablePagination,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { createTowerAction, updateTowerAction } from "./actions";
 import { createTowerSchema, type CreateTowerFormValues } from "./validation";
 import { StructureTour } from "./structure-tour";
@@ -172,259 +188,156 @@ export function TowersView({
     URL.revokeObjectURL(url);
   };
 
+  const occupancyLabel = totalUnits > 0 ? `${Math.round((totalOccupied / totalUnits) * 100)}%` : "—";
+
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-text-primary">{t("title")}</h1>
-          <p className="mt-1 text-sm font-normal text-text-secondary">{t("description")}</p>
-        </div>
-        <StructureTour initiallyCompleted={tourCompleted} />
-      </div>
+      <PageHeader
+        icon={<Icon name="building-2" size={28} strokeWidth={1.75} />}
+        title={t("title")}
+        description={t("description")}
+        badge={<StructureTour initiallyCompleted={tourCompleted} />}
+        action={
+          <>
+            <div className="flex flex-wrap items-center gap-4" data-tour="structure-stats">
+              <StatChip stat={{ icon: <Icon name="building-2" size={22} strokeWidth={1.75} />, value: towers.length, label: t("table.towers") }} />
+              <StatChip stat={{ icon: <Icon name="door-closed" size={22} strokeWidth={1.75} />, value: totalUnits, label: t("table.units") }} />
+              <StatChip stat={{ icon: <Icon name="pie-chart" size={22} strokeWidth={1.75} />, value: occupancyLabel, label: t("table.occupancy") }} />
+              {unpopulatedCount > 0 && (
+                <StatChip stat={{ dot: "attention", value: unpopulatedCount, label: t("table.unpopulated") }} />
+              )}
+            </div>
+            <div data-tour="structure-add-tower">
+              <PageActionButton onClick={() => setCreateOpen(true)}>{t("addTower")}</PageActionButton>
+            </div>
+          </>
+        }
+      />
 
-      <div className="mt-5 flex flex-wrap items-stretch justify-between gap-3">
-        <div className="flex flex-wrap items-stretch gap-3" data-tour="structure-stats">
-          <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-brand-50 text-brand-700">
-              <Icon name="building-2" size={18} strokeWidth={1.75} />
-            </span>
-            <div>
-              <p className="font-heading text-lg font-bold text-text-primary">{towers.length}</p>
-              <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-                {t("table.towers")}
-              </p>
-            </div>
+      <DataPanel>
+        <DataToolbar>
+          <div className="w-full sm:w-80" data-tour="structure-search">
+            <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           </div>
-          <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-secondary-50 text-secondary-700">
-              <Icon name="door-closed" size={18} strokeWidth={1.75} />
-            </span>
-            <div>
-              <p className="font-heading text-lg font-bold text-text-primary">{totalUnits}</p>
-              <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-                {t("table.units")}
-              </p>
-            </div>
+          <FilterSelect
+            icon="arrow-up-down"
+            label={t("filters.sortBy")}
+            value={sortKey}
+            onChange={(value) => {
+              setSortKey(value);
+              setSortDirection("asc");
+              setPage(1);
+            }}
+            options={columns.map((column) => ({ value: column.key, label: column.label }))}
+          />
+          <div className="sm:ml-auto">
+            <RowActionButton icon="download" onClick={handleExportCsv}>
+              {t("exportCsv")}
+            </RowActionButton>
           </div>
-          <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-brand-50 text-brand-700">
-              <Icon name="pie-chart" size={18} strokeWidth={1.75} />
-            </span>
-            <div>
-              <p className="font-heading text-lg font-bold text-text-primary">
-                {totalUnits > 0 ? `${Math.round((totalOccupied / totalUnits) * 100)}%` : "—"}
-              </p>
-              <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-                {t("table.occupancy")}
-              </p>
-            </div>
-          </div>
-          {unpopulatedCount > 0 && (
-            <div className="flex items-center gap-3 rounded-element bg-surface-0 px-4 py-3 ring-1 ring-border/60">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-state-attention-bg text-state-attention-text">
-                <Icon name="triangle-alert" size={18} strokeWidth={1.75} />
-              </span>
-              <div>
-                <p className="font-heading text-lg font-bold text-text-primary">{unpopulatedCount}</p>
-                <p className="text-[11px] font-medium tracking-wide text-text-secondary uppercase">
-                  {t("table.unpopulated")}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
+        </DataToolbar>
 
-        <div className="flex w-full flex-wrap items-center gap-2 rounded-card bg-surface-0 p-2 shadow-card ring-1 ring-border/60 sm:w-auto">
-          <div className="relative w-full sm:w-80" data-tour="structure-search">
-            <Icon
-              name="search"
-              size={16}
-              strokeWidth={1.75}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-secondary"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => handleSearch(event.target.value)}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchPlaceholder")}
-              className="w-full rounded-pill border border-border bg-surface-0 py-2 pl-9 pr-3 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary focus:border-brand-500 focus:shadow-focus"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="flex items-center gap-1.5 rounded-pill border border-secondary-500/30 bg-surface-0 px-3.5 py-2 text-sm font-medium text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:border-secondary-500"
-          >
-            <Icon name="download" size={15} strokeWidth={1.75} />
-            {t("exportCsv")}
-          </button>
-          <button
-            type="button"
-            data-tour="structure-add-tower"
-            onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-2 rounded-pill bg-brand-700 px-4 py-2.5 text-sm font-medium text-white shadow-button transition-colors duration-150 hover:bg-brand-900"
-          >
-            <Icon name="plus" size={16} strokeWidth={1.75} />
-            {t("addTower")}
-          </button>
-        </div>
-      </div>
-
-      {towers.length === 0 ? (
-        <EmptyState icon={<Icon name="building-2" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} surface="element" />
-      ) : visibleTowers.length === 0 ? (
-        <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" surface="element" />
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-element ring-1 ring-border/60" data-tour="structure-table">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-brand-200/60 bg-brand-50">
-                {columns.map((column) => (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    className={cn("px-4 py-2.5 text-xs font-semibold text-brand-700 uppercase", column.align === "right" && "text-right")}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column.key)}
-                      className={cn(
-                        "inline-flex items-center gap-1 transition-colors hover:text-brand-900",
-                        column.align === "right" && "flex-row-reverse"
-                      )}
+        {towers.length === 0 ? (
+          <EmptyState icon={<Icon name="building-2" size={26} strokeWidth={1.5} />} title={t("empty.title")} description={t("empty.description")} surface="element" />
+        ) : visibleTowers.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults.title")} description={t("noResults.description", { query })} tone="neutral" surface="element" />
+        ) : (
+          <div data-tour="structure-table">
+            <TableShell>
+              <thead>
+                <tr className={tableHeadRowClass}>
+                  {columns.map((column) => (
+                    <Th
+                      key={column.key}
+                      align={column.align}
+                      onSort={() => toggleSort(column.key)}
+                      sorted={sortKey === column.key && sortDirection}
                     >
                       {column.label}
-                      <Icon
-                        name={sortKey === column.key ? (sortDirection === "asc" ? "arrow-up" : "arrow-down") : "arrow-up-down"}
-                        size={12}
-                        strokeWidth={2}
-                        className={sortKey === column.key ? "text-brand-900" : "text-brand-700/50"}
-                      />
-                    </button>
-                  </th>
-                ))}
-                <th scope="col" className="px-4 py-2.5 text-right text-xs font-semibold text-brand-700 uppercase">
-                  {t("table.actions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTowers.map(({ tower, unitCount, occupiedCount }) => {
-                const occupancyPct = unitCount > 0 ? Math.round((occupiedCount / unitCount) * 100) : null;
+                    </Th>
+                  ))}
+                  <Th align="right">{t("table.actions")}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleTowers.map(({ tower, unitCount, occupiedCount }) => {
+                  const occupancyPct = unitCount > 0 ? Math.round((occupiedCount / unitCount) * 100) : null;
 
-                return (
-                  <tr
-                    key={tower.id}
-                    onClick={() => router.push(`/admin/structure/${tower.id}`)}
-                    className="cursor-pointer border-b border-border/60 bg-surface-0 last:border-b-0 hover:bg-surface-1"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <Icon
-                          name="building-2"
-                          size={16}
-                          strokeWidth={1.75}
-                          className="shrink-0 text-brand-700"
-                        />
-                        <span className="font-medium text-text-primary">
-                          {t("towerLabel", { number: tower.name })}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right text-text-secondary">{tower.floorCount ?? "—"}</td>
-                    <td className="px-4 py-3 text-right text-text-secondary">{unitCount}</td>
-                    <td className="px-4 py-3 text-right">
-                      {occupancyPct === null ? (
-                        <span className="inline-flex items-center gap-1 rounded-pill border border-state-attention-text/30 px-2 py-0.5 text-[11px] font-medium text-state-attention-text">
-                          <Icon name="triangle-alert" size={11} strokeWidth={2} />
-                          {t("table.noUnitsYet")}
-                        </span>
-                      ) : (
-                        <div className="flex items-center justify-end gap-2">
-                          <span className="text-text-secondary">{occupancyPct}%</span>
-                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
-                            <div
-                              className={cn(
-                                "h-full rounded-full",
-                                occupancyPct >= 90 ? "bg-state-normal-text" : occupancyPct >= 50 ? "bg-state-attention-text" : "bg-state-urgent-text"
-                              )}
-                              style={{ width: `${occupancyPct}%` }}
-                            />
-                          </div>
+                  return (
+                    <tr
+                      key={tower.id}
+                      onClick={() => router.push(`/admin/structure/${tower.id}`)}
+                      className={tableRowClass}
+                    >
+                      <td className={tableCellClass}>
+                        <div className="flex items-center gap-4">
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                            <Icon name="building-2" size={22} strokeWidth={1.75} />
+                          </span>
+                          <span className="text-base font-semibold text-brand-900">
+                            {t("towerLabel", { number: tower.name })}
+                          </span>
                         </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setEditingTower(tower);
-                          }}
-                          className="flex items-center gap-1.5 rounded-element px-2.5 py-1.5 text-sm font-medium text-brand-700 transition-colors duration-150 hover:bg-brand-50"
-                        >
-                          <Icon name="pencil" size={13} strokeWidth={2} />
-                          {t("editTower")}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {visibleTowers.length > 0 && pageCount > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-normal text-text-secondary">
-            {t("table.pageInfo", {
-              from: (currentPage - 1) * PAGE_SIZE + 1,
-              to: Math.min(currentPage * PAGE_SIZE, sortedTowers.length),
-              total: sortedTowers.length,
-            })}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              aria-label={t("table.previousPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-left" size={16} strokeWidth={1.75} />
-            </button>
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                onClick={() => setPage(pageNumber)}
-                aria-current={pageNumber === currentPage ? "page" : undefined}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-element text-sm font-medium transition-colors duration-150",
-                  pageNumber === currentPage
-                    ? "bg-brand-700 text-white"
-                    : "text-text-secondary hover:bg-surface-1 hover:text-text-primary"
-                )}
-              >
-                {pageNumber}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPage((prev) => Math.min(pageCount, prev + 1))}
-              disabled={currentPage === pageCount}
-              aria-label={t("table.nextPage")}
-              className="flex h-8 w-8 items-center justify-center rounded-element text-text-secondary transition-colors duration-150 hover:bg-surface-1 hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Icon name="chevron-right" size={16} strokeWidth={1.75} />
-            </button>
+                      </td>
+                      <td className={cn(tableCellClass, "text-right text-text-secondary")}>{tower.floorCount ?? "—"}</td>
+                      <td className={cn(tableCellClass, "text-right text-text-secondary")}>{unitCount}</td>
+                      <td className={cn(tableCellClass, "text-right")}>
+                        {occupancyPct === null ? (
+                          <StatusPill tone="attention">{t("table.noUnitsYet")}</StatusPill>
+                        ) : (
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="text-text-secondary">{occupancyPct}%</span>
+                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
+                              <div
+                                className={cn(
+                                  "h-full rounded-full",
+                                  occupancyPct >= 90 ? "bg-state-normal-text" : occupancyPct >= 50 ? "bg-state-attention-text" : "bg-state-urgent-text"
+                                )}
+                                style={{ width: `${occupancyPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </td>
+                      <td className={tableCellClass}>
+                        <div className="flex items-center justify-end gap-3">
+                          <RowActionButton
+                            icon="pencil"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setEditingTower(tower);
+                            }}
+                          >
+                            {t("editTower")}
+                          </RowActionButton>
+                          <RowMenuButton
+                            label={t("table.openDetail")}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              router.push(`/admin/structure/${tower.id}`);
+                            }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </TableShell>
           </div>
-        </div>
-      )}
+        )}
+
+        {visibleTowers.length > 0 && (
+          <TablePagination
+            summary={t("table.showing", { count: visibleTowers.length, total: sortedTowers.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            previousLabel={t("table.previousPage")}
+            nextLabel={t("table.nextPage")}
+          />
+        )}
+      </DataPanel>
 
       <Modal
         open={createOpen}

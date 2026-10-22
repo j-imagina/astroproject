@@ -19,9 +19,7 @@ export function DashboardTour({ initiallyCompleted }: { initiallyCompleted: bool
 
   return (
     <>
-      <div className="flex justify-end px-6 lg:px-10">
-        <ReplayTourButton label={tCommon("replay")} onReplay={replay} />
-      </div>
+      <ReplayTourButton label={tCommon("replay")} onReplay={replay} />
       {open && (
         <TourOverlay
           steps={steps}

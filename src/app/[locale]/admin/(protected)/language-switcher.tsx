@@ -49,9 +49,9 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Change language"
-        className="flex items-center gap-2 rounded-element px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-surface-1"
+        className="flex h-11 items-center gap-2 rounded-full border border-border/80 bg-surface-0 px-3.5 text-sm font-semibold text-brand-900 transition-colors hover:border-brand-200 hover:bg-brand-50"
       >
-        <Icon name="languages" size={16} strokeWidth={1.75} />
+        <Icon name="globe" size={18} strokeWidth={1.75} className="text-brand-700" />
         <span className="hidden sm:inline">{locale.toUpperCase()}</span>
         <Icon
           name="chevron-down"
@@ -69,7 +69,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: [ 0.22, 1, 0.36, 1 ] }}
             role="menu"
-            className="absolute left-0 z-30 mt-2 w-40 overflow-hidden rounded-element bg-surface-0 p-1.5 shadow-[0_12px_28px_rgba(43,43,41,0.14)]"
+            className="absolute right-0 z-30 mt-2 w-40 overflow-hidden rounded-element bg-surface-0 p-1.5 shadow-[0_12px_28px_rgba(43,43,41,0.14)]"
           >
             {routing.locales.map((option) => {
               const isSelected = option === locale;

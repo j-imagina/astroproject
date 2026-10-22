@@ -58,7 +58,7 @@ export default async function StructurePage({
   );
 
   return (
-    <div className="flex-1 px-6 py-8 lg:px-10">
+    <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <TowersView
         condominiumId={activeSpace.condominiumId}
         initialTowers={towersWithStats}
