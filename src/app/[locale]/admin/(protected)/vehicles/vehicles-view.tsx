@@ -39,6 +39,7 @@ type ParkingFilter = "all" | "withParking" | "withoutParking";
 const PAGE_SIZE = 10;
 
 export function VehiclesView({
+  condominiumId,
   initialVehicles,
   parkingSpots,
   people,
@@ -47,6 +48,7 @@ export function VehiclesView({
   canUpdate,
   canDelete,
 }: {
+  condominiumId: string;
   initialVehicles: Vehicle[];
   parkingSpots: ParkingSpot[];
   people: PersonOption[];
@@ -145,7 +147,7 @@ export function VehiclesView({
       formData.set("responsiblePersonId", values.responsiblePersonId);
       if (values.unitId) formData.set("unitId", values.unitId);
 
-      const result = await createVehicleAction(formData);
+      const result = await createVehicleAction(condominiumId, formData);
       if (result.error || !result.vehicle) {
         setFormError({ code: result.error ?? "INTERNAL_ERROR", fields: result.fields });
         return;

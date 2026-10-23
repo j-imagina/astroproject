@@ -360,6 +360,7 @@ export type Vehicle = {
 };
 
 export type CreateVehicleInput = {
+  condominiumId: string;
   licensePlate: string;
   parkingSpotId?: string;
   responsiblePersonId: string;

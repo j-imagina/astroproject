@@ -78,6 +78,7 @@ export default async function VehiclesPage({
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <VehiclesView
+        condominiumId={activeSpace.condominiumId}
         initialVehicles={vehicles}
         parkingSpots={parkingSpots}
         people={people}

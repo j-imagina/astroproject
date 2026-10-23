@@ -1611,7 +1611,7 @@
         "FORBIDDEN": "You don't have permission to do this.",
         "NOT_FOUND": "We couldn't find that person or unit.",
         "CONFLICT": "This request conflicts with existing data.",
-        "DUPLICATE_ENTRY": "A vehicle with that plate already exists.",
+        "DUPLICATE_ENTRY": "A vehicle with that plate already exists in this condominium.",
         "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
         "MODULE_DISABLED": "This feature isn't enabled for your condominium.",
         "INTERNAL_ERROR": "Something went wrong on our end. Please try again."

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
+import { timeTo12Format } from "@/lib/time";
 import { PageActionButton, PageHeader } from "@/components/ui/page-header";
 import {
   Avatar,
@@ -27,6 +28,7 @@ import {
 import { createReservationAction, getAvailabilityAction } from "./actions";
 import { createReservationSchema, type CreateReservationFormValues } from "./validation";
 import type { ApiErrorCode, AvailabilitySlot, CommonAreaReservation, ReservationStatus } from "@/lib/auth/types";
+import { toMoneyFormat } from "@/lib/money";
 
 export type ReservationEntry = {
   reservation: CommonAreaReservation;
@@ -273,6 +275,16 @@ export function ReservationsView({
 
   const formatDate = (value: string) => format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "medium" });
 
+  const timeFormat = (start: string, end: string) => {
+    const [ sHour, sMinute ] = start.split(":").map(Number);
+    const [ eHour, eMinute ] = end.split(":").map(Number);
+
+    const startDate = new Date(0, 0, 0, sHour, sMinute);
+    const endDate = new Date(0, 0, 0, eHour, eMinute);
+
+    return `${timeTo12Format(startDate)} – ${timeTo12Format(endDate)}`;
+  }
+
   return (
     <div>
       <PageHeader
@@ -368,7 +380,7 @@ export function ReservationsView({
                         </span>
                         <span className="flex items-center gap-3 whitespace-nowrap text-text-secondary">
                           <Icon name="clock" size={17} strokeWidth={1.75} className="text-brand-700" />
-                          {entry.reservation.startTime}–{entry.reservation.endTime}
+                          {timeFormat(entry.reservation.startTime, entry.reservation.endTime)}
                         </span>
                       </div>
                     </td>
@@ -379,7 +391,7 @@ export function ReservationsView({
                     </td>
                     <td className={tableCellClass}>
                       {entry.reservation.fee !== undefined ? (
-                        <span className="text-text-primary">{t("table.feeValue", { fee: entry.reservation.fee })}</span>
+                        <span className="text-text-primary">{toMoneyFormat(entry.reservation.fee, "COP")}</span>
                       ) : (
                         <span className="text-text-secondary">—</span>
                       )}
