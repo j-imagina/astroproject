@@ -498,26 +498,57 @@ export type UpdateGuardInput = {
   isActive?: boolean;
 };
 
-export type GuardShiftType = "day" | "night" | "mixed";
-
-/** Shape of a row from GET /api/guard-shifts. */
-export type GuardShift = {
+/** Row from GET /api/shift-templates: a named shift a condominium uses, e.g. "Morning". Times are "HH:MM"; an end before the start runs past midnight. */
+export type ShiftTemplate = {
   id: string;
-  guardId: string;
-  shiftType?: GuardShiftType;
-  shiftDate: string;
+  condominiumId: string;
+  name: string;
   startTime: string;
   endTime: string;
-  isOnDuty?: boolean;
 };
 
-export type CreateGuardShiftInput = {
-  guardId: string;
-  shiftType?: GuardShiftType;
-  shiftDate: string;
+export type CreateShiftTemplateInput = {
+  condominiumId: string;
+  name: string;
   startTime: string;
   endTime: string;
-  isOnDuty?: boolean;
+};
+
+/** Row from GET /api/guard-assignments: a guard works a shift template for a range of dates, inclusive. Dates are "YYYY-MM-DD". */
+export type GuardAssignment = {
+  id: string;
+  guardId: string;
+  shiftTemplateId: string;
+  startsOn: string;
+  endsOn: string;
+  notes?: string | null;
+};
+
+export type CreateGuardAssignmentInput = {
+  guardId: string;
+  shiftTemplateId: string;
+  startsOn: string;
+  endsOn: string;
+  notes?: string;
+};
+
+export type GuardClockEventType = "in" | "out";
+
+/** Row from GET /api/guard-clock-events. Append-only; the latest event says whether the guard is on duty. */
+export type GuardClockEvent = {
+  id: string;
+  guardId: string;
+  assignmentId?: string | null;
+  eventType: GuardClockEventType;
+  occurredAt: string;
+  createdAt: string;
+};
+
+export type CreateGuardClockEventInput = {
+  guardId: string;
+  assignmentId?: string;
+  eventType: GuardClockEventType;
+  occurredAt: string;
 };
 
 /** Shape of a row from GET /api/resident-contracts?unitId=... */

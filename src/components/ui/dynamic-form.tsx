@@ -8,6 +8,7 @@ import type { z } from "zod";
 import { TextField } from "./text-field";
 import { SelectField, type SelectFieldOption } from "./select-field";
 import { DateField } from "./date-field";
+import { DateRangeField } from "./date-range-field";
 import { TimeField } from "./time-field";
 import { FloorGridField } from "./floor-grid-field";
 import { Icon } from "./icon";
@@ -16,12 +17,14 @@ import { Button, type ButtonProps } from "./button";
 export interface DynamicFieldConfig<T extends FieldValues> {
   name: Path<T>;
   label: string;
-  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "time" | "select" | "floor-grid";
+  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "date-range" | "time" | "select" | "floor-grid";
   icon?: React.ReactNode;
   autoComplete?: string;
   placeholder?: string;
   /** Required when type is "select". */
   options?: SelectFieldOption[];
+  /** Required when type is "date-range": the field holding the end date. `name` holds the start date. */
+  endName?: Path<T>;
   /** Required when type is "floor-grid" — renders floors 1..maxFloor. */
   maxFloor?: number;
   /** Groups this field into a named collapsible section instead of rendering it inline. */
@@ -147,6 +150,38 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
       );
     }
 
+    if (field.type === "date-range" && field.endName) {
+      const endName = field.endName;
+      const endError = errors[ endName as keyof typeof errors ] as { message?: string } | undefined;
+      const message = fieldError?.message ?? endError?.message;
+
+      return (
+        <DateRangeField
+          key={String(field.name)}
+          name={field.name}
+          label={field.label}
+          icon={field.icon}
+          placeholder={field.placeholder}
+          error={message ? translateError(message) : undefined}
+          value={{
+            start: watch(field.name) as string | undefined,
+            end: watch(endName) as string | undefined,
+          }}
+          onChange={({ start, end }) => {
+            setValue(field.name, (start ?? "") as FormValues[typeof field.name], {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+            setValue(endName, (end ?? "") as FormValues[typeof endName], {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+          }}
+          onBlur={() => trigger([ field.name, endName ])}
+        />
+      );
+    }
+
     if (field.type === "time") {
       return (
         <TimeField
@@ -194,7 +229,7 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
       <TextField
         key={String(field.name)}
         label={field.label}
-        type={field.type}
+        type={field.type === "date-range" ? undefined : field.type}
         icon={field.icon}
         autoComplete={field.autoComplete}
         placeholder={field.placeholder}

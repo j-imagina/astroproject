@@ -3,19 +3,18 @@
 import {
   registerGuard as apiRegisterGuard,
   updateGuard as apiUpdateGuard,
-  createGuardShift as apiCreateGuardShift,
-  updateGuardShift as apiUpdateGuardShift,
-  deleteGuardShift as apiDeleteGuardShift,
+  createGuardClockEvent as apiCreateGuardClockEvent,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import {
   ApiClientError,
   type ApiErrorCode,
   type Guard,
-  type GuardShift,
+  type GuardClockEvent,
+  type GuardClockEventType,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
-import { registerGuardSchema, createGuardShiftSchema } from "./validation";
+import { registerGuardSchema } from "./validation";
 
 export type RegisterGuardResult = { error?: ApiErrorCode; guardId?: string; fields?: string[] };
 
@@ -81,112 +80,31 @@ export async function setGuardActiveAction(guardId: string, isActive: boolean): 
   }
 }
 
-export type CreateGuardShiftResult = { error?: ApiErrorCode; shift?: GuardShift; fields?: string[] };
+export type ClockEventResult = { error?: ApiErrorCode; event?: GuardClockEvent };
 
-export async function createGuardShiftAction(
+/**
+ * Records a clock-in or clock-out now. The API refuses a clock-in while the
+ * guard is already on duty and a clock-out while off duty (409), so the
+ * caller's view of the current state can be stale without causing bad data.
+ */
+export async function clockGuardAction(
   guardId: string,
-  formData: FormData
-): Promise<CreateGuardShiftResult> {
-  const parsed = createGuardShiftSchema.safeParse({
-    shiftType: formData.get("shiftType") || undefined,
-    shiftDate: formData.get("shiftDate"),
-    startTime: formData.get("startTime"),
-    endTime: formData.get("endTime"),
-  });
-
-  if (!parsed.success) {
-    return { error: "VALIDATION_ERROR", fields: Object.keys(parsed.error.flatten().fieldErrors) };
-  }
-
+  eventType: GuardClockEventType,
+  assignmentId?: string
+): Promise<ClockEventResult> {
   const session = await getSessionCookie();
   if (!session) {
     return { error: "UNAUTHORIZED" };
   }
 
   try {
-    const shift = await apiCreateGuardShift(session.accessToken, { guardId, ...parsed.data });
-    return { shift };
-  } catch (err) {
-    if (err instanceof ApiClientError) {
-      const fields =
-        err.code === "VALIDATION_ERROR"
-          ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
-          : undefined;
-      return { error: err.code, fields };
-    }
-    return { error: "INTERNAL_ERROR" };
-  }
-}
-
-export type UpdateGuardShiftResult = { error?: ApiErrorCode; shift?: GuardShift; fields?: string[] };
-
-export async function updateGuardShiftAction(
-  shiftId: string,
-  formData: FormData
-): Promise<UpdateGuardShiftResult> {
-  const parsed = createGuardShiftSchema.safeParse({
-    shiftType: formData.get("shiftType") || undefined,
-    shiftDate: formData.get("shiftDate"),
-    startTime: formData.get("startTime"),
-    endTime: formData.get("endTime"),
-  });
-
-  if (!parsed.success) {
-    return { error: "VALIDATION_ERROR", fields: Object.keys(parsed.error.flatten().fieldErrors) };
-  }
-
-  const session = await getSessionCookie();
-  if (!session) {
-    return { error: "UNAUTHORIZED" };
-  }
-
-  try {
-    const shift = await apiUpdateGuardShift(session.accessToken, shiftId, parsed.data);
-    return { shift };
-  } catch (err) {
-    if (err instanceof ApiClientError) {
-      const fields =
-        err.code === "VALIDATION_ERROR"
-          ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
-          : undefined;
-      return { error: err.code, fields };
-    }
-    return { error: "INTERNAL_ERROR" };
-  }
-}
-
-export type ToggleShiftDutyResult = { error?: ApiErrorCode; shift?: GuardShift };
-
-/** A guard clocking their OWN shift in/out — RLS (guard_shifts_self_update) is what actually enforces "own shift only". */
-export async function toggleGuardShiftDutyAction(
-  shiftId: string,
-  isOnDuty: boolean
-): Promise<ToggleShiftDutyResult> {
-  const session = await getSessionCookie();
-  if (!session) {
-    return { error: "UNAUTHORIZED" };
-  }
-
-  try {
-    const shift = await apiUpdateGuardShift(session.accessToken, shiftId, { isOnDuty });
-    return { shift };
-  } catch (err) {
-    const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
-    return { error: code };
-  }
-}
-
-export type DeleteGuardShiftResult = { error?: ApiErrorCode };
-
-export async function deleteGuardShiftAction(shiftId: string): Promise<DeleteGuardShiftResult> {
-  const session = await getSessionCookie();
-  if (!session) {
-    return { error: "UNAUTHORIZED" };
-  }
-
-  try {
-    await apiDeleteGuardShift(session.accessToken, shiftId);
-    return {};
+    const event = await apiCreateGuardClockEvent(session.accessToken, {
+      guardId,
+      assignmentId,
+      eventType,
+      occurredAt: new Date().toISOString(),
+    });
+    return { event };
   } catch (err) {
     const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
     return { error: code };

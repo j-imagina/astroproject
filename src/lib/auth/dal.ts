@@ -45,7 +45,9 @@ import {
   getVehicle as apiGetVehicle,
   listGuards as apiListGuards,
   getGuard as apiGetGuard,
-  listGuardShifts as apiListGuardShifts,
+  listShiftTemplates as apiListShiftTemplates,
+  listGuardAssignments as apiListGuardAssignments,
+  listGuardClockEvents as apiListGuardClockEvents,
 } from "./api";
 import type {
   ActiveSpace,
@@ -79,7 +81,9 @@ import type {
   ParkingSpot,
   Vehicle,
   Guard,
-  GuardShift,
+  ShiftTemplate,
+  GuardAssignment,
+  GuardClockEvent,
 } from "./types";
 
 /**
@@ -490,12 +494,34 @@ export const getGuard = cache(async (id: string): Promise<Guard | null> => {
   }
 });
 
-export const getGuardShifts = cache(async (guardId: string): Promise<GuardShift[]> => {
+export const getShiftTemplates = cache(async (condominiumId: string): Promise<ShiftTemplate[]> => {
   const session = await getSessionCookie();
   if (!session) return [];
 
   try {
-    return await apiListGuardShifts(session.accessToken, guardId);
+    return await apiListShiftTemplates(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+export const getGuardAssignments = cache(async (guardId: string): Promise<GuardAssignment[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListGuardAssignments(session.accessToken, guardId);
+  } catch {
+    return [];
+  }
+});
+
+export const getGuardClockEvents = cache(async (guardId: string): Promise<GuardClockEvent[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListGuardClockEvents(session.accessToken, guardId);
   } catch {
     return [];
   }

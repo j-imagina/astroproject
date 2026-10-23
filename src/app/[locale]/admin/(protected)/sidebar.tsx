@@ -79,6 +79,7 @@ export const GROUPS: SidebarGroup[] = [
       { key: "vehicles", href: "/admin/vehicles", icon: "car", available: true, roles: [ "admin", "guard" ], module: "vehiclesEnabled" },
       { key: "visitors", href: "/admin/visitors", icon: "contact-round", available: false, roles: [ "admin", "guard" ], module: "visitorsEnabled" },
       { key: "security", href: "/admin/guards", icon: "shield-check", available: true, roles: [ "admin", "guard" ] },
+      { key: "schedules", href: "/admin/schedules", icon: "calendar-clock", available: true, roles: [ "admin", "guard" ] },
       { key: "logs", href: "/admin/logs", icon: "scroll-text", available: false, roles: [ "admin", "guard" ] },
       { key: "settings", href: "/admin/settings", icon: "settings", available: true, roles: [ "admin" ] },
     ],

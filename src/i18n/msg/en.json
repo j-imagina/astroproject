@@ -467,6 +467,7 @@
         "vehicles": "Vehicles",
         "visitors": "Visitors",
         "security": "Security",
+        "schedules": "Schedules",
         "logs": "Logs",
         "settings": "Settings"
       },
@@ -1042,7 +1043,7 @@
   },
   "GuardsPage": {
     "title": "Guards",
-    "description": "The condominium's security staff and their shifts.",
+    "description": "The condominium's security staff and their schedules.",
     "searchPlaceholder": "Search by name, document, or status",
     "addGuard": "Add guard",
     "addGuardDescription": "Register a new security guard.",
@@ -1050,12 +1051,6 @@
     "backToGuards": "Back to guards",
     "activate": "Activate",
     "deactivate": "Deactivate",
-    "shifts": "Shifts",
-    "addShift": "Add shift",
-    "addShiftDescription": "Schedule a shift for this guard.",
-    "editShift": "Edit shift",
-    "deleteShift": "Delete shift",
-    "confirmDeleteShift": "Delete this shift? This can't be undone.",
     "onDuty": "On duty",
     "offDuty": "Off duty",
     "clockIn": "Clock in",
@@ -1063,11 +1058,6 @@
     "status": {
       "active": "Active",
       "inactive": "Inactive"
-    },
-    "shiftType": {
-      "day": "Day",
-      "night": "Night",
-      "mixed": "Mixed"
     },
     "stats": {
       "total": "Guards",
@@ -1083,15 +1073,14 @@
       "actions": "Actions",
       "openDetail": "View details",
       "showing": "Showing {count} of {total} {total, plural, one {guard} other {guards}}",
-      "date": "Date",
-      "shiftType": "Type",
       "schedule": "Schedule",
-      "showingShifts": "Showing {count} of {total} {total, plural, one {shift} other {shifts}}"
+      "period": "Period"
     },
     "empty": {
       "title": "No guards registered",
       "description": "No guard has been registered in this condominium yet.",
-      "shifts": "This guard has no scheduled shifts yet."
+      "assignments": "No schedules assigned yet.",
+      "events": "No clock events yet."
     },
     "noResults": {
       "title": "No results",
@@ -1129,37 +1118,131 @@
         "MODULE_DISABLED": "This module is disabled for your condominium. Turn it on in Settings."
       }
     },
-    "shiftForm": {
-      "typeLabel": "Shift type",
-      "typePlaceholder": "Select a type (optional)",
-      "dateLabel": "Date",
-      "datePlaceholder": "Select a date",
-      "startTimeLabel": "Start time",
-      "startTimePlaceholder": "Select a time",
-      "endTimeLabel": "End time",
-      "endTimePlaceholder": "Select a time",
-      "submit": "Add shift",
-      "saveChanges": "Save changes",
-      "submitting": "Saving…",
+    "filters": {
+      "allStatuses": "All statuses",
+      "sortBy": "Sort by"
+    },
+    "assignments": "Schedules",
+    "addAssignment": "Assign schedule",
+    "addAssignmentDescription": "Pick a schedule and the dates this guard works it.",
+    "deleteAssignment": "Remove assignment",
+    "confirmDeleteAssignment": "Remove this assignment?",
+    "clockTitle": "Clock",
+    "clockDescription": "Record when you start and finish your shift.",
+    "eventsTitle": "Recent clock events",
+    "eventIn": "Clock in",
+    "eventOut": "Clock out",
+    "clockErrors": {
+      "UNAUTHORIZED": "Your session has expired. Please log in again.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "We couldn't find that guard.",
+      "CONFLICT": "Your clock status changed. Refresh the page and try again.",
+      "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+    },
+    "assignmentForm": {
+      "shiftLabel": "Schedule",
+      "shiftPlaceholder": "Select a schedule",
+      "rangeLabel": "Dates",
+      "rangePlaceholder": "Start and end date",
+      "submit": "Assign",
+      "submitting": "Assigning…",
       "validation": {
-        "required": "This field is required."
+        "required": "This field is required.",
+        "invalidRange": "The end date can't be before the start date."
       },
       "errors": {
         "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
         "VALIDATION_ERROR": "Check the fields and try again.",
         "UNAUTHORIZED": "Your session has expired. Please log in again.",
         "FORBIDDEN": "You don't have permission to do this.",
-        "NOT_FOUND": "We couldn't find that guard.",
-        "CONFLICT": "This request conflicts with existing data.",
-        "BUSINESS_RULE_VIOLATION": "The end time must be after the start time.",
-        "INTERNAL_ERROR": "Something went wrong on our end. Please try again.",
-        "MODULE_DISABLED": "This module is disabled for your condominium. Turn it on in Settings."
+        "NOT_FOUND": "We couldn't find that guard or schedule.",
+        "CONFLICT": "This guard already works a shift in those dates. A guard can't work two shifts at the same time.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
       }
     },
-    "filters": {
-      "allStatuses": "All statuses",
-      "sortBy": "Sort by"
+    "listErrors": {
+      "UNAUTHORIZED": "Your session has expired. Please log in again.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "That item was already removed.",
+      "CONFLICT": "This can't be removed right now. Refresh the page and try again.",
+      "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
     }
+  },
+  "SchedulesPage": {
+    "title": "Schedules",
+    "description": "Define the work schedules for this condominium and assign them to guards by date range.",
+    "stats": {
+      "schedules": "Schedules",
+      "assignments": "Assignments"
+    },
+    "schedulesTitle": "Work schedules",
+    "schedulesHint": "The shifts your condominium uses, like morning, afternoon or night.",
+    "assignmentsTitle": "Assignments",
+    "addSchedule": "New schedule",
+    "editSchedule": "Edit schedule",
+    "deleteSchedule": "Delete schedule",
+    "confirmDeleteSchedule": "Delete this schedule? It can't be deleted while guards are assigned to it.",
+    "overnight": "(runs past midnight)",
+    "assign": "Assign schedule",
+    "deleteAssignment": "Remove assignment",
+    "confirmDeleteAssignment": "Remove this assignment?",
+    "unknownGuard": "Unknown guard",
+    "defaults": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "night": "Night"
+    },
+    "empty": {
+      "schedules": "No schedules yet. Create one to start assigning guards.",
+      "assignments": "No guard has a schedule assigned yet."
+    },
+    "table": {
+      "guard": "Guard",
+      "schedule": "Schedule",
+      "period": "Period",
+      "actions": "Actions"
+    },
+    "scheduleForm": {
+      "description": "Set a name and a start and end time. If the end is earlier than the start, the schedule runs past midnight.",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Morning",
+      "startLabel": "Start",
+      "endLabel": "End",
+      "timePlaceholder": "Select a time",
+      "submit": "Create schedule",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required.",
+        "tooLong": "Use 40 characters or fewer."
+      }
+    },
+    "assignForm": {
+      "description": "Pick a guard, a schedule, and the first and last day it applies.",
+      "guardLabel": "Guard",
+      "guardPlaceholder": "Select a guard",
+      "scheduleLabel": "Schedule",
+      "schedulePlaceholder": "Select a schedule",
+      "rangeLabel": "Dates",
+      "rangePlaceholder": "Start and end date",
+      "submit": "Assign",
+      "submitting": "Assigning…",
+      "validation": {
+        "required": "This field is required.",
+        "invalidRange": "The end date can't be before the start date."
+      }
+    },
+    "errors": {
+      "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "UNAUTHORIZED": "Your session has expired. Please log in again.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "We couldn't find that item. It may have been removed.",
+      "CONFLICT": "This conflicts with existing data. A schedule that guards are assigned to can't be deleted, and a guard can't work two shifts at the same time.",
+      "DUPLICATE_ENTRY": "A schedule with that name already exists.",
+      "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+    },
+    "createStarterShifts": "Create Morning, Afternoon and Night"
   },
   "CommonAreasPage": {
     "title": "Common areas",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,25 +11,28 @@ import {
   DataPanel,
   RowActionButton,
   StatusPill,
-  TablePagination,
   TableShell,
   Th,
   tableCellClass,
   tableHeadRowClass,
 } from "@/components/ui/data-panel";
-import {
-  setGuardActiveAction,
-  createGuardShiftAction,
-  updateGuardShiftAction,
-  toggleGuardShiftDutyAction,
-  deleteGuardShiftAction,
-} from "../actions";
-import { createGuardShiftSchema, type CreateGuardShiftFormValues } from "../validation";
-import type { ApiErrorCode, Guard, GuardShift, Person } from "@/lib/auth/types";
+import { setGuardActiveAction, clockGuardAction } from "../actions";
+import { createGuardAssignmentAction, deleteGuardAssignmentAction } from "../../schedules/actions";
+import { shiftAssignmentSchema, type ShiftAssignmentFormValues } from "@/lib/schedules/validation";
+import type {
+  ApiErrorCode,
+  Guard,
+  GuardAssignment,
+  GuardClockEvent,
+  GuardClockEventType,
+  Person,
+  ShiftTemplate,
+} from "@/lib/auth/types";
 
 const PAGE_SIZE = 10;
+const RECENT_EVENTS = 10;
 
-/** Shift rows are not clickable, so they skip the pointer cursor of `tableRowClass`. */
+/** Assignment and clock rows are not clickable, so they skip the pointer cursor. */
 const staticRowClass = "border-b border-border/70 bg-surface-0 transition-colors last:border-b-0 hover:bg-brand-50/40";
 
 function guardName(person: Person | null, fallback: string): string {
@@ -40,33 +43,59 @@ function guardName(person: Person | null, fallback: string): string {
 export function GuardDetailView({
   guard: initialGuard,
   person,
-  initialShifts,
+  shiftTemplates,
+  initialAssignments,
+  initialClockEvents,
+  todayAssignmentId,
   canUpdateGuard,
-  canCreateShift,
-  canUpdateShift,
-  canDeleteShift,
+  canCreateAssignment,
+  canDeleteAssignment,
   isOwnRecord,
 }: {
   guard: Guard;
   person: Person | null;
-  initialShifts: GuardShift[];
+  shiftTemplates: ShiftTemplate[];
+  initialAssignments: GuardAssignment[];
+  initialClockEvents: GuardClockEvent[];
+  /** The assignment covering today, which clock events are recorded against. */
+  todayAssignmentId?: string;
   canUpdateGuard: boolean;
-  canCreateShift: boolean;
-  canUpdateShift: boolean;
-  canDeleteShift: boolean;
+  canCreateAssignment: boolean;
+  canDeleteAssignment: boolean;
   isOwnRecord: boolean;
 }) {
   const t = useTranslations("GuardsPage");
   const format = useFormatter();
   const [ guard, setGuard ] = useState<Guard>(initialGuard);
-  const [ shifts, setShifts ] = useState<GuardShift[]>(initialShifts);
-  const [ createOpen, setCreateOpen ] = useState(false);
-  const [ editingShift, setEditingShift ] = useState<GuardShift | null>(null);
+  const [ assignments, setAssignments ] = useState<GuardAssignment[]>(initialAssignments);
+  const [ clockEvents, setClockEvents ] = useState<GuardClockEvent[]>(initialClockEvents);
+  const [ assignOpen, setAssignOpen ] = useState(false);
+  const [ assignFormError, setAssignFormError ] = useState<ApiErrorCode | undefined>();
+  const [ clockError, setClockError ] = useState<ApiErrorCode | undefined>();
+  const [ listError, setListError ] = useState<ApiErrorCode | undefined>();
   const [ page, setPage ] = useState(1);
-  const [ formError, setFormError ] = useState<{ code: ApiErrorCode; fields?: string[] } | undefined>();
   const [ isPending, startTransition ] = useTransition();
 
+  const templateById = useMemo(() => new Map(shiftTemplates.map((s) => [ s.id, s ])), [ shiftTemplates ]);
+
+  // The latest event decides the state: an "in" with no later "out" means on duty.
+  const latestEvent = useMemo(
+    () => [ ...clockEvents ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0],
+    [ clockEvents ]
+  );
+  const onDuty = latestEvent?.eventType === "in";
+  const recentEvents = [ ...clockEvents ]
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .slice(0, RECENT_EVENTS);
+
   const formatDate = (value: string) => format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "medium" });
+  const formatInstant = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
+
+  /** Known API codes get their own message; anything else falls back to the generic one. */
+  const errorText = (code: ApiErrorCode, scope: "clockErrors" | "listErrors" | "assignmentForm.errors") => {
+    const key = `${scope}.${code}`;
+    return t.has(key) ? t(key) : t("clockErrors.INTERNAL_ERROR");
+  };
 
   const handleToggleActive = () => {
     startTransition(async () => {
@@ -76,107 +105,74 @@ export function GuardDetailView({
     });
   };
 
-  const handleCreateShift = (values: CreateGuardShiftFormValues) => {
-    setFormError(undefined);
+  const handleClock = (eventType: GuardClockEventType) => {
+    setClockError(undefined);
+    startTransition(async () => {
+      const result = await clockGuardAction(guard.id, eventType, todayAssignmentId);
+      if (result.error || !result.event) {
+        setClockError(result.error ?? "INTERNAL_ERROR");
+        return;
+      }
+      setClockEvents((prev) => [ ...prev, result.event! ]);
+    });
+  };
+
+  const handleCreateAssignment = (values: ShiftAssignmentFormValues) => {
+    setAssignFormError(undefined);
     startTransition(async () => {
       const formData = new FormData();
-      if (values.shiftType) formData.set("shiftType", values.shiftType);
-      formData.set("shiftDate", values.shiftDate);
-      formData.set("startTime", values.startTime);
-      formData.set("endTime", values.endTime);
+      formData.set("shiftTemplateId", values.shiftTemplateId);
+      formData.set("startDate", values.startDate);
+      formData.set("endDate", values.endDate);
 
-      const result = await createGuardShiftAction(guard.id, formData);
-      if (result.error || !result.shift) {
-        setFormError({ code: result.error ?? "INTERNAL_ERROR", fields: result.fields });
+      const result = await createGuardAssignmentAction(guard.id, formData);
+      if (result.error || !result.assignment) {
+        setAssignFormError(result.error ?? "INTERNAL_ERROR");
         return;
       }
 
-      setShifts((prev) => [ ...prev, result.shift! ]);
-      setCreateOpen(false);
+      setAssignments((prev) => [ ...prev, result.assignment! ]);
+      setAssignOpen(false);
     });
   };
 
-  const handleUpdateShift = (values: CreateGuardShiftFormValues) => {
-    if (!editingShift) return;
-    setFormError(undefined);
+  const handleDeleteAssignment = (assignmentId: string) => {
+    if (!window.confirm(t("confirmDeleteAssignment"))) return;
     startTransition(async () => {
-      const formData = new FormData();
-      if (values.shiftType) formData.set("shiftType", values.shiftType);
-      formData.set("shiftDate", values.shiftDate);
-      formData.set("startTime", values.startTime);
-      formData.set("endTime", values.endTime);
-
-      const result = await updateGuardShiftAction(editingShift.id, formData);
-      if (result.error || !result.shift) {
-        setFormError({ code: result.error ?? "INTERNAL_ERROR", fields: result.fields });
+      const result = await deleteGuardAssignmentAction(assignmentId);
+      if (result.error) {
+        setListError(result.error);
         return;
       }
-
-      setShifts((prev) => prev.map((shift) => (shift.id === result.shift!.id ? result.shift! : shift)));
-      setEditingShift(null);
+      setAssignments((prev) => prev.filter((a) => a.id !== assignmentId));
+      setListError(undefined);
     });
   };
 
-  const handleToggleDuty = (shift: GuardShift) => {
-    startTransition(async () => {
-      const result = await toggleGuardShiftDutyAction(shift.id, !shift.isOnDuty);
-      if (result.error || !result.shift) return;
-      setShifts((prev) => prev.map((s) => (s.id === result.shift!.id ? result.shift! : s)));
-    });
-  };
-
-  const handleDeleteShift = (shiftId: string) => {
-    if (!window.confirm(t("confirmDeleteShift"))) return;
-    startTransition(async () => {
-      const result = await deleteGuardShiftAction(shiftId);
-      if (result.error) return;
-      setShifts((prev) => prev.filter((shift) => shift.id !== shiftId));
-    });
-  };
-
-  const shiftFields: DynamicFieldConfig<CreateGuardShiftFormValues>[] = [
+  const assignmentFields: DynamicFieldConfig<ShiftAssignmentFormValues>[] = [
     {
-      name: "shiftType",
-      label: t("shiftForm.typeLabel"),
-      placeholder: t("shiftForm.typePlaceholder"),
+      name: "shiftTemplateId",
+      label: t("assignmentForm.shiftLabel"),
+      placeholder: t("assignmentForm.shiftPlaceholder"),
       type: "select",
       icon: <Icon name="clock" size={18} strokeWidth={1.75} />,
-      options: [
-        { value: "day", label: t("shiftType.day") },
-        { value: "night", label: t("shiftType.night") },
-        { value: "mixed", label: t("shiftType.mixed") },
-      ],
+      options: shiftTemplates.map((s) => ({ value: s.id, label: `${s.name} (${s.startTime}–${s.endTime})` })),
     },
     {
-      name: "shiftDate",
-      label: t("shiftForm.dateLabel"),
-      placeholder: t("shiftForm.datePlaceholder"),
-      type: "date",
-      icon: <Icon name="calendar" size={18} strokeWidth={1.75} />,
-    },
-    {
-      name: "startTime",
-      label: t("shiftForm.startTimeLabel"),
-      placeholder: t("shiftForm.startTimePlaceholder"),
-      type: "time",
-      icon: <Icon name="clock" size={18} strokeWidth={1.75} />,
-    },
-    {
-      name: "endTime",
-      label: t("shiftForm.endTimeLabel"),
-      placeholder: t("shiftForm.endTimePlaceholder"),
-      type: "time",
-      icon: <Icon name="clock" size={18} strokeWidth={1.75} />,
+      name: "startDate",
+      endName: "endDate",
+      label: t("assignmentForm.rangeLabel"),
+      placeholder: t("assignmentForm.rangePlaceholder"),
+      type: "date-range",
+      icon: <Icon name="calendar-range" size={18} strokeWidth={1.75} />,
     },
   ];
 
-  const sortedShifts = [ ...shifts ].sort((a, b) => b.shiftDate.localeCompare(a.shiftDate));
-  const onDutyCount = shifts.filter((shift) => shift.isOnDuty).length;
-  const showActions = isOwnRecord || canUpdateShift || canDeleteShift;
-
-  const pageCount = Math.max(1, Math.ceil(sortedShifts.length / PAGE_SIZE));
+  const sortedAssignments = [ ...assignments ].sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+  const pageCount = Math.max(1, Math.ceil(sortedAssignments.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
-  const visibleShifts = sortedShifts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const visibleAssignments = sortedAssignments.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const showAssignmentActions = canDeleteAssignment;
 
   return (
     <div>
@@ -215,11 +211,13 @@ export function GuardDetailView({
           )
         }
         stats={[
-          { icon: <Icon name="calendar-clock" size={22} strokeWidth={1.75} />, value: shifts.length, label: t("shifts") },
-          { dot: "normal", value: onDutyCount, label: t("onDuty") },
+          { icon: <Icon name="calendar-range" size={22} strokeWidth={1.75} />, value: assignments.length, label: t("assignments") },
+          onDuty
+            ? { dot: "normal", value: 1, label: t("onDuty") }
+            : { icon: <Icon name="clock" size={22} strokeWidth={1.75} />, value: 0, label: t("onDuty") },
         ]}
         action={
-          (canUpdateGuard || canCreateShift) && (
+          (canUpdateGuard || canCreateAssignment) && (
             <div className="flex flex-wrap items-center gap-3">
               {canUpdateGuard && (
                 <RowActionButton
@@ -231,163 +229,190 @@ export function GuardDetailView({
                   {guard.isActive ? t("deactivate") : t("activate")}
                 </RowActionButton>
               )}
-              {canCreateShift && (
-                <PageActionButton onClick={() => setCreateOpen(true)}>{t("addShift")}</PageActionButton>
+              {canCreateAssignment && (
+                <PageActionButton
+                  onClick={() => setAssignOpen(true)}
+                  disabled={shiftTemplates.length === 0 || isPending}
+                >
+                  {t("addAssignment")}
+                </PageActionButton>
               )}
             </div>
           )
         }
       />
 
+      {isOwnRecord && (
+        <DataPanel>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <Icon name="log-in" size={18} strokeWidth={1.75} />
+              </span>
+              <div>
+                <h2 className="font-heading text-xl font-bold text-brand-900">{t("clockTitle")}</h2>
+                <p className="text-sm text-text-secondary">{t("clockDescription")}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <StatusPill tone={onDuty ? "normal" : "neutral"}>{onDuty ? t("onDuty") : t("offDuty")}</StatusPill>
+              <RowActionButton
+                icon={onDuty ? "log-out" : "log-in"}
+                tone={onDuty ? "danger" : "brand"}
+                onClick={() => handleClock(onDuty ? "out" : "in")}
+                disabled={isPending}
+              >
+                {onDuty ? t("clockOut") : t("clockIn")}
+              </RowActionButton>
+            </div>
+          </div>
+          {clockError && (
+            <p className="rounded-pill bg-bg-danger px-4 py-2 text-xs font-medium text-text-danger">
+              {errorText(clockError, "clockErrors")}
+            </p>
+          )}
+        </DataPanel>
+      )}
+
       <DataPanel>
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <Icon name="clock" size={18} strokeWidth={1.75} />
+            <Icon name="calendar-range" size={18} strokeWidth={1.75} />
           </span>
-          <h2 className="font-heading text-xl font-bold text-brand-900">{t("shifts")}</h2>
+          <h2 className="font-heading text-xl font-bold text-brand-900">{t("assignments")}</h2>
         </div>
 
-        {sortedShifts.length === 0 ? (
-          <EmptyState icon={<Icon name="inbox" size={26} strokeWidth={1.5} />} title={t("empty.shifts")} surface="element" />
+        {listError && (
+          <p className="rounded-pill bg-bg-danger px-4 py-2 text-xs font-medium text-text-danger">
+            {errorText(listError, "listErrors")}
+          </p>
+        )}
+
+        {sortedAssignments.length === 0 ? (
+          <EmptyState icon={<Icon name="inbox" size={26} strokeWidth={1.5} />} title={t("empty.assignments")} surface="element" />
         ) : (
           <TableShell>
             <thead>
               <tr className={tableHeadRowClass}>
-                <Th>{t("table.date")}</Th>
-                <Th>{t("table.shiftType")}</Th>
                 <Th>{t("table.schedule")}</Th>
-                <Th>{t("table.status")}</Th>
-                {showActions && <Th>{t("table.actions")}</Th>}
+                <Th>{t("table.period")}</Th>
+                {showAssignmentActions && <Th>{t("table.actions")}</Th>}
               </tr>
             </thead>
             <tbody>
-              {visibleShifts.map((shift) => (
-                <tr key={shift.id} className={staticRowClass}>
-                  <td className={tableCellClass}>
-                    <div className="flex items-center gap-4">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                        <Icon name="calendar" size={18} strokeWidth={1.75} />
-                      </span>
-                      <span className="font-semibold whitespace-nowrap text-brand-900">{formatDate(shift.shiftDate)}</span>
-                    </div>
-                  </td>
-                  <td className={tableCellClass}>
-                    {shift.shiftType ? (
-                      <span className="text-text-primary">{t(`shiftType.${shift.shiftType}`)}</span>
-                    ) : (
-                      <span className="text-text-secondary">—</span>
-                    )}
-                  </td>
-                  <td className={tableCellClass}>
-                    <span className="flex items-center gap-2 whitespace-nowrap text-text-primary">
-                      <Icon name="clock" size={16} strokeWidth={1.75} className="text-brand-700" />
-                      {shift.startTime}–{shift.endTime}
-                    </span>
-                  </td>
-                  <td className={tableCellClass}>
-                    <StatusPill tone={shift.isOnDuty ? "normal" : "neutral"}>
-                      {shift.isOnDuty ? t("onDuty") : t("offDuty")}
-                    </StatusPill>
-                  </td>
-                  {showActions && (
+              {visibleAssignments.map((assignment) => {
+                const template = templateById.get(assignment.shiftTemplateId);
+                return (
+                  <tr key={assignment.id} className={staticRowClass}>
                     <td className={tableCellClass}>
-                      <div className="flex items-center gap-2">
-                        {isOwnRecord && (
-                          <RowActionButton
-                            icon={shift.isOnDuty ? "log-out" : "log-in"}
-                            tone={shift.isOnDuty ? "danger" : "brand"}
-                            onClick={() => handleToggleDuty(shift)}
-                            disabled={isPending}
-                          >
-                            {shift.isOnDuty ? t("clockOut") : t("clockIn")}
-                          </RowActionButton>
-                        )}
-                        {canUpdateShift && (
-                          <button
-                            type="button"
-                            onClick={() => setEditingShift(shift)}
-                            aria-label={t("editShift")}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
-                          >
-                            <Icon name="pencil" size={16} strokeWidth={1.75} />
-                          </button>
-                        )}
-                        {canDeleteShift && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteShift(shift.id)}
-                            aria-label={t("deleteShift")}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700"
-                          >
-                            <Icon name="trash-2" size={16} strokeWidth={1.75} />
-                          </button>
-                        )}
-                      </div>
+                      {template ? (
+                        <span className="flex items-center gap-2 whitespace-nowrap text-text-primary">
+                          <Icon name="clock" size={16} strokeWidth={1.75} className="text-brand-700" />
+                          {template.name} · {template.startTime}–{template.endTime}
+                        </span>
+                      ) : (
+                        <span className="text-text-secondary">—</span>
+                      )}
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className={tableCellClass}>
+                      <span className="whitespace-nowrap text-text-primary">
+                        {formatDate(assignment.startsOn)} – {formatDate(assignment.endsOn)}
+                      </span>
+                    </td>
+                    {showAssignmentActions && (
+                      <td className={tableCellClass}>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAssignment(assignment.id)}
+                          aria-label={t("deleteAssignment")}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700"
+                        >
+                          <Icon name="trash-2" size={16} strokeWidth={1.75} />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </TableShell>
         )}
 
-        {visibleShifts.length > 0 && (
-          <TablePagination
-            summary={t("table.showingShifts", { count: visibleShifts.length, total: sortedShifts.length })}
-            page={currentPage}
-            pageCount={pageCount}
-            onPageChange={setPage}
-            previousLabel={t("table.previousPage")}
-            nextLabel={t("table.nextPage")}
-          />
+        {visibleAssignments.length > 0 && pageCount > 1 && (
+          <div className="flex items-center justify-end gap-2 text-sm text-text-secondary">
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setPage(currentPage - 1)}
+              className="rounded-element px-3 py-1.5 hover:bg-surface-1 disabled:opacity-40"
+            >
+              {t("table.previousPage")}
+            </button>
+            <span>
+              {currentPage} / {pageCount}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage === pageCount}
+              onClick={() => setPage(currentPage + 1)}
+              className="rounded-element px-3 py-1.5 hover:bg-surface-1 disabled:opacity-40"
+            >
+              {t("table.nextPage")}
+            </button>
+          </div>
+        )}
+      </DataPanel>
+
+      <DataPanel>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <Icon name="history" size={18} strokeWidth={1.75} />
+          </span>
+          <h2 className="font-heading text-xl font-bold text-brand-900">{t("eventsTitle")}</h2>
+        </div>
+
+        {recentEvents.length === 0 ? (
+          <EmptyState icon={<Icon name="inbox" size={26} strokeWidth={1.5} />} title={t("empty.events")} surface="element" />
+        ) : (
+          <ul className="flex flex-col">
+            {recentEvents.map((event) => (
+              <li
+                key={event.id}
+                className="flex items-center justify-between gap-3 border-b border-border/70 py-3 last:border-b-0"
+              >
+                <span className="flex items-center gap-2 font-semibold text-brand-900">
+                  <Icon
+                    name={event.eventType === "in" ? "log-in" : "log-out"}
+                    size={16}
+                    strokeWidth={1.75}
+                    className="text-brand-700"
+                  />
+                  {event.eventType === "in" ? t("eventIn") : t("eventOut")}
+                </span>
+                <span className="text-sm whitespace-nowrap text-text-secondary">{formatInstant(event.occurredAt)}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </DataPanel>
 
       <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title={t("addShift")}
-        description={t("addShiftDescription")}
-        icon={<Icon name="clock" size={20} strokeWidth={1.75} />}
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        title={t("addAssignment")}
+        description={t("addAssignmentDescription")}
+        icon={<Icon name="calendar-range" size={20} strokeWidth={1.75} />}
       >
         <DynamicForm
-          fields={shiftFields}
-          schema={createGuardShiftSchema}
-          onSubmit={handleCreateShift}
-          translateError={(message) => t(`shiftForm.validation.${message}`)}
-          submitLabel={t("shiftForm.submit")}
-          submittingLabel={t("shiftForm.submitting")}
+          fields={assignmentFields}
+          schema={shiftAssignmentSchema}
+          onSubmit={handleCreateAssignment}
+          translateError={(message) => t(`assignmentForm.validation.${message}`)}
+          submitLabel={t("assignmentForm.submit")}
+          submittingLabel={t("assignmentForm.submitting")}
           pending={isPending}
-          formError={formError ? t(`shiftForm.errors.${formError.code}`) : undefined}
+          formError={assignFormError ? errorText(assignFormError, "assignmentForm.errors") : undefined}
         />
-      </Modal>
-
-      <Modal
-        open={editingShift !== null}
-        onClose={() => setEditingShift(null)}
-        title={t("editShift")}
-        description={t("addShiftDescription")}
-        icon={<Icon name="pencil" size={20} strokeWidth={1.75} />}
-      >
-        {editingShift && (
-          <DynamicForm
-            key={editingShift.id}
-            fields={shiftFields}
-            schema={createGuardShiftSchema}
-            onSubmit={handleUpdateShift}
-            translateError={(message) => t(`shiftForm.validation.${message}`)}
-            submitLabel={t("shiftForm.saveChanges")}
-            submittingLabel={t("shiftForm.submitting")}
-            pending={isPending}
-            formError={formError ? t(`shiftForm.errors.${formError.code}`) : undefined}
-            defaultValues={{
-              shiftType: editingShift.shiftType,
-              shiftDate: editingShift.shiftDate,
-              startTime: editingShift.startTime,
-              endTime: editingShift.endTime,
-            }}
-          />
-        )}
       </Modal>
     </div>
   );

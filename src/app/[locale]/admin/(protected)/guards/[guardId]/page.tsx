@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { getActiveSpace, getCurrentUser, getGuard, getPerson, getGuardShifts, getPermissions } from "@/lib/auth/dal";
+import {
+  getActiveSpace,
+  getCurrentUser,
+  getGuard,
+  getGuardAssignments,
+  getGuardClockEvents,
+  getPerson,
+  getPermissions,
+  getShiftTemplates,
+} from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { GuardDetailView } from "./guard-detail-view";
 import type { Locale } from "@/i18n/routing";
@@ -44,25 +53,36 @@ export default async function GuardDetailPage({
     return null;
   }
 
-  const [ person, shifts, permissions, user ] = await Promise.all([
+  const [ person, shiftTemplates, assignments, clockEvents, permissions, user ] = await Promise.all([
     getPerson(guard.personId),
-    getGuardShifts(guardId),
+    getShiftTemplates(activeSpace.condominiumId),
+    getGuardAssignments(guardId),
+    getGuardClockEvents(guardId),
     getPermissions(),
     getCurrentUser(),
   ]);
 
   const isOwnRecord = Boolean(user?.person && user.person.id === guard.personId);
 
+  // Clocking is recorded against the assignment covering today, when there is one.
+  const today = new Date().toLocaleDateString("en-CA");
+  const todayAssignment = assignments.find((a) => a.startsOn <= today && today <= a.endsOn);
+
+  // Schedules and clock events share the guards module permissions.
+  const guardPermissions = permissions.modules.guards;
+
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <GuardDetailView
         guard={guard}
         person={person}
-        initialShifts={shifts}
-        canUpdateGuard={permissions.modules.guards?.update ?? false}
-        canCreateShift={permissions.modules[ "guard-shifts" ]?.create ?? false}
-        canUpdateShift={permissions.modules[ "guard-shifts" ]?.update ?? false}
-        canDeleteShift={permissions.modules[ "guard-shifts" ]?.delete ?? false}
+        shiftTemplates={shiftTemplates}
+        initialAssignments={assignments}
+        initialClockEvents={clockEvents}
+        todayAssignmentId={todayAssignment?.id}
+        canUpdateGuard={guardPermissions?.update ?? false}
+        canCreateAssignment={guardPermissions?.create ?? false}
+        canDeleteAssignment={guardPermissions?.delete ?? false}
         isOwnRecord={isOwnRecord}
       />
     </div>

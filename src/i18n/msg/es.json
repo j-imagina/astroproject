@@ -467,6 +467,7 @@
         "vehicles": "Vehículos",
         "visitors": "Visitantes",
         "security": "Seguridad",
+        "schedules": "Horarios",
         "logs": "Registros",
         "settings": "Configuración"
       },
@@ -1042,7 +1043,7 @@
   },
   "GuardsPage": {
     "title": "Guardas",
-    "description": "Personal de seguridad del condominio y sus turnos.",
+    "description": "El personal de seguridad del condominio y sus horarios.",
     "searchPlaceholder": "Buscar por nombre, documento o estado",
     "addGuard": "Agregar guarda",
     "addGuardDescription": "Registra un nuevo guarda de seguridad.",
@@ -1050,12 +1051,6 @@
     "backToGuards": "Volver a guardas",
     "activate": "Activar",
     "deactivate": "Desactivar",
-    "shifts": "Turnos",
-    "addShift": "Agregar turno",
-    "addShiftDescription": "Programa un turno para este guarda.",
-    "editShift": "Editar turno",
-    "deleteShift": "Eliminar turno",
-    "confirmDeleteShift": "¿Eliminar este turno? Esta acción no se puede deshacer.",
     "onDuty": "En turno",
     "offDuty": "Fuera de turno",
     "clockIn": "Marcar entrada",
@@ -1063,11 +1058,6 @@
     "status": {
       "active": "Activo",
       "inactive": "Inactivo"
-    },
-    "shiftType": {
-      "day": "Día",
-      "night": "Noche",
-      "mixed": "Mixto"
     },
     "stats": {
       "total": "Guardas",
@@ -1083,15 +1073,14 @@
       "actions": "Acciones",
       "openDetail": "Ver detalle",
       "showing": "Mostrando {count} de {total} {total, plural, one {guarda} other {guardas}}",
-      "date": "Fecha",
-      "shiftType": "Tipo",
       "schedule": "Horario",
-      "showingShifts": "Mostrando {count} de {total} {total, plural, one {turno} other {turnos}}"
+      "period": "Periodo"
     },
     "empty": {
       "title": "Sin guardas registrados",
       "description": "Todavía no se ha registrado ningún guarda en este condominio.",
-      "shifts": "Este guarda todavía no tiene turnos programados."
+      "assignments": "Este portero aún no tiene horarios asignados.",
+      "events": "Aún no hay registros del reloj."
     },
     "noResults": {
       "title": "Sin resultados",
@@ -1129,37 +1118,131 @@
         "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
       }
     },
-    "shiftForm": {
-      "typeLabel": "Tipo de turno",
-      "typePlaceholder": "Selecciona un tipo (opcional)",
-      "dateLabel": "Fecha",
-      "datePlaceholder": "Selecciona una fecha",
-      "startTimeLabel": "Hora de inicio",
-      "startTimePlaceholder": "Selecciona una hora",
-      "endTimeLabel": "Hora de fin",
-      "endTimePlaceholder": "Selecciona una hora",
-      "submit": "Agregar turno",
-      "saveChanges": "Guardar cambios",
-      "submitting": "Guardando…",
+    "filters": {
+      "allStatuses": "Todos los estados",
+      "sortBy": "Ordenar por"
+    },
+    "assignments": "Horarios",
+    "addAssignment": "Asignar horario",
+    "addAssignmentDescription": "Elige un horario y las fechas en que el portero lo cumple.",
+    "deleteAssignment": "Quitar asignación",
+    "confirmDeleteAssignment": "¿Quitar esta asignación?",
+    "clockTitle": "Reloj",
+    "clockDescription": "Registra cuándo inicias y terminas tu turno.",
+    "eventsTitle": "Últimos registros del reloj",
+    "eventIn": "Entrada",
+    "eventOut": "Salida",
+    "clockErrors": {
+      "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+      "FORBIDDEN": "No tienes permiso para hacer esto.",
+      "NOT_FOUND": "No encontramos ese portero.",
+      "CONFLICT": "Tu estado cambió. Recarga la página e inténtalo de nuevo.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    },
+    "assignmentForm": {
+      "shiftLabel": "Horario",
+      "shiftPlaceholder": "Selecciona un horario",
+      "rangeLabel": "Fechas",
+      "rangePlaceholder": "Fecha de inicio y fin",
+      "submit": "Asignar",
+      "submitting": "Asignando…",
       "validation": {
-        "required": "Este campo es obligatorio."
+        "required": "Este campo es obligatorio.",
+        "invalidRange": "La fecha de fin no puede ser anterior a la de inicio."
       },
       "errors": {
         "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
         "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
         "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
         "FORBIDDEN": "No tienes permiso para hacer esto.",
-        "NOT_FOUND": "No encontramos ese guarda.",
-        "CONFLICT": "Esta solicitud entra en conflicto con datos existentes.",
-        "BUSINESS_RULE_VIOLATION": "La hora de fin debe ser posterior a la de inicio.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
-        "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
+        "NOT_FOUND": "No encontramos ese portero o horario.",
+        "CONFLICT": "Este portero ya tiene un turno en esas fechas. Un portero no puede tener dos turnos al mismo tiempo.",
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
       }
     },
-    "filters": {
-      "allStatuses": "Todos los estados",
-      "sortBy": "Ordenar por"
+    "listErrors": {
+      "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+      "FORBIDDEN": "No tienes permiso para hacer esto.",
+      "NOT_FOUND": "Ese elemento ya fue eliminado.",
+      "CONFLICT": "No se puede eliminar en este momento. Recarga la página e inténtalo de nuevo.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
     }
+  },
+  "SchedulesPage": {
+    "title": "Horarios",
+    "description": "Define los horarios de trabajo de este condominio y asígnalos a los porteros por rango de fechas.",
+    "stats": {
+      "schedules": "Horarios",
+      "assignments": "Asignaciones"
+    },
+    "schedulesTitle": "Horarios de trabajo",
+    "schedulesHint": "Los turnos que usa tu condominio, como mañana, tarde o noche.",
+    "assignmentsTitle": "Asignaciones",
+    "addSchedule": "Nuevo horario",
+    "editSchedule": "Editar horario",
+    "deleteSchedule": "Eliminar horario",
+    "confirmDeleteSchedule": "¿Eliminar este horario? No se puede eliminar mientras tenga porteros asignados.",
+    "overnight": "(pasa la medianoche)",
+    "assign": "Asignar horario",
+    "deleteAssignment": "Quitar asignación",
+    "confirmDeleteAssignment": "¿Quitar esta asignación?",
+    "unknownGuard": "Portero desconocido",
+    "defaults": {
+      "morning": "Mañana",
+      "afternoon": "Tarde",
+      "night": "Noche"
+    },
+    "empty": {
+      "schedules": "Aún no hay horarios. Crea uno para empezar a asignar porteros.",
+      "assignments": "Ningún portero tiene un horario asignado todavía."
+    },
+    "table": {
+      "guard": "Portero",
+      "schedule": "Horario",
+      "period": "Periodo",
+      "actions": "Acciones"
+    },
+    "scheduleForm": {
+      "description": "Define un nombre y la hora de inicio y fin. Si el fin es antes que el inicio, el horario pasa la medianoche.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Ej. Mañana",
+      "startLabel": "Inicio",
+      "endLabel": "Fin",
+      "timePlaceholder": "Selecciona una hora",
+      "submit": "Crear horario",
+      "saveChanges": "Guardar cambios",
+      "submitting": "Guardando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "tooLong": "Usa 40 caracteres o menos."
+      }
+    },
+    "assignForm": {
+      "description": "Elige un portero, un horario y el primer y último día en que aplica.",
+      "guardLabel": "Portero",
+      "guardPlaceholder": "Selecciona un portero",
+      "scheduleLabel": "Horario",
+      "schedulePlaceholder": "Selecciona un horario",
+      "rangeLabel": "Fechas",
+      "rangePlaceholder": "Fecha de inicio y fin",
+      "submit": "Asignar",
+      "submitting": "Asignando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "invalidRange": "La fecha de fin no puede ser anterior a la de inicio."
+      }
+    },
+    "errors": {
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+      "FORBIDDEN": "No tienes permiso para hacer esto.",
+      "NOT_FOUND": "No encontramos ese elemento. Puede que ya se haya eliminado.",
+      "CONFLICT": "Esto entra en conflicto con datos existentes. No se puede eliminar un horario que tiene porteros asignados, y un portero no puede tener dos turnos al mismo tiempo.",
+      "DUPLICATE_ENTRY": "Ya existe un horario con ese nombre.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    },
+    "createStarterShifts": "Crear Mañana, Tarde y Noche"
   },
   "CommonAreasPage": {
     "title": "Áreas comunes",

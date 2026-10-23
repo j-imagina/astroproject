@@ -60,8 +60,12 @@ import {
   type UpdatePersonInput,
   type Guard,
   type UpdateGuardInput,
-  type GuardShift,
-  type CreateGuardShiftInput,
+  type ShiftTemplate,
+  type CreateShiftTemplateInput,
+  type GuardAssignment,
+  type CreateGuardAssignmentInput,
+  type GuardClockEvent,
+  type CreateGuardClockEventInput,
 } from "./types";
 
 /**
@@ -817,27 +821,57 @@ export async function updateGuard(
   return apiFetch<Guard>(`/api/guards/${id}`, { method: "PATCH", body: input, accessToken });
 }
 
-export async function listGuardShifts(accessToken: string, guardId: string): Promise<GuardShift[]> {
-  const query = new URLSearchParams({ guardId, pageSize: "100" });
-  const { items } = await apiFetch<ApiList<GuardShift>>(`/api/guard-shifts?${query}`, { accessToken });
+export async function listShiftTemplates(accessToken: string, condominiumId: string): Promise<ShiftTemplate[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<ShiftTemplate>>(`/api/shift-templates?${query}`, { accessToken });
   return items;
 }
 
-export async function createGuardShift(
+export async function createShiftTemplate(
   accessToken: string,
-  input: CreateGuardShiftInput
-): Promise<GuardShift> {
-  return apiFetch<GuardShift>("/api/guard-shifts", { method: "POST", body: input, accessToken });
+  input: CreateShiftTemplateInput
+): Promise<ShiftTemplate> {
+  return apiFetch<ShiftTemplate>("/api/shift-templates", { method: "POST", body: input, accessToken });
 }
 
-export async function updateGuardShift(
+export async function updateShiftTemplate(
   accessToken: string,
   id: string,
-  input: Partial<CreateGuardShiftInput>
-): Promise<GuardShift> {
-  return apiFetch<GuardShift>(`/api/guard-shifts/${id}`, { method: "PATCH", body: input, accessToken });
+  input: Partial<Omit<CreateShiftTemplateInput, "condominiumId">>
+): Promise<ShiftTemplate> {
+  return apiFetch<ShiftTemplate>(`/api/shift-templates/${id}`, { method: "PATCH", body: input, accessToken });
 }
 
-export async function deleteGuardShift(accessToken: string, id: string): Promise<void> {
-  await apiFetch<void>(`/api/guard-shifts/${id}`, { method: "DELETE", accessToken });
+export async function deleteShiftTemplate(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/shift-templates/${id}`, { method: "DELETE", accessToken });
+}
+
+export async function listGuardAssignments(accessToken: string, guardId: string): Promise<GuardAssignment[]> {
+  const query = new URLSearchParams({ guardId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<GuardAssignment>>(`/api/guard-assignments?${query}`, { accessToken });
+  return items;
+}
+
+export async function createGuardAssignment(
+  accessToken: string,
+  input: CreateGuardAssignmentInput
+): Promise<GuardAssignment> {
+  return apiFetch<GuardAssignment>("/api/guard-assignments", { method: "POST", body: input, accessToken });
+}
+
+export async function deleteGuardAssignment(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/guard-assignments/${id}`, { method: "DELETE", accessToken });
+}
+
+export async function listGuardClockEvents(accessToken: string, guardId: string): Promise<GuardClockEvent[]> {
+  const query = new URLSearchParams({ guardId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<GuardClockEvent>>(`/api/guard-clock-events?${query}`, { accessToken });
+  return items;
+}
+
+export async function createGuardClockEvent(
+  accessToken: string,
+  input: CreateGuardClockEventInput
+): Promise<GuardClockEvent> {
+  return apiFetch<GuardClockEvent>("/api/guard-clock-events", { method: "POST", body: input, accessToken });
 }
