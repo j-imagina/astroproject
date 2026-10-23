@@ -2010,6 +2010,138 @@
     "modules": {
       "title": "Módulos",
       "description": "Activa o desactiva los módulos de tu condominio. Se guarda al instante."
+    },
+    "display": {
+      "title": "Presentación",
+      "description": "Cómo se muestran las horas y el idioma en este condominio.",
+      "clockLabel": "Formato de hora",
+      "clock12": "12 h",
+      "clock24": "24 h",
+      "clockHint": "Se usa en las horas de turnos y en los registros del reloj.",
+      "languageLabel": "Idioma del condominio",
+      "languageHint": "Idioma del contenido del condominio. El idioma de tu interfaz sigue tu propia elección."
+    }
+  },
+  "BillingPage": {
+    "title": "Facturación",
+    "description": "Cobros, saldos y pagos por unidad.",
+    "addInvoice": "Nuevo cobro",
+    "stats": {
+      "pending": "Pendientes",
+      "overdue": "Vencidos"
+    },
+    "filters": {
+      "unit": "Unidad",
+      "status": "Estado",
+      "allUnits": "Todas las unidades",
+      "allStatuses": "Todos los estados"
+    },
+    "status": {
+      "pending": "Pendiente",
+      "overdue": "Vencido",
+      "partial_payment": "Pago parcial",
+      "paid": "Pagado",
+      "voided": "Anulado"
+    },
+    "table": {
+      "unit": "Unidad",
+      "concept": "Concepto",
+      "period": "Periodo",
+      "amount": "Monto",
+      "dueOn": "Vence",
+      "status": "Estado",
+      "actions": "Acciones",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente",
+      "showing": "Mostrando {count} de {total} cobros"
+    },
+    "unknownUnit": "Unidad no disponible",
+    "empty": {
+      "title": "Aún no hay cobros",
+      "description": "Crea un cobro a una unidad para empezar a facturar.",
+      "filteredTitle": "Ningún cobro coincide",
+      "filteredDescription": "Prueba con otra unidad o estado."
+    },
+    "actions": {
+      "registerPayment": "Registrar pago",
+      "void": "Anular",
+      "confirmVoid": "¿Anular este cobro? Quedará registrado como anulado.",
+      "viewPayments": "Pagos",
+      "hidePayments": "Ocultar pagos",
+      "noPayments": "Aún no hay pagos registrados.",
+      "loadingPayments": "Cargando pagos…"
+    },
+    "method": {
+      "cash": "Efectivo",
+      "bank_transfer": "Transferencia",
+      "card": "Tarjeta",
+      "pse": "PSE"
+    },
+    "invoiceForm": {
+      "description": "El cobro se factura al propietario actual de la unidad.",
+      "unitLabel": "Unidad",
+      "unitPlaceholder": "Selecciona una unidad",
+      "typeLabel": "Tipo de cobro",
+      "typePlaceholder": "Selecciona un tipo",
+      "descriptionLabel": "Descripción",
+      "descriptionPlaceholder": "Ej. Cuota de administración, agosto",
+      "periodLabel": "Mes de facturación",
+      "periodPlaceholder": "Selecciona una fecha del mes",
+      "amountLabel": "Monto",
+      "amountPlaceholder": "Ej. 350000",
+      "dueLabel": "Fecha de vencimiento",
+      "duePlaceholder": "Selecciona una fecha",
+      "submit": "Crear cobro",
+      "submitting": "Creando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "invalidAmount": "Ingresa un monto mayor que cero, con máximo dos decimales.",
+        "tooLong": "Este texto es demasiado largo.",
+        "dueBeforePeriod": "La fecha de vencimiento no puede ser anterior al mes de facturación."
+      }
+    },
+    "paymentForm": {
+      "amountLabel": "Monto",
+      "amountPlaceholder": "Ej. 350000",
+      "dateLabel": "Fecha del pago",
+      "datePlaceholder": "Selecciona una fecha",
+      "methodLabel": "Método",
+      "methodPlaceholder": "Selecciona un método",
+      "referenceLabel": "Referencia (opcional)",
+      "referencePlaceholder": "Ej. número de transferencia",
+      "submit": "Registrar pago",
+      "submitting": "Guardando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "invalidAmount": "Ingresa un monto mayor que cero, con máximo dos decimales.",
+        "tooLong": "Este texto es demasiado largo."
+      }
+    },
+    "errors": {
+      "en": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that unit or invoice.",
+        "CONFLICT": "This conflicts with existing data. The invoice may already be paid or voided.",
+        "DUPLICATE_ENTRY": "That record already exists.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now. Check that the payment doesn't exceed the balance.",
+        "NO_OWNER": "This unit has no current owner, so it can't be billed yet.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      },
+      "es": {
+        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+        "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+        "FORBIDDEN": "No tienes permiso para hacer esto.",
+        "NOT_FOUND": "No encontramos esa unidad o factura.",
+        "CONFLICT": "Esto entra en conflicto con datos existentes. Puede que la factura ya esté pagada o anulada.",
+        "DUPLICATE_ENTRY": "Ese registro ya existe.",
+        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento. Revisa que el pago no supere el saldo.",
+        "NO_OWNER": "Esta unidad no tiene propietario actual, así que todavía no se le puede facturar.",
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+      }
     }
   }
 }

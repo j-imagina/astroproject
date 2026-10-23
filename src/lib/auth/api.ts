@@ -24,6 +24,10 @@ import {
   type OwnerUnit,
   type Owner,
   type Invoice,
+  type InvoiceType,
+  type InvoiceStatus,
+  type CreateInvoiceInput,
+  type CreatePaymentInput,
   type Payment,
   type CommonArea,
   type CreateCommonAreaInput,
@@ -45,6 +49,7 @@ import {
   type CreateCondominiumInput,
   type UpdateCondominiumInput,
   type CondominiumSettings,
+  type Language,
   type UpdateCondominiumSettingsInput,
   type ClaimableCode,
   type PersonTourProgress,
@@ -218,6 +223,12 @@ export async function getCondominiumSettings(
   condominiumId: string
 ): Promise<CondominiumSettings> {
   return apiFetch<CondominiumSettings>(`/api/condominiums/${condominiumId}/settings`, { accessToken });
+}
+
+/** Languages the interface supports. Public, so the token is optional. */
+export async function listLanguages(accessToken?: string): Promise<Language[]> {
+  const { items } = await apiFetch<ApiList<Language>>("/api/languages?pageSize=100", { accessToken });
+  return items;
 }
 
 /** Turns modules on/off for a condominium — only send the fields the admin actually changed. */
@@ -540,7 +551,7 @@ export async function listOwnerUnitsForUnit(
   unitId: string
 ): Promise<OwnerUnit[]> {
   const query = new URLSearchParams({ unitId, pageSize: "100" });
-  const { items } = await apiFetch<ApiList<OwnerUnit>>(`/api/owner-units?${query}`, {
+  const { items } = await apiFetch<ApiList<OwnerUnit>>(`/api/owner-contracts?${query}`, {
     accessToken,
   });
   return items;
@@ -556,7 +567,7 @@ export async function closeOwnerUnit(
   ownerUnitId: string,
   soldOn: string
 ): Promise<OwnerUnit> {
-  return apiFetch<OwnerUnit>(`/api/owner-units/${ownerUnitId}`, {
+  return apiFetch<OwnerUnit>(`/api/owner-contracts/${ownerUnitId}`, {
     method: "PATCH",
     body: { soldOn },
     accessToken,
@@ -576,6 +587,51 @@ export async function listPaymentsForInvoice(
   const query = new URLSearchParams({ invoiceId, pageSize: "100" });
   const { items } = await apiFetch<ApiList<Payment>>(`/api/payments?${query}`, { accessToken });
   return items;
+}
+
+export type InvoiceFilters = {
+  condominiumId: string;
+  unitId?: string;
+  status?: InvoiceStatus;
+  page?: number;
+  pageSize?: number;
+};
+
+/** One page of a condominium's invoices. condominiumId is required by the API for this list. */
+export async function listInvoices(
+  accessToken: string,
+  filters: InvoiceFilters
+): Promise<ApiList<Invoice>> {
+  const query = new URLSearchParams({
+    condominiumId: filters.condominiumId,
+    page: String(filters.page ?? 1),
+    pageSize: String(filters.pageSize ?? 20),
+  });
+  if (filters.unitId) query.set("unitId", filters.unitId);
+  if (filters.status) query.set("status", filters.status);
+  return apiFetch<ApiList<Invoice>>(`/api/invoices?${query}`, { accessToken });
+}
+
+export async function createInvoice(accessToken: string, input: CreateInvoiceInput): Promise<Invoice> {
+  return apiFetch<Invoice>("/api/invoices", { method: "POST", body: input, accessToken });
+}
+
+export async function updateInvoice(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateInvoiceInput>
+): Promise<Invoice> {
+  return apiFetch<Invoice>(`/api/invoices/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+export async function listInvoiceTypes(accessToken: string, condominiumId: string): Promise<InvoiceType[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<InvoiceType>>(`/api/invoice-types?${query}`, { accessToken });
+  return items;
+}
+
+export async function createPayment(accessToken: string, input: CreatePaymentInput): Promise<Payment> {
+  return apiFetch<Payment>("/api/payments", { method: "POST", body: input, accessToken });
 }
 
 export async function listCommonAreas(

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { getActiveSpace, getCondominium, getCondominiumSettings, getCondominiumSummary } from "@/lib/auth/dal";
+import { getActiveSpace, getCondominium, getCondominiumSettings, getCondominiumSummary, getLanguages } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { Forbidden } from "@/components/ui/forbidden";
 import { SettingsView } from "./settings-view";
@@ -41,10 +41,11 @@ export default async function SettingsPage({
     return <Forbidden />;
   }
 
-  const [ condominium, settings, summary ] = await Promise.all([
+  const [ condominium, settings, summary, languages ] = await Promise.all([
     getCondominium(activeSpace.condominiumId),
     getCondominiumSettings(activeSpace.condominiumId),
     getCondominiumSummary(activeSpace.condominiumId),
+    getLanguages(),
   ]);
 
   if (!condominium) {
@@ -54,7 +55,7 @@ export default async function SettingsPage({
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
-      <SettingsView condominium={condominium} initialSettings={settings} summary={summary} />
+      <SettingsView condominium={condominium} initialSettings={settings} summary={summary} languages={languages} />
     </div>
   );
 }

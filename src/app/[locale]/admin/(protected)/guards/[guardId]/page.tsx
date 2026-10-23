@@ -7,6 +7,7 @@ import {
   getGuard,
   getGuardAssignments,
   getGuardClockEvents,
+  getCondominiumSettings,
   getPerson,
   getPermissions,
   getShiftTemplates,
@@ -53,13 +54,14 @@ export default async function GuardDetailPage({
     return null;
   }
 
-  const [ person, shiftTemplates, assignments, clockEvents, permissions, user ] = await Promise.all([
+  const [ person, shiftTemplates, assignments, clockEvents, permissions, user, settings ] = await Promise.all([
     getPerson(guard.personId),
     getShiftTemplates(activeSpace.condominiumId),
     getGuardAssignments(guardId),
     getGuardClockEvents(guardId),
     getPermissions(),
     getCurrentUser(),
+    getCondominiumSettings(activeSpace.condominiumId),
   ]);
 
   const isOwnRecord = Boolean(user?.person && user.person.id === guard.personId);
@@ -80,6 +82,7 @@ export default async function GuardDetailPage({
         initialAssignments={assignments}
         initialClockEvents={clockEvents}
         todayAssignmentId={todayAssignment?.id}
+        formatClock={settings?.formatClock ?? 12}
         canUpdateGuard={guardPermissions?.update ?? false}
         canCreateAssignment={guardPermissions?.create ?? false}
         canDeleteAssignment={guardPermissions?.delete ?? false}

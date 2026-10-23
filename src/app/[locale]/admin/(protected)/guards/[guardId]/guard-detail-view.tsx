@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations, useFormatter, useLocale } from "next-intl";
+import { formatTimeRange } from "@/lib/format-time";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
@@ -47,6 +48,7 @@ export function GuardDetailView({
   initialAssignments,
   initialClockEvents,
   todayAssignmentId,
+  formatClock,
   canUpdateGuard,
   canCreateAssignment,
   canDeleteAssignment,
@@ -59,6 +61,8 @@ export function GuardDetailView({
   initialClockEvents: GuardClockEvent[];
   /** The assignment covering today, which clock events are recorded against. */
   todayAssignmentId?: string;
+  /** Clock format for times shown on this page: 12 or 24 hours. */
+  formatClock: 12 | 24;
   canUpdateGuard: boolean;
   canCreateAssignment: boolean;
   canDeleteAssignment: boolean;
@@ -66,6 +70,8 @@ export function GuardDetailView({
 }) {
   const t = useTranslations("GuardsPage");
   const format = useFormatter();
+  const locale = useLocale();
+  const timeRange = (start: string, end: string) => formatTimeRange(start, end, formatClock, locale);
   const [ guard, setGuard ] = useState<Guard>(initialGuard);
   const [ assignments, setAssignments ] = useState<GuardAssignment[]>(initialAssignments);
   const [ clockEvents, setClockEvents ] = useState<GuardClockEvent[]>(initialClockEvents);
@@ -89,7 +95,8 @@ export function GuardDetailView({
     .slice(0, RECENT_EVENTS);
 
   const formatDate = (value: string) => format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "medium" });
-  const formatInstant = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
+  const formatInstant = (value: string) =>
+    format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short", hour12: formatClock === 12 });
 
   /** Known API codes get their own message; anything else falls back to the generic one. */
   const errorText = (code: ApiErrorCode, scope: "clockErrors" | "listErrors" | "assignmentForm.errors") => {
@@ -156,7 +163,7 @@ export function GuardDetailView({
       placeholder: t("assignmentForm.shiftPlaceholder"),
       type: "select",
       icon: <Icon name="clock" size={18} strokeWidth={1.75} />,
-      options: shiftTemplates.map((s) => ({ value: s.id, label: `${s.name} (${s.startTime}–${s.endTime})` })),
+      options: shiftTemplates.map((s) => ({ value: s.id, label: `${s.name} (${timeRange(s.startTime, s.endTime)})` })),
     },
     {
       name: "startDate",
@@ -308,7 +315,7 @@ export function GuardDetailView({
                       {template ? (
                         <span className="flex items-center gap-2 whitespace-nowrap text-text-primary">
                           <Icon name="clock" size={16} strokeWidth={1.75} className="text-brand-700" />
-                          {template.name} · {template.startTime}–{template.endTime}
+                          {template.name} · {timeRange(template.startTime, template.endTime)}
                         </span>
                       ) : (
                         <span className="text-text-secondary">—</span>

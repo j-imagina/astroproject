@@ -1,0 +1,140 @@
+"use server";
+
+import {
+  createInvoice as apiCreateInvoice,
+  createPayment as apiCreatePayment,
+  getOwner as apiGetOwner,
+  listOwnerUnitsForUnit as apiListOwnerUnitsForUnit,
+  listPaymentsForInvoice as apiListPaymentsForInvoice,
+  updateInvoice as apiUpdateInvoice,
+} from "@/lib/auth/api";
+import { getSessionCookie } from "@/lib/auth/session";
+import {
+  ApiClientError,
+  type ApiErrorCode,
+  type Invoice,
+  type Payment,
+  type PaymentMethod,
+  type ValidationErrorDetails,
+} from "@/lib/auth/types";
+import type { ZodError } from "zod";
+import { invoiceSchema, paymentSchema } from "./validation";
+
+/** Codes the UI translates. NO_OWNER is raised here, when a unit has no current owner to bill. */
+export type BillingErrorCode = ApiErrorCode | "NO_OWNER";
+
+type Failure = { error?: BillingErrorCode; fields?: string[] };
+
+function validationFailure(zodError: ZodError): Failure {
+  return { error: "VALIDATION_ERROR", fields: Object.keys(zodError.flatten().fieldErrors) };
+}
+
+function apiFailure(err: unknown): Failure {
+  if (!(err instanceof ApiClientError)) return { error: "INTERNAL_ERROR" };
+
+  const fields =
+    err.code === "VALIDATION_ERROR"
+      ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
+      : undefined;
+  return { error: err.code, fields };
+}
+
+/** First day of the month for a "YYYY-MM-DD" value. Billing periods are always whole months. */
+function firstOfMonth(date: string): string {
+  return `${date.slice(0, 7)}-01`;
+}
+
+export type InvoiceResult = Failure & { invoice?: Invoice };
+
+export async function createInvoiceAction(formData: FormData): Promise<InvoiceResult> {
+  const parsed = invoiceSchema.safeParse({
+    unitId: formData.get("unitId"),
+    invoiceTypeId: formData.get("invoiceTypeId"),
+    description: formData.get("description"),
+    billingPeriod: formData.get("billingPeriod"),
+    amount: formData.get("amount"),
+    dueOn: formData.get("dueOn"),
+  });
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+
+  try {
+    // An invoice is billed to whoever currently owns the unit: the owner link with no sale date.
+    const ownerLinks = await apiListOwnerUnitsForUnit(session.accessToken, parsed.data.unitId);
+    const currentOwner = ownerLinks.find((link) => !link.soldOn);
+    if (!currentOwner) return { error: "NO_OWNER" };
+
+    // Units not yet sold sit under the condominium's placeholder owner, which must never be billed.
+    const owner = await apiGetOwner(session.accessToken, currentOwner.ownerId);
+    if (owner.isPlaceholder) return { error: "NO_OWNER" };
+
+    const invoice = await apiCreateInvoice(session.accessToken, {
+      unitId: parsed.data.unitId,
+      ownerId: owner.id,
+      invoiceTypeId: parsed.data.invoiceTypeId,
+      description: parsed.data.description,
+      billingPeriod: firstOfMonth(parsed.data.billingPeriod),
+      amount: Number(parsed.data.amount),
+      dueOn: parsed.data.dueOn,
+    });
+    return { invoice };
+  } catch (err) {
+    return apiFailure(err);
+  }
+}
+
+export type PaymentResult = Failure & { payment?: Payment };
+
+export async function registerPaymentAction(invoiceId: string, formData: FormData): Promise<PaymentResult> {
+  const parsed = paymentSchema.safeParse({
+    amount: formData.get("amount"),
+    paidAt: formData.get("paidAt"),
+    paymentMethod: formData.get("paymentMethod"),
+    reference: formData.get("reference") || undefined,
+  });
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+
+  try {
+    const payment = await apiCreatePayment(session.accessToken, {
+      invoiceId,
+      amount: Number(parsed.data.amount),
+      paidAt: parsed.data.paidAt,
+      paymentMethod: parsed.data.paymentMethod as PaymentMethod,
+      reference: parsed.data.reference || undefined,
+    });
+    return { payment };
+  } catch (err) {
+    return apiFailure(err);
+  }
+}
+
+/** Voiding keeps the invoice on record, so it's a status change rather than a delete. */
+export async function voidInvoiceAction(invoiceId: string): Promise<InvoiceResult> {
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+
+  try {
+    const invoice = await apiUpdateInvoice(session.accessToken, invoiceId, { status: "voided" });
+    return { invoice };
+  } catch (err) {
+    return apiFailure(err);
+  }
+}
+
+export type PaymentListResult = Failure & { payments?: Payment[] };
+
+export async function listPaymentsAction(invoiceId: string): Promise<PaymentListResult> {
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+
+  try {
+    return { payments: await apiListPaymentsForInvoice(session.accessToken, invoiceId) };
+  } catch (err) {
+    return apiFailure(err);
+  }
+}

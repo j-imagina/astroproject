@@ -2010,6 +2010,138 @@
     "modules": {
       "title": "Modules",
       "description": "Turn your condominium's modules on or off. Changes save instantly."
+    },
+    "display": {
+      "title": "Display",
+      "description": "How times and language appear for this condominium.",
+      "clockLabel": "Clock format",
+      "clock12": "12 h",
+      "clock24": "24 h",
+      "clockHint": "Used for shift times and clock records.",
+      "languageLabel": "Condominium language",
+      "languageHint": "Language of the condominium's content. Your interface language follows your own choice."
+    }
+  },
+  "BillingPage": {
+    "title": "Billing",
+    "description": "Charges, balances, and payments by unit.",
+    "addInvoice": "New charge",
+    "stats": {
+      "pending": "Pending",
+      "overdue": "Overdue"
+    },
+    "filters": {
+      "unit": "Unit",
+      "status": "Status",
+      "allUnits": "All units",
+      "allStatuses": "All statuses"
+    },
+    "status": {
+      "pending": "Pending",
+      "overdue": "Overdue",
+      "partial_payment": "Partial payment",
+      "paid": "Paid",
+      "voided": "Voided"
+    },
+    "table": {
+      "unit": "Unit",
+      "concept": "Concept",
+      "period": "Period",
+      "amount": "Amount",
+      "dueOn": "Due",
+      "status": "Status",
+      "actions": "Actions",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "showing": "Showing {count} of {total} charges"
+    },
+    "unknownUnit": "Unit unavailable",
+    "empty": {
+      "title": "No charges yet",
+      "description": "Create a charge for a unit to start billing.",
+      "filteredTitle": "No charges match",
+      "filteredDescription": "Try another unit or status."
+    },
+    "actions": {
+      "registerPayment": "Register payment",
+      "void": "Void",
+      "confirmVoid": "Void this charge? It stays on record as voided.",
+      "viewPayments": "Payments",
+      "hidePayments": "Hide payments",
+      "noPayments": "No payments recorded yet.",
+      "loadingPayments": "Loading payments…"
+    },
+    "method": {
+      "cash": "Cash",
+      "bank_transfer": "Bank transfer",
+      "card": "Card",
+      "pse": "PSE"
+    },
+    "invoiceForm": {
+      "description": "The charge is billed to the unit's current owner.",
+      "unitLabel": "Unit",
+      "unitPlaceholder": "Select a unit",
+      "typeLabel": "Charge type",
+      "typePlaceholder": "Select a type",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "e.g. Administration fee, August",
+      "periodLabel": "Billing month",
+      "periodPlaceholder": "Select a date in the month",
+      "amountLabel": "Amount",
+      "amountPlaceholder": "e.g. 350000",
+      "dueLabel": "Due date",
+      "duePlaceholder": "Select a date",
+      "submit": "Create charge",
+      "submitting": "Creating…",
+      "validation": {
+        "required": "This field is required.",
+        "invalidAmount": "Enter an amount greater than zero, with at most two decimals.",
+        "tooLong": "This text is too long.",
+        "dueBeforePeriod": "The due date can't be before the billing month."
+      }
+    },
+    "paymentForm": {
+      "amountLabel": "Amount",
+      "amountPlaceholder": "e.g. 350000",
+      "dateLabel": "Payment date",
+      "datePlaceholder": "Select a date",
+      "methodLabel": "Method",
+      "methodPlaceholder": "Select a method",
+      "referenceLabel": "Reference (optional)",
+      "referencePlaceholder": "e.g. transfer number",
+      "submit": "Register payment",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required.",
+        "invalidAmount": "Enter an amount greater than zero, with at most two decimals.",
+        "tooLong": "This text is too long."
+      }
+    },
+    "errors": {
+      "en": {
+        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+        "VALIDATION_ERROR": "Check the fields and try again.",
+        "UNAUTHORIZED": "Your session has expired. Please log in again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "NOT_FOUND": "We couldn't find that unit or invoice.",
+        "CONFLICT": "This conflicts with existing data. The invoice may already be paid or voided.",
+        "DUPLICATE_ENTRY": "That record already exists.",
+        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now. Check that the payment doesn't exceed the balance.",
+        "NO_OWNER": "This unit has no current owner, so it can't be billed yet.",
+        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
+      },
+      "es": {
+        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+        "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+        "FORBIDDEN": "No tienes permiso para hacer esto.",
+        "NOT_FOUND": "No encontramos esa unidad o factura.",
+        "CONFLICT": "Esto entra en conflicto con datos existentes. Puede que la factura ya esté pagada o anulada.",
+        "DUPLICATE_ENTRY": "Ese registro ya existe.",
+        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento. Revisa que el pago no supere el saldo.",
+        "NO_OWNER": "Esta unidad no tiene propietario actual, así que todavía no se le puede facturar.",
+        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+      }
     }
   }
 }

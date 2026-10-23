@@ -11,6 +11,7 @@ import {
   getUnit as apiGetUnit,
   getCondominium as apiGetCondominium,
   getCondominiumSettings as apiGetCondominiumSettings,
+  listLanguages as apiListLanguages,
   listUnitOccupancy as apiListUnitOccupancy,
   listUnitAccountStatus as apiListUnitAccountStatus,
   countVehiclesForUnit as apiCountVehiclesForUnit,
@@ -22,6 +23,8 @@ import {
   listOwnerUnitsForUnit as apiListOwnerUnitsForUnit,
   getOwner as apiGetOwner,
   listInvoicesForUnit as apiListInvoicesForUnit,
+  listInvoices as apiListInvoices,
+  listInvoiceTypes as apiListInvoiceTypes,
   listPaymentsForInvoice as apiListPaymentsForInvoice,
   listCommonAreas as apiListCommonAreas,
   getCommonArea as apiGetCommonArea,
@@ -73,6 +76,7 @@ import type {
   PersonRole,
   Condominium,
   CondominiumSettings,
+  Language,
   Pet,
   PetType,
   Permissions,
@@ -84,6 +88,8 @@ import type {
   ShiftTemplate,
   GuardAssignment,
   GuardClockEvent,
+  InvoiceType,
+  InvoiceStatus,
 } from "./types";
 
 /**
@@ -224,6 +230,15 @@ export const getCondominium = cache(async (id: string): Promise<Condominium | nu
 });
 
 /** Which optional modules (pets, vehicles, parking, ...) are enabled for a condominium. */
+/** Languages the interface supports, for the language picker. Empty when the API is unreachable. */
+export const getLanguages = cache(async (): Promise<Language[]> => {
+  try {
+    return await apiListLanguages();
+  } catch {
+    return [];
+  }
+});
+
 export const getCondominiumSettings = cache(async (condominiumId: string): Promise<CondominiumSettings | null> => {
   const session = await getSessionCookie();
   if (!session) return null;
@@ -635,6 +650,38 @@ export const getInvoicesForUnit = cache(async (unitId: string): Promise<Invoice[
 
   try {
     return await apiListInvoicesForUnit(session.accessToken, unitId);
+  } catch {
+    return [];
+  }
+});
+
+/** One page of a condominium's invoices, optionally narrowed to a unit or status. */
+export const getInvoicePage = cache(
+  async (
+    condominiumId: string,
+    page: number,
+    unitId?: string,
+    status?: InvoiceStatus
+  ): Promise<{ items: Invoice[]; total: number; pageSize: number }> => {
+    const session = await getSessionCookie();
+    if (!session) return { items: [], total: 0, pageSize: 20 };
+
+    try {
+      const result = await apiListInvoices(session.accessToken, { condominiumId, page, unitId, status });
+      return { items: result.items, total: result.pagination.total, pageSize: result.pagination.pageSize };
+    } catch {
+      return { items: [], total: 0, pageSize: 20 };
+    }
+  }
+);
+
+/** The condominium's charge types (administration fee, fines, etc.). */
+export const getInvoiceTypes = cache(async (condominiumId: string): Promise<InvoiceType[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+
+  try {
+    return await apiListInvoiceTypes(session.accessToken, condominiumId);
   } catch {
     return [];
   }

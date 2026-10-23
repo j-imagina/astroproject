@@ -92,3 +92,29 @@ export async function updateMyCondominiumSettingsAction(
     return { error: code };
   }
 }
+
+export type UpdateMyDisplaySettingsResult = { error?: ApiErrorCode; settings?: CondominiumSettings };
+
+/** Clock format and the condominium language. Same rules as the module toggles: the active condominium only, admins only. */
+export async function updateMyDisplaySettingsAction(updates: {
+  formatClock?: 12 | 24;
+  language?: string;
+}): Promise<UpdateMyDisplaySettingsResult> {
+  const activeSpace = await getActiveSpace();
+  if (!activeSpace || activeSpace.role !== "admin") {
+    return { error: "FORBIDDEN" };
+  }
+
+  const session = await getSessionCookie();
+  if (!session) {
+    return { error: "UNAUTHORIZED" };
+  }
+
+  try {
+    const settings = await apiUpdateCondominiumSettings(session.accessToken, activeSpace.condominiumId, updates);
+    return { settings };
+  } catch (err) {
+    const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
+    return { error: code };
+  }
+}

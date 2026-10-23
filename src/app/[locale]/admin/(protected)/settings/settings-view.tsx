@@ -7,13 +7,14 @@ import type { IconName } from "lucide-react/dynamic";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { Switch } from "@/components/ui/switch";
+import { SelectField } from "@/components/ui/select-field";
 import { PageHeader } from "@/components/ui/page-header";
 import { BuildingIllustration } from "@/components/ui/building-illustration";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
-import type { ApiErrorCode, Condominium, CondominiumSettings, CondominiumSummary } from "@/lib/auth/types";
+import type { ApiErrorCode, Condominium, CondominiumSettings, CondominiumSummary, Language } from "@/lib/auth/types";
 import { CONDOMINIUM_MODULE_KEYS } from "@/lib/auth/types";
-import { updateMyCondominiumAction, updateMyCondominiumSettingsAction } from "./actions";
+import { updateMyCondominiumAction, updateMyCondominiumSettingsAction, updateMyDisplaySettingsAction } from "./actions";
 
 type ModuleKey = (typeof CONDOMINIUM_MODULE_KEYS)[number];
 
@@ -31,10 +32,12 @@ export function SettingsView({
   condominium: initialCondominium,
   initialSettings,
   summary,
+  languages,
 }: {
   condominium: Condominium;
   initialSettings: CondominiumSettings | null;
   summary: CondominiumSummary | null;
+  languages: Language[];
 }) {
   const t = useTranslations("SettingsPage");
   const tOnboarding = useTranslations("AdminPage.onboarding");
@@ -47,6 +50,8 @@ export function SettingsView({
   const [ pendingModule, setPendingModule ] = useState<ModuleKey | null>(null);
   const [ isSaving, startSaving ] = useTransition();
   const [ , startToggle ] = useTransition();
+  const [ isSavingDisplay, startDisplay ] = useTransition();
+  const [ displayError, setDisplayError ] = useState<ApiErrorCode | undefined>();
 
   // A missing settings row means every module is enabled (backend default).
   const moduleValue = (key: ModuleKey): boolean => settings?.[ key ] ?? true;
@@ -87,6 +92,23 @@ export function SettingsView({
       }
       setSettings(result.settings);
       // Re-render the layout so the sidebar/search drop (or bring back) the module.
+      router.refresh();
+    });
+  };
+
+  const clockFormat = settings?.formatClock ?? 12;
+  const languageValue = settings?.language ?? "es";
+
+  const handleDisplay = (updates: { formatClock?: 12 | 24; language?: string }) => {
+    setDisplayError(undefined);
+    startDisplay(async () => {
+      const result = await updateMyDisplaySettingsAction(updates);
+      if (result.error || !result.settings) {
+        setDisplayError(result.error ?? "INTERNAL_ERROR");
+        return;
+      }
+      setSettings(result.settings);
+      // Other pages read the clock format from the server, so refresh them too.
       router.refresh();
     });
   };
@@ -176,6 +198,60 @@ export function SettingsView({
               </motion.p>
             )}
           </AnimatePresence>
+        </section>
+
+        {/* Presentation */}
+        <section className="dash-card rounded-[28px] p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="globe" size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-heading text-xl font-bold text-brand-900">{t("display.title")}</h2>
+              <p className="text-sm text-text-secondary">{t("display.description")}</p>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-text-primary">{t("display.clockLabel")}</span>
+              <div className="inline-flex w-fit rounded-pill border border-border bg-surface-0 p-1" role="group" aria-label={t("display.clockLabel")}>
+                {([ 12, 24 ] as const).map((format) => (
+                  <button
+                    key={format}
+                    type="button"
+                    aria-pressed={clockFormat === format}
+                    disabled={isSavingDisplay}
+                    onClick={() => clockFormat !== format && handleDisplay({ formatClock: format })}
+                    className={
+                      "rounded-pill px-4 py-1.5 text-sm font-semibold transition-colors " +
+                      (clockFormat === format ? "bg-brand-700 text-white" : "text-text-secondary hover:text-text-primary")
+                    }
+                  >
+                    {format === 12 ? t("display.clock12") : t("display.clock24")}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-text-secondary">{t("display.clockHint")}</p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <SelectField
+                variant="field"
+                label={t("display.languageLabel")}
+                value={languageValue}
+                onChange={(value) => handleDisplay({ language: value })}
+                options={languages.map((language) => ({ value: language.code, label: language.name }))}
+              />
+              <p className="text-xs text-text-secondary">{t("display.languageHint")}</p>
+            </div>
+
+            {displayError && (
+              <p className="rounded-element bg-bg-danger px-4 py-3 text-sm text-text-danger">
+                {errorMessage(displayError)}
+              </p>
+            )}
+          </div>
         </section>
 
         {/* Modules */}

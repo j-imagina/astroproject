@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
+import {
+  getActiveSpace,
+  getInvoicePage,
+  getInvoiceTypes,
+  getTowers,
+  getUnitsForTower,
+} from "@/lib/auth/dal";
+import type { InvoiceStatus } from "@/lib/auth/types";
+import { buildMetadata } from "@/lib/seo/build-metadata";
+import { BillingView, type UnitOption } from "./billing-view";
+import { INVOICE_STATUSES } from "./constants";
+import type { Locale } from "@/i18n/routing";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: Locale }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "BillingPage" });
+
+  return buildMetadata({
+    locale,
+    title: t("title"),
+    description: t("description"),
+    path: "/admin/billing",
+    noIndex: true,
+  });
+}
+
+function asStatus(value: string | undefined): InvoiceStatus | undefined {
+  return INVOICE_STATUSES.find((status) => status === value);
+}
+
+export default async function BillingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{ unitId?: string; status?: string; page?: string }>;
+}) {
+  const { locale } = await params;
+  const query = await searchParams;
+  const activeSpace = await getActiveSpace();
+
+  // Billing is an admin tool: owners and residents see their charges on their unit pages.
+  if (!activeSpace || activeSpace.role !== "admin") {
+    redirect({ href: "/admin", locale });
+    return null;
+  }
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const unitId = query.unitId || undefined;
+  const status = asStatus(query.status);
+
+  const [ towers, invoiceTypes ] = await Promise.all([
+    getTowers(activeSpace.condominiumId),
+    getInvoiceTypes(activeSpace.condominiumId),
+  ]);
+
+  const unitsByTower = await Promise.all(
+    towers.map(async (tower) => ({ tower, units: await getUnitsForTower(tower.id) }))
+  );
+  const units: UnitOption[] = unitsByTower.flatMap(({ tower, units: towerUnits }) =>
+    towerUnits.map((unit) => ({ id: unit.id, label: `${tower.name} · ${unit.number}` }))
+  );
+
+  // The API filters by condominium, so only this condominium's invoices come back.
+  const invoicePage = await getInvoicePage(activeSpace.condominiumId, page, unitId, status);
+
+  return (
+    <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <BillingView
+        invoices={invoicePage.items}
+        total={invoicePage.total}
+        page={page}
+        pageSize={invoicePage.pageSize}
+        units={units}
+        invoiceTypes={invoiceTypes}
+        unitId={unitId}
+        status={status}
+        canManage
+      />
+    </div>
+  );
+}

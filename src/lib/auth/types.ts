@@ -233,7 +233,18 @@ export type CondominiumSettings = {
   commonAreasEnabled: boolean;
   supportTicketsEnabled: boolean;
   visitorsEnabled: boolean;
+  /** Clock format for times shown to people: 12 or 24 hours. */
+  formatClock: 12 | 24;
+  /** Language code from GET /api/languages, e.g. "es". */
+  language: string;
   updatedAt: string;
+};
+
+/** Row from GET /api/languages. The list is public. */
+export type Language = {
+  code: string;
+  name: string;
+  createdAt: string;
 };
 
 /** Body of PATCH /api/condominiums/:id/settings — every field optional, only send what changed from the default (all-enabled). */
@@ -584,7 +595,7 @@ export type Owner = {
   isPlaceholder?: boolean;
 };
 
-/** Shape of a row from GET /api/owner-units?unitId=... */
+/** Shape of a row from GET /api/owner-contracts?unitId=... (the ownership link between an owner and a unit). */
 export type OwnerUnit = {
   id: string;
   ownerId: string;
@@ -598,6 +609,7 @@ export type InvoiceStatus = "pending" | "paid" | "overdue" | "partial_payment" |
 /** Shape of a row from GET /api/invoices?unitId=... */
 export type Invoice = {
   id: string;
+  condominiumId: string;
   unitId: string;
   ownerId: string;
   invoiceTypeId: string;
@@ -615,6 +627,36 @@ export type PaymentMethod = "cash" | "bank_transfer" | "card" | "pse";
 /** Shape of a row from GET /api/payments?invoiceId=... */
 export type Payment = {
   id: string;
+  invoiceId: string;
+  amount: number;
+  paidAt?: string;
+  paymentMethod?: PaymentMethod;
+  reference?: string;
+};
+
+/** Shape of a row from GET /api/invoice-types?condominiumId=... Per-condominium catalog of charge types. */
+export type InvoiceType = {
+  id: string;
+  condominiumId: string;
+  code?: string | null;
+  name: string;
+  isActive: boolean;
+};
+
+export type CreateInvoiceInput = {
+  unitId: string;
+  ownerId: string;
+  invoiceTypeId: string;
+  description: string;
+  /** First day of the billed month, "YYYY-MM-DD". */
+  billingPeriod: string;
+  amount: number;
+  issuedOn?: string;
+  dueOn: string;
+  status?: InvoiceStatus;
+};
+
+export type CreatePaymentInput = {
   invoiceId: string;
   amount: number;
   paidAt?: string;

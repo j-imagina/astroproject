@@ -8,6 +8,7 @@ import {
   getPerson,
   getPermissions,
   getShiftTemplates,
+  getCondominiumSettings,
 } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { SchedulesView, type GuardOption } from "./schedules-view";
@@ -44,10 +45,11 @@ export default async function SchedulesPage({
   }
 
   const t = await getTranslations({ locale, namespace: "SchedulesPage" });
-  const [ guards, shiftTemplates, permissions ] = await Promise.all([
+  const [ guards, shiftTemplates, permissions, settings ] = await Promise.all([
     getGuards(activeSpace.condominiumId),
     getShiftTemplates(activeSpace.condominiumId),
     getPermissions(),
+    getCondominiumSettings(activeSpace.condominiumId),
   ]);
 
   const guardOptions: GuardOption[] = await Promise.all(
@@ -77,6 +79,7 @@ export default async function SchedulesPage({
           afternoon: t("defaults.afternoon"),
           night: t("defaults.night"),
         }}
+        formatClock={settings?.formatClock ?? 12}
         canCreate={guardPermissions?.create ?? false}
         canUpdate={guardPermissions?.update ?? false}
         canDelete={guardPermissions?.delete ?? false}
