@@ -3,19 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Icon } from "@/components/ui/icon";
-import { usePathname, useRouter } from "@/i18n/navigation";
-import { routing, type Locale } from "@/i18n/routing";
-
-const LOCALE_LABELS: Record<Locale, string> = {
-  en: "English",
-  es: "Español",
-};
+import { routing, LOCALE_LABELS, type Locale } from "@/i18n/routing";
+import { useSwitchLocale } from "./use-switch-locale";
 
 export function LanguageSwitcher({ locale }: { locale: Locale }) {
   const [ open, setOpen ] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
-  const router = useRouter();
+  const switchLocale = useSwitchLocale();
 
   useEffect(() => {
     if (!open) return;
@@ -37,8 +31,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
 
   const handleSelect = (nextLocale: Locale) => {
     setOpen(false);
-    if (nextLocale === locale) return;
-    router.replace(pathname, { locale: nextLocale });
+    switchLocale(nextLocale);
   };
 
   return (

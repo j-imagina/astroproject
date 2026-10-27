@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { cn } from "@/lib/cn";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -860,6 +861,7 @@ function ReservationsSection({
   formatDate: (value?: string) => string;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const { timeRange } = useTimeFormat();
   if (reservations.length === 0) {
     return <EmptyState icon={<Icon name="inbox" size={26} strokeWidth={1.5} />} title={t("unitDetail.empty.reservations")} surface="element" />;
   }
@@ -893,7 +895,7 @@ function ReservationsSection({
               </div>
             </td>
             <td className={cn(tableCellClass, "text-sm text-text-secondary")}>
-              {formatDate(reservation.reservationDate)} · {reservation.startTime}–{reservation.endTime}
+              {formatDate(reservation.reservationDate)} · {timeRange(reservation.startTime, reservation.endTime)}
             </td>
             <td className={tableCellClass}>
               <StatusPill tone={RESERVATION_STATUS_TONE[ reservation.status ]}>

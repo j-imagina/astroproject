@@ -4,6 +4,7 @@ import { countSpaces, getActiveSpace, getCondominiumSettings, getCurrentUser, ge
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { MobileNavProvider } from "./mobile-nav";
+import { DisplayPreferencesProvider } from "@/components/ui/display-preferences";
 import type { Locale } from "@/i18n/routing";
 
 export default async function AdminLayout({
@@ -35,33 +36,35 @@ export default async function AdminLayout({
     activeSpace && activeSpace.role !== "platform" ? await getCondominiumSettings(activeSpace.condominiumId) : null;
 
   return (
-    <MobileNavProvider>
-      {/* The document scrolls; the sidebar is fixed on desktop and the topbar sticks to the top. */}
-      <div className="app-canvas flex min-h-screen flex-1 flex-col p-4">
-        <Sidebar isSuperAdmin={user?.isSuperAdmin ?? false} activeSpace={activeSpace} settings={settings} />
-        <div className="flex min-w-0 flex-1 flex-col gap-5 lg:pl-[270px]">
-          <div className="sticky top-0 z-20 -mt-4 bg-gradient-to-b from-[#e7eff5] from-60% to-transparent pt-4 pb-1">
-            <Topbar
-              locale={locale}
-              user={user}
-              activeSpace={activeSpace}
-              hasMultipleSpaces={hasMultipleSpaces}
-              settings={settings}
-            />
+    <DisplayPreferencesProvider formatClock={settings?.formatClock ?? 12}>
+      <MobileNavProvider>
+        {/* The document scrolls; the sidebar is fixed on desktop and the topbar sticks to the top. */}
+        <div className="app-canvas flex min-h-screen flex-1 flex-col p-4">
+          <Sidebar isSuperAdmin={user?.isSuperAdmin ?? false} activeSpace={activeSpace} settings={settings} />
+          <div className="flex min-w-0 flex-1 flex-col gap-5 lg:pl-[270px]">
+            <div className="sticky top-0 z-20 -mt-4 bg-gradient-to-b from-[#e7eff5] from-60% to-transparent pt-4 pb-1">
+              <Topbar
+                locale={locale}
+                user={user}
+                activeSpace={activeSpace}
+                hasMultipleSpaces={hasMultipleSpaces}
+                settings={settings}
+              />
+            </div>
+            <main className="flex flex-1 flex-col">
+              <div className="flex flex-1 flex-col">{children}</div>
+              <footer className="flex flex-wrap items-center justify-between gap-2 px-4 pt-6 pb-1 text-xs text-text-secondary">
+                <span>
+                  <span className="font-semibold text-brand-900">HabitApp</span>
+                  <span className="mx-2">·</span>
+                  {t("footer.tagline")}
+                </span>
+                <span>{t("footer.motto")}</span>
+              </footer>
+            </main>
           </div>
-          <main className="flex flex-1 flex-col">
-            <div className="flex flex-1 flex-col">{children}</div>
-            <footer className="flex flex-wrap items-center justify-between gap-2 px-4 pt-6 pb-1 text-xs text-text-secondary">
-              <span>
-                <span className="font-semibold text-brand-900">HabitApp</span>
-                <span className="mx-2">·</span>
-                {t("footer.tagline")}
-              </span>
-              <span>{t("footer.motto")}</span>
-            </footer>
-          </main>
         </div>
-      </div>
-    </MobileNavProvider>
+      </MobileNavProvider>
+    </DisplayPreferencesProvider>
   );
 }

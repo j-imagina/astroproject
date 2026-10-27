@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
@@ -647,6 +648,7 @@ function ReservationsSection({
   formatDate: (value?: string) => string;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const { timeRange } = useTimeFormat();
   if (reservations.length === 0) {
     return <SectionEmpty title={t("detail.empty.reservations")} />;
   }
@@ -677,7 +679,7 @@ function ReservationsSection({
             <td className={cn(tableCellClass, "whitespace-nowrap text-text-primary")}>
               <span className="flex items-center gap-2.5">
                 <Icon name="clock" size={17} strokeWidth={1.75} className="text-brand-700" />
-                {formatDate(reservation.reservationDate)} · {reservation.startTime}–{reservation.endTime}
+                {formatDate(reservation.reservationDate)} · {timeRange(reservation.startTime, reservation.endTime)}
               </span>
             </td>
             <td className={tableCellClass}>

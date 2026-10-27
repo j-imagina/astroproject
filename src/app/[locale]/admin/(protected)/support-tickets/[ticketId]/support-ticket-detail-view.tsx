@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataPanel, StatusPill } from "@/components/ui/data-panel";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { cn } from "@/lib/cn";
 import { updateTicketStatusAction, createReplyAction, getRecentMessagesAction } from "../actions";
 import { replySchema, type ReplyFormValues } from "../validation";
@@ -51,6 +52,7 @@ export function SupportTicketDetailView({
 }) {
   const t = useTranslations("SupportTicketsPage");
   const format = useFormatter();
+  const { clockTime } = useTimeFormat();
   const [ ticket, setTicket ] = useState<SupportTicket>(initialTicket);
   const [ messages, setMessages ] = useState<SupportMessage[]>(initialMessages);
   const [ replyError, setReplyError ] = useState<string | undefined>();
@@ -256,7 +258,7 @@ export function SupportTicketDetailView({
                       {message.message}
                     </div>
                     <p className={cn("mt-1 px-1 text-[11px] font-normal text-text-secondary", isMine && "text-right")}>
-                      {format.dateTime(new Date(message.createdAt), { timeStyle: "short" })}
+                      {clockTime(new Date(message.createdAt))}
                     </p>
                   </div>
                 </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useTranslations, useFormatter, useLocale } from "next-intl";
-import { formatTimeRange } from "@/lib/format-time";
+import { useTranslations, useFormatter } from "next-intl";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
@@ -43,7 +43,6 @@ export function SchedulesView({
   initialAssignments,
   guards,
   starterNames,
-  formatClock,
   canCreate,
   canUpdate,
   canDelete,
@@ -54,16 +53,13 @@ export function SchedulesView({
   guards: GuardOption[];
   /** Names for the three starting shifts, used when the condominium has none yet. */
   starterNames: { morning: string; afternoon: string; night: string };
-  /** Clock format for shift times: 12 or 24 hours. */
-  formatClock: 12 | 24;
   canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
 }) {
   const t = useTranslations("SchedulesPage");
   const format = useFormatter();
-  const locale = useLocale();
-  const timeRange = (start: string, end: string) => formatTimeRange(start, end, formatClock, locale);
+  const { timeRange } = useTimeFormat();
   const [ shiftTemplates, setShiftTemplates ] = useState<ShiftTemplate[]>(initialShiftTemplates);
   const [ assignments, setAssignments ] = useState<GuardAssignment[]>(initialAssignments);
   const [ templateModal, setTemplateModal ] = useState<{ mode: "create" } | { mode: "edit"; template: ShiftTemplate } | null>(null);

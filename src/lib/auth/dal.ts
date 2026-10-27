@@ -11,7 +11,6 @@ import {
   getUnit as apiGetUnit,
   getCondominium as apiGetCondominium,
   getCondominiumSettings as apiGetCondominiumSettings,
-  listLanguages as apiListLanguages,
   listUnitOccupancy as apiListUnitOccupancy,
   listUnitAccountStatus as apiListUnitAccountStatus,
   countVehiclesForUnit as apiCountVehiclesForUnit,
@@ -76,7 +75,6 @@ import type {
   PersonRole,
   Condominium,
   CondominiumSettings,
-  Language,
   Pet,
   PetType,
   Permissions,
@@ -230,15 +228,6 @@ export const getCondominium = cache(async (id: string): Promise<Condominium | nu
 });
 
 /** Which optional modules (pets, vehicles, parking, ...) are enabled for a condominium. */
-/** Languages the interface supports, for the language picker. Empty when the API is unreachable. */
-export const getLanguages = cache(async (): Promise<Language[]> => {
-  try {
-    return await apiListLanguages();
-  } catch {
-    return [];
-  }
-});
-
 export const getCondominiumSettings = cache(async (condominiumId: string): Promise<CondominiumSettings | null> => {
   const session = await getSessionCookie();
   if (!session) return null;

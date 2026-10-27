@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useLocale } from "next-intl";
 import { Icon } from "./icon";
+import { useTimeFormat } from "./display-preferences";
 import { cn } from "@/lib/cn";
 
 export interface TimeFieldProps {
@@ -276,9 +277,10 @@ function WheelColumn<T extends string | number>({
 export function TimeField({ label, icon, error, placeholder, value, onChange, onBlur, name, minuteStep = 1 }: TimeFieldProps) {
   const id = useId();
   const locale = useLocale();
+  const { formatClock, clockTime } = useTimeFormat();
+  const use24h = formatClock === 24;
   const [ open, setOpen ] = useState(false);
   const [ openUpward, setOpenUpward ] = useState(false);
-  const [ use24h, setUse24h ] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Popovers position off their own trigger, so a field near the bottom of a
@@ -346,13 +348,9 @@ export function TimeField({ label, icon, error, placeholder, value, onChange, on
     commit(to24Hour(hour12 ?? 12, nextPeriod === "PM"), selectedMinute ?? 0);
   };
 
-  const formatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", hour12: !use24h }),
-    [ locale, use24h ]
-  );
   const selectedLabel =
     selectedHour !== undefined && selectedMinute !== undefined
-      ? formatter.format(new Date(2024, 0, 1, selectedHour, selectedMinute))
+      ? clockTime(new Date(2024, 0, 1, selectedHour, selectedMinute))
       : undefined;
 
   const hourLabel = locale === "es" ? "Hora" : "Hour";
@@ -410,28 +408,6 @@ export function TimeField({ label, icon, error, placeholder, value, onChange, on
                 <div className="flex items-center gap-2">
                   <Icon name="clock" size={15} strokeWidth={1.75} className="text-brand-500" />
                   <span className="text-sm font-semibold text-text-primary">{selectedLabel ?? "--:--"}</span>
-                </div>
-                <div className="flex items-center gap-0.5 rounded-pill bg-surface-1 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setUse24h(false)}
-                    className={cn(
-                      "rounded-pill px-2 py-1 text-[11px] font-semibold transition-colors",
-                      !use24h ? "bg-surface-0 text-brand-700 shadow-sm" : "text-text-secondary"
-                    )}
-                  >
-                    12h
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setUse24h(true)}
-                    className={cn(
-                      "rounded-pill px-2 py-1 text-[11px] font-semibold transition-colors",
-                      use24h ? "bg-surface-0 text-brand-700 shadow-sm" : "text-text-secondary"
-                    )}
-                  >
-                    24h
-                  </button>
                 </div>
               </div>
 

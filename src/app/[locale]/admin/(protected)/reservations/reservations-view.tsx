@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
-import { timeTo12Format } from "@/lib/time";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { PageActionButton, PageHeader } from "@/components/ui/page-header";
 import {
   Avatar,
@@ -70,6 +70,7 @@ export function ReservationsView({
 }) {
   const t = useTranslations("ReservationsPage");
   const format = useFormatter();
+  const { timeRange } = useTimeFormat();
   const [ entries, setEntries ] = useState<ReservationEntry[]>(initialEntries);
   const [ query, setQuery ] = useState("");
   const [ statusFilter, setStatusFilter ] = useState<StatusFilter>("reserved");
@@ -275,16 +276,6 @@ export function ReservationsView({
 
   const formatDate = (value: string) => format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "medium" });
 
-  const timeFormat = (start: string, end: string) => {
-    const [ sHour, sMinute ] = start.split(":").map(Number);
-    const [ eHour, eMinute ] = end.split(":").map(Number);
-
-    const startDate = new Date(0, 0, 0, sHour, sMinute);
-    const endDate = new Date(0, 0, 0, eHour, eMinute);
-
-    return `${timeTo12Format(startDate)} – ${timeTo12Format(endDate)}`;
-  }
-
   return (
     <div>
       <PageHeader
@@ -380,7 +371,7 @@ export function ReservationsView({
                         </span>
                         <span className="flex items-center gap-3 whitespace-nowrap text-text-secondary">
                           <Icon name="clock" size={17} strokeWidth={1.75} className="text-brand-700" />
-                          {timeFormat(entry.reservation.startTime, entry.reservation.endTime)}
+                          {timeRange(entry.reservation.startTime, entry.reservation.endTime)}
                         </span>
                       </div>
                     </td>
@@ -434,7 +425,7 @@ export function ReservationsView({
                 {availability.map((slot, index) => (
                   <li key={index}>
                     <Badge tone="urgent">
-                      {slot.startTime.slice(0, 5)}–{slot.endTime.slice(0, 5)}
+                      {timeRange(slot.startTime, slot.endTime)}
                     </Badge>
                   </li>
                 ))}

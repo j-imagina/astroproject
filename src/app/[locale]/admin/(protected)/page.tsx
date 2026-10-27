@@ -23,6 +23,7 @@ import {
 } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { cn } from "@/lib/cn";
+import { formatClockTime, formatTimeOfDay } from "@/lib/format-time";
 import { WelcomeOnboarding } from "./welcome-onboarding";
 import { DashboardTour } from "./dashboard-tour";
 import { AreaChart, Donut, MiniBars, type ChartTone } from "./dashboard-charts";
@@ -261,14 +262,12 @@ export default async function AdminPage({
       .map(async (ticket) => ({ ticket, person: await getPerson(ticket.personId) }))
   );
 
-  const formatTime = (time: string) => {
-    const [ hours, minutes ] = time.split(":").map(Number);
-    return format.dateTime(new Date(2000, 0, 1, hours || 0, minutes || 0), { hour: "numeric", minute: "2-digit" });
-  };
+  const formatClock = settings?.formatClock ?? 12;
+  const formatTime = (time: string) => formatTimeOfDay(time, formatClock, locale);
   const formatStamp = (iso: string) => {
     const date = new Date(iso);
     return localDateKey(date) === todayKey
-      ? format.dateTime(date, { hour: "numeric", minute: "2-digit" })
+      ? formatClockTime(date, formatClock, locale)
       : format.dateTime(date, { day: "numeric", month: "short" });
   };
 

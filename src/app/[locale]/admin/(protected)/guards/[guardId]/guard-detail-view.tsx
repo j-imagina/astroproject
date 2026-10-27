@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useTranslations, useFormatter, useLocale } from "next-intl";
-import { formatTimeRange } from "@/lib/format-time";
+import { useTranslations, useFormatter } from "next-intl";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
@@ -48,7 +48,6 @@ export function GuardDetailView({
   initialAssignments,
   initialClockEvents,
   todayAssignmentId,
-  formatClock,
   canUpdateGuard,
   canCreateAssignment,
   canDeleteAssignment,
@@ -61,8 +60,6 @@ export function GuardDetailView({
   initialClockEvents: GuardClockEvent[];
   /** The assignment covering today, which clock events are recorded against. */
   todayAssignmentId?: string;
-  /** Clock format for times shown on this page: 12 or 24 hours. */
-  formatClock: 12 | 24;
   canUpdateGuard: boolean;
   canCreateAssignment: boolean;
   canDeleteAssignment: boolean;
@@ -70,8 +67,7 @@ export function GuardDetailView({
 }) {
   const t = useTranslations("GuardsPage");
   const format = useFormatter();
-  const locale = useLocale();
-  const timeRange = (start: string, end: string) => formatTimeRange(start, end, formatClock, locale);
+  const { formatClock, timeRange } = useTimeFormat();
   const [ guard, setGuard ] = useState<Guard>(initialGuard);
   const [ assignments, setAssignments ] = useState<GuardAssignment[]>(initialAssignments);
   const [ clockEvents, setClockEvents ] = useState<GuardClockEvent[]>(initialClockEvents);

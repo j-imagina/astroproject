@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { IconName } from "lucide-react/dynamic";
 import { useRouter } from "@/i18n/navigation";
+import { routing, LOCALE_LABELS, type Locale } from "@/i18n/routing";
 import { Icon } from "@/components/ui/icon";
 import { Switch } from "@/components/ui/switch";
 import { SelectField } from "@/components/ui/select-field";
@@ -12,9 +13,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { BuildingIllustration } from "@/components/ui/building-illustration";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
-import type { ApiErrorCode, Condominium, CondominiumSettings, CondominiumSummary, Language } from "@/lib/auth/types";
+import type { ApiErrorCode, Condominium, CondominiumSettings, CondominiumSummary } from "@/lib/auth/types";
 import { CONDOMINIUM_MODULE_KEYS } from "@/lib/auth/types";
 import { updateMyCondominiumAction, updateMyCondominiumSettingsAction, updateMyDisplaySettingsAction } from "./actions";
+import { useSwitchLocale } from "../use-switch-locale";
 
 type ModuleKey = (typeof CONDOMINIUM_MODULE_KEYS)[number];
 
@@ -32,16 +34,16 @@ export function SettingsView({
   condominium: initialCondominium,
   initialSettings,
   summary,
-  languages,
 }: {
   condominium: Condominium;
   initialSettings: CondominiumSettings | null;
   summary: CondominiumSummary | null;
-  languages: Language[];
 }) {
   const t = useTranslations("SettingsPage");
   const tOnboarding = useTranslations("AdminPage.onboarding");
   const router = useRouter();
+  const locale = useLocale() as Locale;
+  const switchLocale = useSwitchLocale();
   const [ condominium, setCondominium ] = useState(initialCondominium);
   const [ settings, setSettings ] = useState(initialSettings);
   const [ formError, setFormError ] = useState<ApiErrorCode | undefined>();
@@ -97,9 +99,8 @@ export function SettingsView({
   };
 
   const clockFormat = settings?.formatClock ?? 12;
-  const languageValue = settings?.language ?? "es";
 
-  const handleDisplay = (updates: { formatClock?: 12 | 24; language?: string }) => {
+  const handleDisplay = (updates: { formatClock?: 12 | 24 }) => {
     setDisplayError(undefined);
     startDisplay(async () => {
       const result = await updateMyDisplaySettingsAction(updates);
@@ -236,12 +237,13 @@ export function SettingsView({
             </div>
 
             <div className="flex flex-col gap-2">
+              {/* Same value and action as the header switcher: the URL locale is the single source of truth. */}
               <SelectField
                 variant="field"
                 label={t("display.languageLabel")}
-                value={languageValue}
-                onChange={(value) => handleDisplay({ language: value })}
-                options={languages.map((language) => ({ value: language.code, label: language.name }))}
+                value={locale}
+                onChange={(value) => switchLocale(value as Locale)}
+                options={routing.locales.map((option) => ({ value: option, label: LOCALE_LABELS[option] }))}
               />
               <p className="text-xs text-text-secondary">{t("display.languageHint")}</p>
             </div>

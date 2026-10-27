@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { Icon } from "@/components/ui/icon";
+import { useTimeFormat } from "@/components/ui/display-preferences";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
@@ -58,6 +59,7 @@ export function CommonAreaDetailView({
 }) {
   const t = useTranslations("CommonAreasPage");
   const format = useFormatter();
+  const { timeRange } = useTimeFormat();
   const [ area, setArea ] = useState<CommonArea>(initialArea);
   const [ reservations, setReservations ] = useState<CommonAreaReservation[]>(initialReservations);
   const [ editAreaOpen, setEditAreaOpen ] = useState(false);
@@ -348,7 +350,7 @@ export function CommonAreaDetailView({
                         </span>
                         <span className="flex items-center gap-3 whitespace-nowrap text-text-secondary">
                           <Icon name="clock" size={17} strokeWidth={1.75} className="text-brand-700" />
-                          {reservation.startTime}–{reservation.endTime}
+                          {timeRange(reservation.startTime, reservation.endTime)}
                         </span>
                       </div>
                     </td>
