@@ -176,6 +176,7 @@ export function SupportTicketsView({
   return (
     <div>
       <PageHeader
+        tourId="tickets-header"
         icon={<Icon name="message-square-warning" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -186,8 +187,8 @@ export function SupportTicketsView({
         action={canCreate && <PageActionButton onClick={() => setCreateOpen(true)}>{t("addTicket")}</PageActionButton>}
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="tickets-list">
+        <DataToolbar tourId="tickets-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           {tickets.length > 0 && (
             <FilterSelect

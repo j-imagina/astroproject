@@ -23,12 +23,14 @@ import {
   tableRowClass,
 } from "@/components/ui/data-panel";
 import { cn } from "@/lib/cn";
+import { translatePetTypeName } from "@/lib/pets/pet-type-name";
 import { createPetAction, deletePetAction, updatePetAction } from "./actions";
 import { createPetSchema, type CreatePetFormValues } from "./validation";
 import type { ApiErrorCode, Pet, PetType, Tower, Unit } from "@/lib/auth/types";
 
 export type TowerWithUnits = { tower: Tower; units: Unit[] };
-export type PersonOption = { id: string; name: string };
+/** `name` is shown in tables; `label` (name plus unit) is what the form select shows. */
+export type PersonOption = { id: string; name: string; label: string };
 
 type SortKey = "name" | "type" | "responsible" | "unit";
 type SortDirection = "asc" | "desc";
@@ -59,6 +61,7 @@ export function PetsView({
   canDelete: boolean;
 }) {
   const t = useTranslations("PetsPage");
+  const tTypeNames = useTranslations("PetTypeNames");
   const [ pets, setPets ] = useState<Pet[]>(initialPets);
   const [ query, setQuery ] = useState("");
   const [ typeFilter, setTypeFilter ] = useState<string>("all");
@@ -71,7 +74,13 @@ export function PetsView({
   const [ isPending, startTransition ] = useTransition();
 
   const peopleById = useMemo(() => new Map(people.map((person) => [ person.id, person.name ])), [ people ]);
-  const petTypesById = useMemo(() => new Map(petTypes.map((type) => [ type.id, type.name ])), [ petTypes ]);
+  const petTypesById = useMemo(
+    () =>
+      new Map(
+        petTypes.map((type) => [ type.id, translatePetTypeName(type.name, tTypeNames, tTypeNames.has) ])
+      ),
+    [ petTypes, tTypeNames ]
+  );
   const unitOptions = useMemo(
     () =>
       towers.flatMap(({ tower, units }) =>
@@ -180,6 +189,11 @@ export function PetsView({
     });
   };
 
+  // Inactive types aren't offered for new pets. A pet that already has one keeps it selectable when edited.
+  const offeredPetTypes = petTypes.filter(
+    (type) => type.isActive !== false || type.id === editingPet?.petTypeId
+  );
+
   const petFields: DynamicFieldConfig<CreatePetFormValues>[] = [
     {
       name: "name",
@@ -194,7 +208,10 @@ export function PetsView({
       placeholder: t("form.typePlaceholder"),
       type: "select",
       icon: <Icon name="tag" size={18} strokeWidth={1.75} />,
-      options: petTypes.map((petType) => ({ value: petType.id, label: petType.name })),
+      options: offeredPetTypes.map((petType) => ({
+        value: petType.id,
+        label: translatePetTypeName(petType.name, tTypeNames, tTypeNames.has),
+      })),
     },
     {
       name: "responsiblePersonId",
@@ -202,7 +219,7 @@ export function PetsView({
       placeholder: t("form.responsiblePlaceholder"),
       type: "select",
       icon: <Icon name="user" size={18} strokeWidth={1.75} />,
-      options: people.map((person) => ({ value: person.id, label: person.name })),
+      options: people.map((person) => ({ value: person.id, label: person.label })),
     },
     ...(!lockedUnitId && unitOptions.length > 0
       ? [
@@ -227,12 +244,16 @@ export function PetsView({
 
   const typeOptions = [
     { value: "all", label: t("filters.allTypes") },
-    ...petTypes.map((petType) => ({ value: petType.id, label: petType.name })),
+    ...petTypes.map((petType) => ({
+      value: petType.id,
+      label: translatePetTypeName(petType.name, tTypeNames, tTypeNames.has),
+    })),
   ];
 
   return (
     <div>
       <PageHeader
+        tourId="pets-header"
         icon={<Icon name="paw-print" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={lockedUnitLabel ? `${t("description")} · ${lockedUnitLabel}` : t("description")}
@@ -240,8 +261,8 @@ export function PetsView({
         action={canCreate && <PageActionButton onClick={() => setCreateOpen(true)}>{t("addPet")}</PageActionButton>}
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="pets-list">
+        <DataToolbar tourId="pets-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           {petTypes.length > 0 && (
             <FilterSelect

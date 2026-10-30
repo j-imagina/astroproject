@@ -1,3 +1,7 @@
+import { can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { COMMON_AREAS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -41,14 +45,26 @@ export default async function CommonAreasPage({
     getPermissions(),
   ]);
 
-  const areaPermissions = permissions.modules[ "common-areas" ];
+  
+  const tourCompleted = await getTourCompleted(COMMON_AREAS_TOUR_KEY);
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={COMMON_AREAS_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="CommonAreasPage.tour"
+        prefix="areas"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "add", anchor: "header", when: can(permissions, "common-areas", "create") },
+        ]}
+      />
       <CommonAreasView
         initialAreas={areas}
         condominiumId={activeSpace.condominiumId}
-        canCreate={areaPermissions?.create ?? false}
+        canCreate={can(permissions, "common-areas", "create")}
       />
     </div>
   );

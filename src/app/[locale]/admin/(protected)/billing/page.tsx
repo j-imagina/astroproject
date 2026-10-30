@@ -1,3 +1,7 @@
+import { isAdminSpace } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { BILLING_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -47,7 +51,7 @@ export default async function BillingPage({
   const activeSpace = await getActiveSpace();
 
   // Billing is an admin tool: owners and residents see their charges on their unit pages.
-  if (!activeSpace || activeSpace.role !== "admin") {
+  if (!isAdminSpace(activeSpace)) {
     redirect({ href: "/admin", locale });
     return null;
   }
@@ -71,8 +75,21 @@ export default async function BillingPage({
   // The API filters by condominium, so only this condominium's invoices come back.
   const invoicePage = await getInvoicePage(activeSpace.condominiumId, page, unitId, status);
 
+  const tourCompleted = await getTourCompleted(BILLING_TOUR_KEY);
+
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={BILLING_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="BillingPage.tour"
+        prefix="billing"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "add", anchor: "header", when: true },
+        ]}
+      />
       <BillingView
         invoices={invoicePage.items}
         total={invoicePage.total}

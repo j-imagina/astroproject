@@ -248,6 +248,7 @@ export function VehiclesView({
   return (
     <div>
       <PageHeader
+        tourId="vehicles-header"
         icon={<Icon name="car" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -260,8 +261,8 @@ export function VehiclesView({
         }
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="vehicles-list">
+        <DataToolbar tourId="vehicles-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           <FilterSelect
             icon="square-parking"

@@ -50,6 +50,10 @@
     }
   },
   "RegisterPage": {
+    "countryHint": "Debe ser el país del condominio al que perteneces.",
+    "countryLabel": "País",
+    "countryPlaceholder": "Selecciona un país",
+    "documentTypeMismatch": "Elige un tipo de documento del país seleccionado.",
     "eyebrow": "Panel de administración",
     "title": "Crea una cuenta de administrador",
     "description": "Regístrate para gestionar pagos, residentes y comunicaciones de tu condominio.",
@@ -113,6 +117,10 @@
     }
   },
   "ClaimProfilePage": {
+    "countryHint": "Debe ser el país del condominio al que perteneces.",
+    "countryLabel": "País",
+    "countryPlaceholder": "Selecciona un país",
+    "documentTypeMismatch": "Elige un tipo de documento del país seleccionado.",
     "eyebrow": "Panel de administración",
     "title": "Completa tu perfil",
     "description": "Si el administrador de tu condominio ya te registró como propietario, residente o portero, confirma tu documento para terminar de configurar tu cuenta.",
@@ -287,6 +295,17 @@
         "description": "Este será el primer condominio que administres.",
         "nameLabel": "Nombre del condominio",
         "namePlaceholder": "ej. Colinas Verdes",
+        "countryLabel": "País",
+        "countryPlaceholder": "Selecciona un país",
+        "saveLocation": "Guardar",
+        "locationMap": {
+          "title": "Ubicación en el mapa",
+          "description": "Revisa el punto y ajústalo si hace falta.",
+          "hint": "Haz clic en el mapa o arrastra el pin para ajustar la ubicación.",
+          "notFound": "No encontramos esa dirección. Marca el punto en el mapa.",
+          "confirm": "Usar esta ubicación",
+          "cancel": "Cancelar"
+        },
         "locationLabel": "Ubicación",
         "locationPlaceholder": "ej. Bogotá, Colombia",
         "areaLabel": "Área en m² (opcional)",
@@ -452,10 +471,12 @@
         "structure": "Estructura",
         "persons": "Personas",
         "pets": "Mascotas",
+        "petTypes": "Tipos de mascota",
         "parking": "Parqueaderos",
         "commonAreas": "Áreas comunes",
         "reservations": "Reservas",
         "billing": "Facturación",
+        "roles": "Roles y permisos",
         "payments": "Pagos",
         "delinquency": "Morosidad",
         "operations": "Operaciones",
@@ -841,6 +862,18 @@
     }
   },
   "ClientsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Clientes",
+          "description": "Administradores de los condominios y los condominios que administran."
+        },
+        "list": {
+          "title": "Administradores",
+          "description": "Cada cliente aparece con los condominios que administra."
+        }
+      }
+    },
     "title": "Clientes",
     "description": "Administradores de condominio que usan HabitApp en la plataforma.",
     "searchPlaceholder": "Buscar por nombre, correo o condominio",
@@ -969,6 +1002,7 @@
         "NOT_FOUND": "Algo salió mal. Inténtalo de nuevo.",
         "CONFLICT": "Algo salió mal. Inténtalo de nuevo.",
         "DUPLICATE_ENTRY": "Ya existe un condominio con este nombre.",
+        "condominium_country_immutable": "El país del condominio no se puede cambiar. Se define al crearlo.",
         "BUSINESS_RULE_VIOLATION": "Algo salió mal. Inténtalo de nuevo.",
         "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
         "MODULE_DISABLED": "Este módulo está desactivado para tu condominio. Actívalo en Configuración."
@@ -986,6 +1020,26 @@
     "moduleHelp": "Si necesitas ayuda con este módulo, contacta a <email></email>."
   },
   "CondominiumsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Condominios",
+          "description": "Aquí gestionas todos los condominios de la plataforma."
+        },
+        "list": {
+          "title": "Listado",
+          "description": "Cada fila muestra torres, unidades, residentes y mascotas."
+        },
+        "search": {
+          "title": "Buscar",
+          "description": "Busca un condominio por nombre."
+        },
+        "add": {
+          "title": "Nuevo condominio",
+          "description": "Crea un condominio y elige su país. Después el país no se puede cambiar."
+        }
+      }
+    },
     "title": "Condominios",
     "description": "Todos los condominios registrados en la plataforma.",
     "searchPlaceholder": "Buscar por nombre o ubicación",
@@ -1042,6 +1096,30 @@
     }
   },
   "GuardsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Seguridad",
+          "description": "Aquí administras los porteros del condominio."
+        },
+        "list": {
+          "title": "Listado de porteros",
+          "description": "Revisa el nombre, el documento y el estado de cada portero."
+        },
+        "search": {
+          "title": "Buscar",
+          "description": "Busca por nombre o documento."
+        },
+        "add": {
+          "title": "Registrar portero",
+          "description": "Registra un portero con su documento."
+        },
+        "edit": {
+          "title": "Editar portero",
+          "description": "Entra al detalle de un portero para cambiar sus datos o asignaciones."
+        }
+      }
+    },
     "title": "Guardas",
     "description": "El personal de seguridad del condominio y sus horarios.",
     "searchPlaceholder": "Buscar por nombre, documento o estado",
@@ -1169,6 +1247,34 @@
     }
   },
   "SchedulesPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Horarios",
+          "description": "Define los turnos del condominio y asígnalos a los porteros por fechas."
+        },
+        "list": {
+          "title": "Turnos",
+          "description": "Cada turno tiene su hora de inicio y de fin."
+        },
+        "add": {
+          "title": "Nuevo horario",
+          "description": "Crea un turno, por ejemplo mañana, tarde o noche."
+        },
+        "assign": {
+          "title": "Asignar horario",
+          "description": "Asigna un portero a un turno durante un rango de fechas."
+        },
+        "edit": {
+          "title": "Editar",
+          "description": "Usa el lápiz para cambiar un turno."
+        },
+        "delete": {
+          "title": "Quitar",
+          "description": "La papelera quita un turno sin uso o una asignación."
+        }
+      }
+    },
     "title": "Horarios",
     "description": "Define los horarios de trabajo de este condominio y asígnalos a los porteros por rango de fechas.",
     "stats": {
@@ -1184,6 +1290,7 @@
     "confirmDeleteSchedule": "¿Eliminar este horario? No se puede eliminar mientras tenga porteros asignados.",
     "overnight": "(pasa la medianoche)",
     "assign": "Asignar horario",
+    "editAssignment": "Editar asignación",
     "deleteAssignment": "Quitar asignación",
     "confirmDeleteAssignment": "¿Quitar esta asignación?",
     "unknownGuard": "Portero desconocido",
@@ -1226,6 +1333,7 @@
       "rangeLabel": "Fechas",
       "rangePlaceholder": "Fecha de inicio y fin",
       "submit": "Asignar",
+      "saveChanges": "Guardar cambios",
       "submitting": "Asignando…",
       "validation": {
         "required": "Este campo es obligatorio.",
@@ -1245,6 +1353,22 @@
     "createStarterShifts": "Crear Mañana, Tarde y Noche"
   },
   "CommonAreasPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Áreas comunes",
+          "description": "Amenidades del condominio que los residentes pueden reservar."
+        },
+        "list": {
+          "title": "Áreas",
+          "description": "Revisa cada área, su capacidad y sus reglas."
+        },
+        "add": {
+          "title": "Nueva área",
+          "description": "Registra una amenidad del condominio."
+        }
+      }
+    },
     "title": "Áreas comunes",
     "description": "Amenidades del condominio y sus reservas.",
     "searchPlaceholder": "Buscar por nombre o descripción",
@@ -1365,6 +1489,26 @@
     }
   },
   "ReservationsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Reservas",
+          "description": "Reserva las áreas comunes por fecha y hora."
+        },
+        "list": {
+          "title": "Reservas",
+          "description": "Consulta las reservas y su estado."
+        },
+        "search": {
+          "title": "Buscar",
+          "description": "Busca una reserva por área o persona."
+        },
+        "add": {
+          "title": "Nueva reserva",
+          "description": "Elige un área, una fecha y un horario disponible."
+        }
+      }
+    },
     "title": "Reservas",
     "description": "Todas las reservas de áreas comunes del condominio.",
     "titleSelf": "Mis reservas",
@@ -1449,6 +1593,26 @@
     }
   },
   "SupportTicketsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "PQRS",
+          "description": "Envía peticiones, quejas, reclamos y sugerencias a la administración."
+        },
+        "list": {
+          "title": "Tus casos",
+          "description": "Sigue el estado de cada caso."
+        },
+        "search": {
+          "title": "Buscar",
+          "description": "Busca un caso por su asunto o estado."
+        },
+        "add": {
+          "title": "Nuevo caso",
+          "description": "Crea una PQRS con el detalle de lo que necesitas."
+        }
+      }
+    },
     "title": "PQRS",
     "description": "Peticiones, quejas, reclamos y sugerencias del condominio.",
     "searchPlaceholder": "Buscar por asunto",
@@ -1550,6 +1714,34 @@
     }
   },
   "ParkingPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Parqueaderos",
+          "description": "Espacios de parqueo del condominio y a qué unidad están asignados."
+        },
+        "list": {
+          "title": "Espacios",
+          "description": "Revisa el número, la unidad asignada y el estado de cada espacio."
+        },
+        "search": {
+          "title": "Buscar",
+          "description": "Busca un espacio por su número."
+        },
+        "add": {
+          "title": "Nuevo espacio",
+          "description": "Crea un espacio de parqueo."
+        },
+        "edit": {
+          "title": "Editar espacio",
+          "description": "Usa el lápiz para cambiar el número o la asignación."
+        },
+        "delete": {
+          "title": "Eliminar espacio",
+          "description": "La papelera elimina un espacio que no está en uso."
+        }
+      }
+    },
     "title": "Parqueaderos",
     "description": "Parqueaderos del condominio y su asignación por unidad.",
     "addParkingSpot": "Agregar parqueadero",
@@ -1620,6 +1812,34 @@
     }
   },
   "VehiclesPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Vehículos",
+          "description": "Registro de los vehículos de residentes y visitantes."
+        },
+        "list": {
+          "title": "Listado de vehículos",
+          "description": "Revisa la placa, el responsable y el estado de cada vehículo."
+        },
+        "search": {
+          "title": "Buscar",
+          "description": "Busca por placa o responsable."
+        },
+        "add": {
+          "title": "Registrar vehículo",
+          "description": "Registra un vehículo con su responsable."
+        },
+        "edit": {
+          "title": "Editar vehículo",
+          "description": "Usa el lápiz para cambiar los datos del vehículo."
+        },
+        "delete": {
+          "title": "Eliminar vehículo",
+          "description": "La papelera quita el vehículo del registro."
+        }
+      }
+    },
     "title": "Vehículos",
     "description": "Vehículos registrados en el condominio y su responsable.",
     "addVehicle": "Agregar vehículo",
@@ -1701,7 +1921,226 @@
       }
     }
   },
+  "PetTypeNames": {
+    "dog": "Perro",
+    "perro": "Perro",
+    "cat": "Gato",
+    "gato": "Gato",
+    "bird": "Ave",
+    "ave": "Ave",
+    "pajaro": "Pájaro",
+    "fish": "Pez",
+    "pez": "Pez",
+    "rabbit": "Conejo",
+    "conejo": "Conejo",
+    "hamster": "Hámster",
+    "guinea_pig": "Cuyo",
+    "cuyo": "Cuyo",
+    "turtle": "Tortuga",
+    "tortuga": "Tortuga",
+    "snake": "Serpiente",
+    "serpiente": "Serpiente",
+    "horse": "Caballo",
+    "caballo": "Caballo",
+    "ferret": "Hurón",
+    "huron": "Hurón",
+    "other": "Otro",
+    "otro": "Otro"
+  },
+  "RolesPage": {
+    "title": "Roles y permisos",
+    "description": "Define qué puede hacer cada rol en este condominio. Los roles de sistema no se renombran ni se borran.",
+    "add": "Nuevo rol",
+    "rolesTitle": "Roles del condominio",
+    "rolesHint": "Cada rol de sistema corresponde a un tipo base. Los roles personalizados parten de uno de ellos.",
+    "empty": "Aún no hay roles.",
+    "system": "Sistema",
+    "custom": "Personalizado",
+    "permissionCount": "{count, plural, =0 {Sin permisos} one {1 permiso} other {# permisos}}",
+    "permissions": "Permisos",
+    "rename": "Renombrar",
+    "delete": "Eliminar rol",
+    "confirmDelete": "¿Eliminar el rol {name}? Si tiene personas asignadas no se podrá eliminar.",
+    "assignmentsTitle": "Asignación por persona",
+    "assignmentsHint": "Cada persona tiene el rol de su tipo base salvo que le asignes otro.",
+    "emptyPeople": "Aún no hay personas en este condominio.",
+    "assignmentsRole": "Rol",
+    "permissionsHint": "Activa lo que este rol puede hacer. Solo puedes dar permisos que tú también tienes.",
+    "modules": {
+      "towers": "Torres",
+      "units": "Unidades",
+      "unit_types": "Tipos de unidad",
+      "owners": "Propietarios",
+      "owner_contracts": "Contratos de propietario",
+      "resident_contracts": "Contratos de residente",
+      "guards": "Porteros",
+      "parking_spots": "Parqueaderos",
+      "common_areas": "Áreas comunes",
+      "reservations": "Reservas",
+      "invoices": "Facturas",
+      "invoice_types": "Tipos de factura",
+      "payments": "Pagos",
+      "maintenance_requests": "Mantenimiento",
+      "visitors": "Visitantes",
+      "vehicles": "Vehículos",
+      "vehicle_logs": "Bitácora de vehículos",
+      "pets": "Mascotas",
+      "pet_types": "Tipos de mascota",
+      "support_tickets": "PQRS",
+      "support_messages": "Mensajes de PQRS",
+      "reports": "Reportes",
+      "condominiums": "Condominios",
+      "people": "Personas",
+      "guard_clock_events": "Registros de reloj de porteros",
+      "person_tour_progress": "Progreso de tours",
+      "roles": "Roles y permisos"
+    },
+    "actions": {
+      "create": "Crear",
+      "read": "Ver",
+      "update": "Editar",
+      "delete": "Eliminar"
+    },
+    "baseRoles": {
+      "admin": "Administrador",
+      "guard": "Portero",
+      "owner": "Propietario",
+      "resident": "Residente"
+    },
+    "form": {
+      "createDescription": "Un rol personalizado nace de un tipo base. Después le asignas permisos.",
+      "nameLabel": "Nombre del rol",
+      "namePlaceholder": "Ej. Ayudante",
+      "baseRoleLabel": "Tipo base",
+      "baseRolePlaceholder": "Selecciona un tipo base",
+      "baseRoleHint": "Define hasta dónde puede llegar el rol.",
+      "submit": "Crear rol",
+      "submitting": "Guardando…",
+      "saveChanges": "Guardar cambios",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "tooLong": "Usa 60 caracteres o menos."
+      }
+    },
+    "errors": {
+      "FORBIDDEN": "No tienes permiso para gestionar roles.",
+      "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "role_access_denied": "No tienes permiso para gestionar roles.",
+      "role_in_use": "Este rol tiene personas asignadas. Quítalas antes de eliminarlo.",
+      "permission_not_held": "No puedes dar un permiso que tú no tienes.",
+      "permission_above_ceiling": "Ese permiso está por encima de lo que permite el tipo base del rol.",
+      "system_role_read_only": "Los roles de sistema no se pueden renombrar ni eliminar.",
+      "creator_role_protected": "El creador del condominio conserva un rol que puede gestionar roles.",
+      "admin_roles_locked": "El rol de administrador de sistema conserva sus permisos de gestión de roles.",
+      "role_base_immutable": "El tipo base de un rol no se puede cambiar.",
+      "role_condominium_mismatch": "Ese rol no pertenece a este condominio.",
+      "person_not_in_condominium": "Esa persona no pertenece a este condominio.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    }
+  },
+  "PetTypesPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Tipos de mascota",
+          "description": "Define las especies o razas que se ofrecen al registrar mascotas."
+        },
+        "list": {
+          "title": "Catálogo",
+          "description": "Cada tipo muestra cuántas mascotas lo usan y si está activo."
+        },
+        "add": {
+          "title": "Nuevo tipo",
+          "description": "Crea un tipo con su nombre y, si quieres, un código."
+        },
+        "edit": {
+          "title": "Editar o activar",
+          "description": "El lápiz cambia el nombre. El ojo activa o desactiva el tipo sin borrarlo."
+        },
+        "delete": {
+          "title": "Eliminar",
+          "description": "Borrar un tipo deja sin tipo a las mascotas que lo tenían. Es mejor desactivarlo."
+        }
+      }
+    },
+    "title": "Tipos de mascota",
+    "description": "Las especies o razas que se pueden registrar para las mascotas de este condominio.",
+    "stats": {
+      "total": "Tipos",
+      "active": "Activos"
+    },
+    "add": "Nuevo tipo",
+    "listTitle": "Catálogo de tipos",
+    "listHint": "Los tipos inactivos no se ofrecen al registrar una mascota nueva, pero las mascotas que ya los tienen los conservan.",
+    "empty": "Aún no hay tipos de mascota. Crea el primero para empezar a registrar mascotas.",
+    "petCount": "{count, plural, =0 {Sin mascotas} one {1 mascota} other {# mascotas}}",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
+    "edit": "Editar tipo",
+    "delete": "Eliminar tipo",
+    "confirmDelete": "¿Eliminar el tipo {name}?",
+    "confirmDeleteWithPets": "¿Eliminar el tipo {name}? {count, plural, one {Una mascota quedará sin tipo.} other {# mascotas quedarán sin tipo.}}",
+    "form": {
+      "description": "Nombre y código opcional, por ejemplo Perro o PER.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Ej. Perro",
+      "codeLabel": "Código",
+      "codePlaceholder": "Opcional",
+      "submit": "Crear tipo",
+      "saveChanges": "Guardar cambios",
+      "submitting": "Guardando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "nameTooLong": "Usa 40 caracteres o menos.",
+        "codeTooLong": "Usa 20 caracteres o menos."
+      }
+    },
+    "errors": {
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+      "FORBIDDEN": "No tienes permiso para hacer esto.",
+      "NOT_FOUND": "No encontramos ese tipo. Puede que ya se haya eliminado.",
+      "CONFLICT": "Ya existe un tipo con ese nombre.",
+      "DUPLICATE_ENTRY": "Ya existe un tipo con ese nombre.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    }
+  },
   "PetsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Mascotas del condominio",
+          "description": "Aquí se registran las mascotas y quién es su responsable."
+        },
+        "list": {
+          "title": "Listado de mascotas",
+          "description": "Revisa el nombre, el tipo, el responsable y la unidad de cada mascota."
+        },
+        "search": {
+          "title": "Buscar y filtrar",
+          "description": "Busca por nombre o responsable, o filtra por tipo."
+        },
+        "add": {
+          "title": "Registrar mascota",
+          "description": "Crea una mascota y asígnale su responsable y su tipo."
+        },
+        "edit": {
+          "title": "Editar mascota",
+          "description": "Usa el lápiz de cada fila para cambiar sus datos."
+        },
+        "delete": {
+          "title": "Eliminar mascota",
+          "description": "La papelera quita la mascota del registro."
+        },
+        "types": {
+          "title": "Tipos de mascota",
+          "description": "Los tipos que se ofrecen al registrar una mascota se administran en Tipos de mascota."
+        }
+      }
+    },
     "title": "Mascotas",
     "description": "Registro de mascotas del condominio y sus personas responsables.",
     "addPet": "Agregar mascota",
@@ -1994,6 +2433,26 @@
     }
   },
   "SettingsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Configuración",
+          "description": "Aquí ajustas el condominio: su información, la visualización y los módulos."
+        },
+        "info": {
+          "title": "Información del condominio",
+          "description": "Nombre, ubicación y área. El país se define al crear el condominio y no se puede cambiar."
+        },
+        "display": {
+          "title": "Visualización",
+          "description": "Idioma y formato de hora."
+        },
+        "modules": {
+          "title": "Módulos",
+          "description": "Activa o desactiva los módulos que usa tu condominio."
+        }
+      }
+    },
     "title": "Configuración",
     "description": "Información del condominio y módulos activos.",
     "stats": {
@@ -2003,6 +2462,8 @@
     "info": {
       "title": "Información del condominio",
       "description": "Nombre, ubicación y área que ven tus residentes.",
+      "countryLabel": "País",
+      "countryHint": "Se define al crear el condominio y no se puede cambiar.",
       "save": "Guardar cambios",
       "saving": "Guardando…",
       "saved": "Cambios guardados."
@@ -2023,6 +2484,22 @@
     }
   },
   "BillingPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Facturación",
+          "description": "Aquí se generan y se siguen las facturas de las unidades."
+        },
+        "list": {
+          "title": "Facturas",
+          "description": "Revisa el estado y el saldo de cada factura."
+        },
+        "add": {
+          "title": "Nueva factura",
+          "description": "Crea una factura para una unidad."
+        }
+      }
+    },
     "title": "Facturación",
     "description": "Cobros, saldos y pagos por unidad.",
     "addInvoice": "Nuevo cobro",

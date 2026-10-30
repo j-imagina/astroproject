@@ -1,6 +1,13 @@
+import { isUnitScopedSpace, isPlatformSpace } from "./access";
 import "server-only";
 import { cache } from "react";
 import { getActiveSpaceCookie, getSessionCookie } from "./session";
+import type { Country, CondominiumRole, PermissionCatalog, RoleAssignment } from "./types";
+import {
+  listCondominiumRoles as apiListCondominiumRoles,
+  listPermissionCatalog as apiListPermissionCatalog,
+  listRoleAssignments as apiListRoleAssignments,
+} from "./api";
 import {
   me,
   getMySpaces as apiGetMySpaces,
@@ -39,6 +46,7 @@ import {
   listPetsForUnit as apiListPetsForUnit,
   getMyPermissions as apiGetMyPermissions,
   listCondominiums as apiListCondominiums,
+  listCountries as apiListCountries,
   getCondominiumSummary as apiGetCondominiumSummary,
   listParkingSpots as apiListParkingSpots,
   getParkingSpot as apiGetParkingSpot,
@@ -160,7 +168,7 @@ export async function canAccessPlatform(): Promise<boolean> {
   if (!user?.isSuperAdmin) return false;
 
   const activeSpace = await getActiveSpace();
-  return activeSpace === null || activeSpace.role === "platform";
+  return activeSpace === null || isPlatformSpace(activeSpace);
 }
 
 /**
@@ -179,7 +187,7 @@ export const getPermissions = cache(async (): Promise<Permissions> => {
   if (!session) return NONE_PERMISSIONS;
 
   const activeSpace = await getActiveSpace();
-  const isUnitSpace = activeSpace?.role === "owner" || activeSpace?.role === "resident";
+  const isUnitSpace = isUnitScopedSpace(activeSpace);
 
   try {
     return await apiGetMyPermissions(session.accessToken, {
@@ -246,6 +254,15 @@ export const getCondominiums = cache(async (): Promise<Condominium[]> => {
 
   try {
     return await apiListCondominiums(session.accessToken);
+  } catch {
+    return [];
+  }
+});
+
+/** Public catalog, used to pick a condominium's country when it is created. */
+export const getCountries = cache(async (): Promise<Country[]> => {
+  try {
+    return await apiListCountries();
   } catch {
     return [];
   }
@@ -855,3 +872,37 @@ export function flattenSpaces(spaces: MySpaces): ActiveSpace[] {
     })),
   ];
 }
+
+/** Permission catalog for the role editor. Empty when the request can't be made. */
+export const getPermissionCatalog = cache(async (): Promise<PermissionCatalog> => {
+  const session = await getSessionCookie();
+  const empty: PermissionCatalog = { items: [], availableByBaseRole: { admin: [], guard: [], owner: [], resident: [] } };
+  if (!session) return empty;
+  try {
+    return await apiListPermissionCatalog(session.accessToken);
+  } catch {
+    return empty;
+  }
+});
+
+/** Roles of a condominium, system roles included. */
+export const getCondominiumRoles = cache(async (condominiumId: string): Promise<CondominiumRole[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListCondominiumRoles(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** Explicit role assignments of a condominium. People without one use their base system role. */
+export const getRoleAssignments = cache(async (condominiumId: string): Promise<RoleAssignment[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListRoleAssignments(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});

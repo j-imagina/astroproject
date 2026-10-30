@@ -1,3 +1,4 @@
+import { isAdminSpace } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
@@ -9,6 +10,7 @@ import {
   getCommonAreas,
   getCondominiumSettings,
   getCondominiumSummary,
+  getCountries,
   getCurrentUser,
   getMySpaces,
   getParkingSpots,
@@ -157,13 +159,23 @@ export default async function AdminPage({
       return null;
     }
 
-    const welcomeTourCompleted = await getTourCompleted(WELCOME_TOUR_KEY);
-    return <WelcomeOnboarding locale={locale} firstName={firstName} tourCompleted={welcomeTourCompleted} />;
+    const [ welcomeTourCompleted, countries ] = await Promise.all([
+      getTourCompleted(WELCOME_TOUR_KEY),
+      getCountries(),
+    ]);
+    return (
+      <WelcomeOnboarding
+        locale={locale}
+        firstName={firstName}
+        tourCompleted={welcomeTourCompleted}
+        countries={countries}
+      />
+    );
   }
 
   const activeSpace = await getActiveSpace();
   const condominiumId =
-    activeSpace && activeSpace.role === "admin" ? activeSpace.condominiumId : spaces.adminOf[ 0 ].condominiumId;
+    isAdminSpace(activeSpace) ? activeSpace.condominiumId : spaces.adminOf[ 0 ].condominiumId;
 
   const [ tourCompleted, summary, towers, parkingSpots, commonAreas, reservations, tickets, settings ] = await Promise.all([
     getTourCompleted(DASHBOARD_TOUR_KEY),

@@ -82,6 +82,7 @@ export function ClientsView({ admins }: { admins: PlatformAdmin[] }) {
   return (
     <div>
       <PageHeader
+        tourId="clients-header"
         icon={<Icon name="briefcase-business" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -91,8 +92,8 @@ export function ClientsView({ admins }: { admins: PlatformAdmin[] }) {
         ]}
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="clients-list">
+        <DataToolbar tourId="clients-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           <FilterSelect
             icon="arrow-up-down"

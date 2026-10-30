@@ -4,13 +4,34 @@ import { SelectField } from "./select-field";
 import type { IconName } from "lucide-react/dynamic";
 
 /** Big white container that holds a module's filters, table and pagination. */
-export function DataPanel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cn("dash-card mt-8 rounded-[28px] p-5 sm:p-6", className)}>{children}</section>;
+export function DataPanel({
+  children,
+  className,
+  tourId,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** Anchor for a guided tour step. */
+  tourId?: string;
+}) {
+  return (
+    <section data-tour={tourId} className={cn("dash-card mt-8 rounded-[28px] p-5 sm:p-6", className)}>
+      {children}
+    </section>
+  );
 }
 
 /** Row of filters above a table (search + selects). */
-export function DataToolbar({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex flex-wrap items-center gap-3", className)}>{children}</div>;
+export function DataToolbar({
+  children,
+  className,
+  tourId,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  tourId?: string;
+}) {
+  return <div data-tour={tourId} className={cn("flex flex-wrap items-center gap-3", className)}>{children}</div>;
 }
 
 export function SearchInput({

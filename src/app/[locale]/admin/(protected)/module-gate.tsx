@@ -1,3 +1,4 @@
+import { isPlatformSpace } from "@/lib/auth/access";
 import { Forbidden } from "@/components/ui/forbidden";
 import { getActiveSpace, getCondominiumSettings } from "@/lib/auth/dal";
 import type { CONDOMINIUM_MODULE_KEYS } from "@/lib/auth/types";
@@ -13,7 +14,7 @@ export type ModuleSettingKey = (typeof CONDOMINIUM_MODULE_KEYS)[number];
 export async function ModuleGate({ module, children }: { module: ModuleSettingKey; children: React.ReactNode }) {
   const activeSpace = await getActiveSpace();
 
-  if (activeSpace && activeSpace.role !== "platform") {
+  if (activeSpace && !isPlatformSpace(activeSpace)) {
     const settings = await getCondominiumSettings(activeSpace.condominiumId);
     if (settings?.[ module ] === false) {
       return <Forbidden variant="module" />;

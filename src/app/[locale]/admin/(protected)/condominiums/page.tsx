@@ -1,6 +1,9 @@
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { CONDOMINIUMS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { canAccessPlatform, getCondominiums, getCondominiumSummary } from "@/lib/auth/dal";
+import { canAccessPlatform, getCountries, getCondominiums, getCondominiumSummary } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { Forbidden } from "@/components/ui/forbidden";
 import { CondominiumsView } from "./condominiums-view";
@@ -34,7 +37,7 @@ export default async function CondominiumsPage({
     return <Forbidden />;
   }
 
-  const condominiums = await getCondominiums();
+  const [ condominiums, countries ] = await Promise.all([ getCondominiums(), getCountries() ]);
   const summaries = await Promise.all(
     condominiums.map((condominium) => getCondominiumSummary(condominium.id))
   );
@@ -44,9 +47,23 @@ export default async function CondominiumsPage({
     summary: summaries[ index ],
   }));
 
+  const tourCompleted = await getTourCompleted(CONDOMINIUMS_TOUR_KEY);
+
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
-      <CondominiumsView rows={rows} />
+      <ModuleTour
+        tourKey={CONDOMINIUMS_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="CondominiumsPage.tour"
+        prefix="condos"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "search", anchor: "search" },
+          { key: "add", anchor: "header", when: true },
+        ]}
+      />
+      <CondominiumsView rows={rows} countries={countries} />
     </div>
   );
 }

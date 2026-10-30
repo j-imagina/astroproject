@@ -259,6 +259,7 @@ export function BillingView({
   return (
     <div>
       <PageHeader
+        tourId="billing-header"
         icon={<Icon name="receipt" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -301,7 +302,7 @@ export function BillingView({
         />
       </div>
 
-      <DataPanel>
+      <DataPanel tourId="billing-list">
         {showingEmpty ? (
           <EmptyState
             icon={<Icon name="inbox" size={26} strokeWidth={1.5} />}

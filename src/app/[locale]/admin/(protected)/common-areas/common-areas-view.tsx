@@ -194,6 +194,7 @@ export function CommonAreasView({
   return (
     <div>
       <PageHeader
+        tourId="areas-header"
         icon={<Icon name="trees" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -215,8 +216,8 @@ export function CommonAreasView({
         }
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="areas-list">
+        <DataToolbar tourId="areas-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           <FilterSelect
             icon="calendar-check"

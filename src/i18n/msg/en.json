@@ -50,6 +50,10 @@
     }
   },
   "RegisterPage": {
+    "countryHint": "It must be the country of the condominium you belong to.",
+    "countryLabel": "Country",
+    "countryPlaceholder": "Select a country",
+    "documentTypeMismatch": "Choose a document type from the selected country.",
     "eyebrow": "Administration panel",
     "title": "Create an admin account",
     "description": "Register to manage payments, residents and communications for your condominium.",
@@ -113,6 +117,10 @@
     }
   },
   "ClaimProfilePage": {
+    "countryHint": "It must be the country of the condominium you belong to.",
+    "countryLabel": "Country",
+    "countryPlaceholder": "Select a country",
+    "documentTypeMismatch": "Choose a document type from the selected country.",
     "eyebrow": "Administration panel",
     "title": "Complete your profile",
     "description": "If your condominium administrator already registered you as an owner, resident, or guard, confirm your document to finish setting up your account.",
@@ -287,6 +295,17 @@
         "description": "This will be the first condominium you administer.",
         "nameLabel": "Condominium name",
         "namePlaceholder": "e.g. Green Hills",
+        "countryLabel": "Country",
+        "countryPlaceholder": "Select a country",
+        "saveLocation": "Save",
+        "locationMap": {
+          "title": "Location on the map",
+          "description": "Check the pin and adjust it if needed.",
+          "hint": "Click the map or drag the pin to adjust the location.",
+          "notFound": "We couldn't find that address. Place the pin on the map.",
+          "confirm": "Use this location",
+          "cancel": "Cancel"
+        },
         "locationLabel": "Location",
         "locationPlaceholder": "e.g. Bogotá, Colombia",
         "areaLabel": "Area in m² (optional)",
@@ -452,10 +471,12 @@
         "structure": "Structure",
         "persons": "Persons",
         "pets": "Pets",
+        "petTypes": "Pet types",
         "parking": "Parking",
         "commonAreas": "Common areas",
         "reservations": "Reservations",
         "billing": "Billing",
+        "roles": "Roles and permissions",
         "payments": "Payments",
         "delinquency": "Delinquency",
         "operations": "Operations",
@@ -841,6 +862,18 @@
     }
   },
   "ClientsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Clients",
+          "description": "Condominium administrators and the condominiums they manage."
+        },
+        "list": {
+          "title": "Administrators",
+          "description": "Each client appears with the condominiums they manage."
+        }
+      }
+    },
     "title": "Clients",
     "description": "Condominium administrators using HabitApp on the platform.",
     "searchPlaceholder": "Search by name, email, or condominium",
@@ -969,6 +1002,7 @@
         "NOT_FOUND": "Something went wrong. Please try again.",
         "CONFLICT": "Something went wrong. Please try again.",
         "DUPLICATE_ENTRY": "A condominium with this name already exists.",
+        "condominium_country_immutable": "The condominium country cannot be changed. It is set when the condominium is created.",
         "BUSINESS_RULE_VIOLATION": "Something went wrong. Please try again.",
         "INTERNAL_ERROR": "Something went wrong. Please try again.",
         "MODULE_DISABLED": "This module is disabled for your condominium. Turn it on in Settings."
@@ -986,6 +1020,26 @@
     "moduleHelp": "If you need help with this module, contact <email></email>."
   },
   "CondominiumsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Condominiums",
+          "description": "Manage every condominium on the platform here."
+        },
+        "list": {
+          "title": "List",
+          "description": "Each row shows towers, units, residents and pets."
+        },
+        "search": {
+          "title": "Search",
+          "description": "Find a condominium by name."
+        },
+        "add": {
+          "title": "New condominium",
+          "description": "Create a condominium and choose its country. The country cannot be changed later."
+        }
+      }
+    },
     "title": "Condominiums",
     "description": "Every condominium registered on the platform.",
     "searchPlaceholder": "Search by name or location",
@@ -1042,6 +1096,30 @@
     }
   },
   "GuardsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Security",
+          "description": "Manage the condominium's guards here."
+        },
+        "list": {
+          "title": "Guard list",
+          "description": "Check each guard's name, document and status."
+        },
+        "search": {
+          "title": "Search",
+          "description": "Search by name or document."
+        },
+        "add": {
+          "title": "Register a guard",
+          "description": "Register a guard with their document."
+        },
+        "edit": {
+          "title": "Edit a guard",
+          "description": "Open a guard's details to change their data or assignments."
+        }
+      }
+    },
     "title": "Guards",
     "description": "The condominium's security staff and their schedules.",
     "searchPlaceholder": "Search by name, document, or status",
@@ -1169,6 +1247,34 @@
     }
   },
   "SchedulesPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Schedules",
+          "description": "Define the condominium's shifts and assign them to guards by date."
+        },
+        "list": {
+          "title": "Shifts",
+          "description": "Each shift has a start and an end time."
+        },
+        "add": {
+          "title": "New schedule",
+          "description": "Create a shift, for example morning, afternoon or night."
+        },
+        "assign": {
+          "title": "Assign a schedule",
+          "description": "Assign a guard to a shift for a range of dates."
+        },
+        "edit": {
+          "title": "Edit",
+          "description": "Use the pencil to change a shift."
+        },
+        "delete": {
+          "title": "Remove",
+          "description": "The trash icon removes an unused shift or an assignment."
+        }
+      }
+    },
     "title": "Schedules",
     "description": "Define the work schedules for this condominium and assign them to guards by date range.",
     "stats": {
@@ -1184,6 +1290,7 @@
     "confirmDeleteSchedule": "Delete this schedule? It can't be deleted while guards are assigned to it.",
     "overnight": "(runs past midnight)",
     "assign": "Assign schedule",
+    "editAssignment": "Edit assignment",
     "deleteAssignment": "Remove assignment",
     "confirmDeleteAssignment": "Remove this assignment?",
     "unknownGuard": "Unknown guard",
@@ -1226,6 +1333,7 @@
       "rangeLabel": "Dates",
       "rangePlaceholder": "Start and end date",
       "submit": "Assign",
+      "saveChanges": "Save changes",
       "submitting": "Assigning…",
       "validation": {
         "required": "This field is required.",
@@ -1245,6 +1353,22 @@
     "createStarterShifts": "Create Morning, Afternoon and Night"
   },
   "CommonAreasPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Common areas",
+          "description": "The condominium's amenities that residents can book."
+        },
+        "list": {
+          "title": "Areas",
+          "description": "Check each area, its capacity and its rules."
+        },
+        "add": {
+          "title": "New area",
+          "description": "Register an amenity for the condominium."
+        }
+      }
+    },
     "title": "Common areas",
     "description": "The condominium's amenities and their reservations.",
     "searchPlaceholder": "Search by name or description",
@@ -1365,6 +1489,26 @@
     }
   },
   "ReservationsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Bookings",
+          "description": "Book common areas by date and time."
+        },
+        "list": {
+          "title": "Bookings",
+          "description": "Check the bookings and their status."
+        },
+        "search": {
+          "title": "Search",
+          "description": "Find a booking by area or person."
+        },
+        "add": {
+          "title": "New booking",
+          "description": "Choose an area, a date and an available time."
+        }
+      }
+    },
     "title": "Reservations",
     "description": "Every common-area reservation across the condominium.",
     "titleSelf": "My reservations",
@@ -1449,6 +1593,26 @@
     }
   },
   "SupportTicketsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Support tickets",
+          "description": "Send requests, complaints, claims and suggestions to the administration."
+        },
+        "list": {
+          "title": "Your cases",
+          "description": "Follow the status of each case."
+        },
+        "search": {
+          "title": "Search",
+          "description": "Find a case by its subject or status."
+        },
+        "add": {
+          "title": "New case",
+          "description": "Create a ticket with the details of what you need."
+        }
+      }
+    },
     "title": "PQRS",
     "description": "The condominium's requests, complaints, claims, and suggestions.",
     "searchPlaceholder": "Search by subject",
@@ -1550,6 +1714,34 @@
     }
   },
   "ParkingPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Parking",
+          "description": "The condominium's parking spaces and the unit each is assigned to."
+        },
+        "list": {
+          "title": "Spaces",
+          "description": "Check the number, assigned unit and status of each space."
+        },
+        "search": {
+          "title": "Search",
+          "description": "Find a space by its number."
+        },
+        "add": {
+          "title": "New space",
+          "description": "Create a parking space."
+        },
+        "edit": {
+          "title": "Edit a space",
+          "description": "Use the pencil to change the number or the assignment."
+        },
+        "delete": {
+          "title": "Delete a space",
+          "description": "The trash icon removes a space that is not in use."
+        }
+      }
+    },
     "title": "Parking",
     "description": "Condominium parking spots and their unit assignment.",
     "addParkingSpot": "Add parking spot",
@@ -1620,6 +1812,34 @@
     }
   },
   "VehiclesPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Vehicles",
+          "description": "Register residents' and visitors' vehicles."
+        },
+        "list": {
+          "title": "Vehicle list",
+          "description": "Check each vehicle's plate, responsible person and status."
+        },
+        "search": {
+          "title": "Search",
+          "description": "Search by plate or responsible person."
+        },
+        "add": {
+          "title": "Register a vehicle",
+          "description": "Register a vehicle with its responsible person."
+        },
+        "edit": {
+          "title": "Edit a vehicle",
+          "description": "Use the pencil to change the vehicle's details."
+        },
+        "delete": {
+          "title": "Delete a vehicle",
+          "description": "The trash icon removes the vehicle from the register."
+        }
+      }
+    },
     "title": "Vehicles",
     "description": "Vehicles registered in the condominium and who's responsible for them.",
     "addVehicle": "Add vehicle",
@@ -1701,7 +1921,226 @@
       }
     }
   },
+  "PetTypeNames": {
+    "dog": "Dog",
+    "perro": "Dog",
+    "cat": "Cat",
+    "gato": "Cat",
+    "bird": "Bird",
+    "ave": "Bird",
+    "pajaro": "Bird",
+    "fish": "Fish",
+    "pez": "Fish",
+    "rabbit": "Rabbit",
+    "conejo": "Rabbit",
+    "hamster": "Hamster",
+    "guinea_pig": "Guinea pig",
+    "cuyo": "Guinea pig",
+    "turtle": "Turtle",
+    "tortuga": "Turtle",
+    "snake": "Snake",
+    "serpiente": "Snake",
+    "horse": "Horse",
+    "caballo": "Horse",
+    "ferret": "Ferret",
+    "huron": "Ferret",
+    "other": "Other",
+    "otro": "Other"
+  },
+  "RolesPage": {
+    "title": "Roles and permissions",
+    "description": "Define what each role can do in this condominium. System roles can't be renamed or deleted.",
+    "add": "New role",
+    "rolesTitle": "Condominium roles",
+    "rolesHint": "Each system role matches a base type. Custom roles start from one of them.",
+    "empty": "No roles yet.",
+    "system": "System",
+    "custom": "Custom",
+    "permissionCount": "{count, plural, =0 {No permissions} one {1 permission} other {# permissions}}",
+    "permissions": "Permissions",
+    "rename": "Rename",
+    "delete": "Delete role",
+    "confirmDelete": "Delete the role {name}? It can't be deleted while people are assigned to it.",
+    "assignmentsTitle": "Assignment per person",
+    "assignmentsHint": "Each person has the role of their base type unless you assign another one.",
+    "emptyPeople": "There are no people in this condominium yet.",
+    "assignmentsRole": "Role",
+    "permissionsHint": "Turn on what this role can do. You can only give permissions you also have.",
+    "modules": {
+      "towers": "Towers",
+      "units": "Units",
+      "unit_types": "Unit types",
+      "owners": "Owners",
+      "owner_contracts": "Owner contracts",
+      "resident_contracts": "Resident contracts",
+      "guards": "Guards",
+      "parking_spots": "Parking spots",
+      "common_areas": "Common areas",
+      "reservations": "Reservations",
+      "invoices": "Invoices",
+      "invoice_types": "Invoice types",
+      "payments": "Payments",
+      "maintenance_requests": "Maintenance",
+      "visitors": "Visitors",
+      "vehicles": "Vehicles",
+      "vehicle_logs": "Vehicle logs",
+      "pets": "Pets",
+      "pet_types": "Pet types",
+      "support_tickets": "Support tickets",
+      "support_messages": "Support messages",
+      "reports": "Reports",
+      "condominiums": "Condominiums",
+      "people": "People",
+      "guard_clock_events": "Guard clock records",
+      "person_tour_progress": "Tour progress",
+      "roles": "Roles and permissions"
+    },
+    "actions": {
+      "create": "Create",
+      "read": "View",
+      "update": "Edit",
+      "delete": "Delete"
+    },
+    "baseRoles": {
+      "admin": "Administrator",
+      "guard": "Guard",
+      "owner": "Owner",
+      "resident": "Resident"
+    },
+    "form": {
+      "createDescription": "A custom role starts from a base type. Then you assign its permissions.",
+      "nameLabel": "Role name",
+      "namePlaceholder": "E.g. Helper",
+      "baseRoleLabel": "Base type",
+      "baseRolePlaceholder": "Select a base type",
+      "baseRoleHint": "Sets how far the role can go.",
+      "submit": "Create role",
+      "submitting": "Saving…",
+      "saveChanges": "Save changes",
+      "validation": {
+        "required": "This field is required.",
+        "tooLong": "Use 60 characters or fewer."
+      }
+    },
+    "errors": {
+      "FORBIDDEN": "You don't have permission to manage roles.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "role_access_denied": "You don't have permission to manage roles.",
+      "role_in_use": "This role has people assigned. Remove them before deleting it.",
+      "permission_not_held": "You can't give a permission you don't have yourself.",
+      "permission_above_ceiling": "That permission is above what the role's base type allows.",
+      "system_role_read_only": "System roles can't be renamed or deleted.",
+      "creator_role_protected": "The condominium's creator keeps a role that can manage roles.",
+      "admin_roles_locked": "The system administrator role keeps its role-management permissions.",
+      "role_base_immutable": "A role's base type can't be changed.",
+      "role_condominium_mismatch": "That role doesn't belong to this condominium.",
+      "person_not_in_condominium": "That person doesn't belong to this condominium.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
+    }
+  },
+  "PetTypesPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Pet types",
+          "description": "Define the species or breeds offered when registering pets."
+        },
+        "list": {
+          "title": "Catalog",
+          "description": "Each type shows how many pets use it and whether it is active."
+        },
+        "add": {
+          "title": "New type",
+          "description": "Create a type with its name and, if you like, a code."
+        },
+        "edit": {
+          "title": "Edit or activate",
+          "description": "The pencil changes the name. The eye activates or deactivates the type without deleting it."
+        },
+        "delete": {
+          "title": "Delete",
+          "description": "Deleting a type leaves its pets without a type. Deactivating it is usually better."
+        }
+      }
+    },
+    "title": "Pet types",
+    "description": "The species or breeds that can be registered for pets in this condominium.",
+    "stats": {
+      "total": "Types",
+      "active": "Active"
+    },
+    "add": "New type",
+    "listTitle": "Type catalog",
+    "listHint": "Inactive types are not offered when registering a new pet, but pets that already have them keep them.",
+    "empty": "No pet types yet. Create the first one to start registering pets.",
+    "petCount": "{count, plural, =0 {No pets} one {1 pet} other {# pets}}",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "edit": "Edit type",
+    "delete": "Delete type",
+    "confirmDelete": "Delete the type {name}?",
+    "confirmDeleteWithPets": "Delete the type {name}? {count, plural, one {One pet will be left without a type.} other {# pets will be left without a type.}}",
+    "form": {
+      "description": "A name and an optional code, for example Dog or DOG.",
+      "nameLabel": "Name",
+      "namePlaceholder": "E.g. Dog",
+      "codeLabel": "Code",
+      "codePlaceholder": "Optional",
+      "submit": "Create type",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required.",
+        "nameTooLong": "Use 40 characters or fewer.",
+        "codeTooLong": "Use 20 characters or fewer."
+      }
+    },
+    "errors": {
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "We couldn't find that type. It may already have been deleted.",
+      "CONFLICT": "A type with that name already exists.",
+      "DUPLICATE_ENTRY": "A type with that name already exists.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
+    }
+  },
   "PetsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Condominium pets",
+          "description": "Pets are registered here, along with who is responsible for them."
+        },
+        "list": {
+          "title": "Pet list",
+          "description": "Check each pet's name, type, responsible person and unit."
+        },
+        "search": {
+          "title": "Search and filter",
+          "description": "Search by name or responsible person, or filter by type."
+        },
+        "add": {
+          "title": "Register a pet",
+          "description": "Create a pet and assign its responsible person and type."
+        },
+        "edit": {
+          "title": "Edit a pet",
+          "description": "Use the pencil on each row to change its details."
+        },
+        "delete": {
+          "title": "Delete a pet",
+          "description": "The trash icon removes the pet from the register."
+        },
+        "types": {
+          "title": "Pet types",
+          "description": "The types offered when registering a pet are managed under Pet types."
+        }
+      }
+    },
     "title": "Pets",
     "description": "The condominium's registered pets and who's responsible for them.",
     "addPet": "Add pet",
@@ -1994,6 +2433,26 @@
     }
   },
   "SettingsPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Settings",
+          "description": "Adjust the condominium here: its information, display and modules."
+        },
+        "info": {
+          "title": "Condominium information",
+          "description": "Name, location and area. The country is set when the condominium is created and cannot be changed."
+        },
+        "display": {
+          "title": "Display",
+          "description": "Language and time format."
+        },
+        "modules": {
+          "title": "Modules",
+          "description": "Turn on or off the modules your condominium uses."
+        }
+      }
+    },
     "title": "Settings",
     "description": "Condominium information and active modules.",
     "stats": {
@@ -2003,6 +2462,8 @@
     "info": {
       "title": "Condominium information",
       "description": "Name, location and area your residents see.",
+      "countryLabel": "Country",
+      "countryHint": "Set when the condominium is created and cannot be changed.",
       "save": "Save changes",
       "saving": "Saving…",
       "saved": "Changes saved."
@@ -2023,6 +2484,22 @@
     }
   },
   "BillingPage": {
+    "tour": {
+      "steps": {
+        "intro": {
+          "title": "Billing",
+          "description": "Invoices for each unit are created and tracked here."
+        },
+        "list": {
+          "title": "Invoices",
+          "description": "Check the status and balance of each invoice."
+        },
+        "add": {
+          "title": "New invoice",
+          "description": "Create an invoice for a unit."
+        }
+      }
+    },
     "title": "Billing",
     "description": "Charges, balances, and payments by unit.",
     "addInvoice": "New charge",

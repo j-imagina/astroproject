@@ -1,10 +1,12 @@
+import { isPlatformSpace } from "@/lib/auth/access";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { countSpaces, getActiveSpace, getCondominiumSettings, getCurrentUser, getMySpaces } from "@/lib/auth/dal";
+import { countSpaces, getActiveSpace, getCondominiumSettings, getCurrentUser, getMySpaces, getPermissions } from "@/lib/auth/dal";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { MobileNavProvider } from "./mobile-nav";
 import { DisplayPreferencesProvider } from "@/components/ui/display-preferences";
+import { AccessProvider } from "@/lib/auth/access-context";
 import type { Locale } from "@/i18n/routing";
 
 export default async function AdminLayout({
@@ -30,12 +32,15 @@ export default async function AdminLayout({
     redirect({ href: "/admin/spaces", locale });
   }
 
+  // The active space's permissions, provided read-only to the whole admin tree.
+  const permissions = await getPermissions();
   const t = await getTranslations("AdminPage");
   // Modules the condominium turned off in Settings are hidden from the nav (and gated per route, see module-gate.tsx).
   const settings =
-    activeSpace && activeSpace.role !== "platform" ? await getCondominiumSettings(activeSpace.condominiumId) : null;
+    activeSpace && !isPlatformSpace(activeSpace) ? await getCondominiumSettings(activeSpace.condominiumId) : null;
 
   return (
+    <AccessProvider role={activeSpace?.role} permissions={permissions}>
     <DisplayPreferencesProvider formatClock={settings?.formatClock ?? 12}>
       <MobileNavProvider>
         {/* The document scrolls; the sidebar is fixed on desktop and the topbar sticks to the top. */}
@@ -66,5 +71,6 @@ export default async function AdminLayout({
         </div>
       </MobileNavProvider>
     </DisplayPreferencesProvider>
+    </AccessProvider>
   );
 }

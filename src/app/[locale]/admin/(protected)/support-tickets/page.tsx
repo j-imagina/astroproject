@@ -1,3 +1,7 @@
+import { isAdminSpace, isUnitScopedSpace, can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { SUPPORT_TICKETS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -47,8 +51,8 @@ export default async function SupportTicketsPage({
   // on); a resident/owner only ever sees their own — RLS already enforces
   // this at the data layer, but scoping the fetch too avoids a pointless
   // condominium-wide fan-out for a role that could never see the rest of it.
-  const isAdmin = activeSpace.role === "admin";
-  const isSelfService = activeSpace.role === "resident" || activeSpace.role === "owner";
+  const isAdmin = isAdminSpace(activeSpace);
+  const isSelfService = isUnitScopedSpace(activeSpace);
 
   const user = await getCurrentUser();
 
@@ -61,8 +65,7 @@ export default async function SupportTicketsPage({
     getPermissions(),
   ]);
 
-  const ticketPermissions = permissions.modules[ "support-tickets" ];
-
+  
   // Message counts per ticket, shown as a notification-style badge in the
   // list — a lightweight stand-in for "unread" (there's no per-user read
   // tracking yet) that still surfaces which tickets actually have activity.
@@ -71,12 +74,26 @@ export default async function SupportTicketsPage({
     tickets.map((ticket, index) => [ ticket.id, messagesByTicket[ index ].length ])
   );
 
+  const tourCompleted = await getTourCompleted(SUPPORT_TICKETS_TOUR_KEY);
+
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={SUPPORT_TICKETS_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="SupportTicketsPage.tour"
+        prefix="tickets"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "search", anchor: "search" },
+          { key: "add", anchor: "header", when: isSelfService && (can(permissions, "support-tickets", "create")) },
+        ]}
+      />
       <SupportTicketsView
         initialTickets={tickets}
         messageCounts={messageCounts}
-        canCreate={isSelfService && (ticketPermissions?.create ?? false)}
+        canCreate={isSelfService && (can(permissions, "support-tickets", "create"))}
         defaultStatusFilter={isAdmin ? "open" : "all"}
       />
     </div>

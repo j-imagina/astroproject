@@ -91,6 +91,7 @@ export function PageHeader({
   stats,
   action,
   badge,
+  tourId,
 }: {
   icon: React.ReactNode;
   title: React.ReactNode;
@@ -101,9 +102,11 @@ export function PageHeader({
   action?: React.ReactNode;
   /** Optional pill next to the title (e.g. a status badge on detail pages). */
   badge?: React.ReactNode;
+  /** Anchor for a guided tour step. */
+  tourId?: string;
 }) {
   return (
-    <div>
+    <div data-tour={tourId}>
       {backHref && (
         <Link
           href={backHref}

@@ -1,3 +1,7 @@
+import { can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { SCHEDULES_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -63,10 +67,25 @@ export default async function SchedulesPage({
 
   // Schedules are managed alongside the guards they're assigned to, so they
   // share the guards module permissions.
-  const guardPermissions = permissions.modules.guards;
+  
+  const tourCompleted = await getTourCompleted(SCHEDULES_TOUR_KEY);
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={SCHEDULES_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="SchedulesPage.tour"
+        prefix="schedules"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "add", anchor: "header", when: can(permissions, "guards", "create") },
+          { key: "assign", anchor: "header", when: can(permissions, "guards", "create") },
+          { key: "edit", anchor: "list", when: can(permissions, "guards", "update") },
+          { key: "delete", anchor: "list", when: can(permissions, "guards", "delete") },
+        ]}
+      />
       <SchedulesView
         condominiumId={activeSpace.condominiumId}
         initialShiftTemplates={shiftTemplates}
@@ -77,9 +96,9 @@ export default async function SchedulesPage({
           afternoon: t("defaults.afternoon"),
           night: t("defaults.night"),
         }}
-        canCreate={guardPermissions?.create ?? false}
-        canUpdate={guardPermissions?.update ?? false}
-        canDelete={guardPermissions?.delete ?? false}
+        canCreate={can(permissions, "guards", "create")}
+        canUpdate={can(permissions, "guards", "update")}
+        canDelete={can(permissions, "guards", "delete")}
       />
     </div>
   );

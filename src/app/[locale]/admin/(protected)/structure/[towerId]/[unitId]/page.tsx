@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -168,7 +169,7 @@ export default async function UnitDetailPage({
         invoices={invoicesWithPayments}
         reservations={reservations}
         documentTypes={documentTypes}
-        canUpdate={permissions.modules.units?.update ?? false}
+        canUpdate={can(permissions, "units", "update")}
       />
     </div>
   );

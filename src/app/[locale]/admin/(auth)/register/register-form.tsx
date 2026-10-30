@@ -15,19 +15,24 @@ import {
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/i18n/routing";
-import type { DocumentType } from "@/lib/auth/types";
+import type { Country, DocumentType } from "@/lib/auth/types";
 
 type Step = { name: "identity" } | { name: "account"; identity: RegisterIdentityFormValues };
 
 export function RegisterForm({
   locale,
+  countries,
   documentTypes,
 }: {
   locale: Locale;
+  countries: Country[];
   documentTypes: DocumentType[];
 }) {
   const t = useTranslations("RegisterPage");
   const [ step, setStep ] = useState<Step>({ name: "identity" });
+  // The chosen country narrows the document types. Set from the country select.
+  const [ countryId, setCountryId ] = useState<string | undefined>();
+  const [ identityError, setIdentityError ] = useState<string | undefined>();
 
   const identityFields: DynamicFieldConfig<RegisterIdentityFormValues>[] = [
     {
@@ -47,12 +52,21 @@ export function RegisterForm({
       autoComplete: "family-name",
     },
     {
+      name: "countryId",
+      label: t("countryLabel"),
+      placeholder: t("countryPlaceholder"),
+      hint: t("countryHint"),
+      type: "select",
+      icon: <Icon name="globe" size={18} strokeWidth={1.75} />,
+      options: countries.map((country) => ({ value: country.id, label: country.name })),
+    },
+    {
       name: "documentTypeId",
       label: t("documentTypeLabel"),
       placeholder: t("documentTypePlaceholder"),
       type: "select",
       icon: <Icon name="id-card" size={18} strokeWidth={1.75} />,
-      options: documentTypes.map((docType) => ({
+      options: documentTypes.filter((docType) => docType.countryId === countryId).map((docType) => ({
         value: docType.id,
         label: docType.code && t.has(`documentTypes.${docType.code}`)
           ? t(`documentTypes.${docType.code}`)
@@ -149,7 +163,22 @@ export function RegisterForm({
             <DynamicForm
               fields={identityFields}
               schema={registerIdentitySchema}
-              onSubmit={(values) => setStep({ name: "account", identity: values })}
+              onFieldChange={(name, value) => {
+                if (name === "countryId") setCountryId(value);
+              }}
+              onSubmit={(values) => {
+                // A document type picked before changing the country may no longer belong to it.
+                const belongs = documentTypes.some(
+                  (docType) => docType.id === values.documentTypeId && docType.countryId === values.countryId
+                );
+                if (!belongs) {
+                  setIdentityError(t("documentTypeMismatch"));
+                  return;
+                }
+                setIdentityError(undefined);
+                setStep({ name: "account", identity: values });
+              }}
+              formError={identityError}
               translateError={(message) => t(`validation.${message}`)}
               submitLabel={t("continueStep")}
             />

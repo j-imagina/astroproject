@@ -5,6 +5,7 @@ import {
   updateShiftTemplate as apiUpdateShiftTemplate,
   deleteShiftTemplate as apiDeleteShiftTemplate,
   createGuardAssignment as apiCreateGuardAssignment,
+  updateGuardAssignment as apiUpdateGuardAssignment,
   deleteGuardAssignment as apiDeleteGuardAssignment,
 } from "@/lib/auth/api";
 import type { ZodError } from "zod";
@@ -165,6 +166,36 @@ export async function createScheduleAssignmentAction(formData: FormData): Promis
 
   const { guardId, shiftTemplateId, startDate, endDate } = parsed.data;
   return createAssignment(guardId, shiftTemplateId, startDate, endDate);
+}
+
+/** Edits an assignment from the schedules page, where the form also picks the guard. */
+export async function updateScheduleAssignmentAction(
+  assignmentId: string,
+  formData: FormData
+): Promise<GuardAssignmentResult> {
+  const parsed = scheduleAssignmentSchema.safeParse({
+    guardId: formData.get("guardId"),
+    shiftTemplateId: formData.get("shiftTemplateId"),
+    startDate: formData.get("startDate"),
+    endDate: formData.get("endDate"),
+  });
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+
+  const { guardId, shiftTemplateId, startDate, endDate } = parsed.data;
+  try {
+    const assignment = await apiUpdateGuardAssignment(session.accessToken, assignmentId, {
+      guardId,
+      shiftTemplateId,
+      startsOn: startDate,
+      endsOn: endDate,
+    });
+    return { assignment };
+  } catch (err) {
+    return apiFailure(err);
+  }
 }
 
 /** From a guard's own page, where the guard is already known. */

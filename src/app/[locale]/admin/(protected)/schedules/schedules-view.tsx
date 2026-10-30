@@ -29,6 +29,7 @@ import {
   deleteShiftTemplateAction,
   seedShiftTemplatesAction,
   createScheduleAssignmentAction,
+  updateScheduleAssignmentAction,
   deleteGuardAssignmentAction,
 } from "./actions";
 
@@ -64,7 +65,7 @@ export function SchedulesView({
   const [ assignments, setAssignments ] = useState<GuardAssignment[]>(initialAssignments);
   const [ templateModal, setTemplateModal ] = useState<{ mode: "create" } | { mode: "edit"; template: ShiftTemplate } | null>(null);
   const [ templateFormError, setTemplateFormError ] = useState<ApiErrorCode | undefined>();
-  const [ assignOpen, setAssignOpen ] = useState(false);
+  const [ assignModal, setAssignModal ] = useState<{ mode: "create" } | { mode: "edit"; assignment: GuardAssignment } | null>(null);
   const [ assignFormError, setAssignFormError ] = useState<ApiErrorCode | undefined>();
   const [ listError, setListError ] = useState<ApiErrorCode | undefined>();
   const [ isPending, startTransition ] = useTransition();
@@ -134,7 +135,8 @@ export function SchedulesView({
     });
   };
 
-  const handleCreateAssignment = (values: ScheduleAssignmentFormValues) => {
+  const handleSaveAssignment = (values: ScheduleAssignmentFormValues) => {
+    if (!assignModal) return;
     setAssignFormError(undefined);
 
     startTransition(async () => {
@@ -144,14 +146,21 @@ export function SchedulesView({
       formData.set("startDate", values.startDate);
       formData.set("endDate", values.endDate);
 
-      const result = await createScheduleAssignmentAction(formData);
+      const result = assignModal.mode === "create"
+        ? await createScheduleAssignmentAction(formData)
+        : await updateScheduleAssignmentAction(assignModal.assignment.id, formData);
       if (result.error || !result.assignment) {
         setAssignFormError(result.error ?? "INTERNAL_ERROR");
         return;
       }
 
-      setAssignments((prev) => [ ...prev, result.assignment! ]);
-      setAssignOpen(false);
+      const saved = result.assignment;
+      setAssignments((prev) =>
+        assignModal.mode === "create"
+          ? [ ...prev, saved ]
+          : prev.map((a) => (a.id === saved.id ? saved : a))
+      );
+      setAssignModal(null);
     });
   };
 
@@ -220,11 +229,13 @@ export function SchedulesView({
   ];
 
   const editingTemplate = templateModal?.mode === "edit" ? templateModal.template : null;
+  const editingAssignment = assignModal?.mode === "edit" ? assignModal.assignment : null;
   const hasStarterShifts = shiftTemplates.length > 0;
 
   return (
     <div>
       <PageHeader
+        tourId="schedules-header"
         icon={<Icon name="calendar-clock" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -239,7 +250,7 @@ export function SchedulesView({
                 {t("addSchedule")}
               </RowActionButton>
               <PageActionButton
-                onClick={() => setAssignOpen(true)}
+                onClick={() => setAssignModal({ mode: "create" })}
                 disabled={!hasStarterShifts || guards.length === 0 || isPending}
               >
                 {t("assign")}
@@ -255,7 +266,7 @@ export function SchedulesView({
         </p>
       )}
 
-      <DataPanel>
+      <DataPanel tourId="schedules-list">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
             <Icon name="clock" size={18} strokeWidth={1.75} />
@@ -344,7 +355,7 @@ export function SchedulesView({
                 <Th>{t("table.guard")}</Th>
                 <Th>{t("table.schedule")}</Th>
                 <Th>{t("table.period")}</Th>
-                {canDelete && <Th>{t("table.actions")}</Th>}
+                {(canUpdate || canDelete) && <Th>{t("table.actions")}</Th>}
               </tr>
             </thead>
             <tbody>
@@ -372,16 +383,30 @@ export function SchedulesView({
                         {formatDate(assignment.startsOn)} – {formatDate(assignment.endsOn)}
                       </span>
                     </td>
-                    {canDelete && (
+                    {(canUpdate || canDelete) && (
                       <td className={tableCellClass}>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAssignment(assignment.id)}
-                          aria-label={t("deleteAssignment")}
-                          className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700"
-                        >
-                          <Icon name="trash-2" size={16} strokeWidth={1.75} />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          {canUpdate && (
+                            <button
+                              type="button"
+                              onClick={() => setAssignModal({ mode: "edit", assignment })}
+                              aria-label={t("editAssignment")}
+                              className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
+                            >
+                              <Icon name="pencil" size={16} strokeWidth={1.75} />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAssignment(assignment.id)}
+                              aria-label={t("deleteAssignment")}
+                              className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700"
+                            >
+                              <Icon name="trash-2" size={16} strokeWidth={1.75} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -420,22 +445,35 @@ export function SchedulesView({
       </Modal>
 
       <Modal
-        open={assignOpen}
-        onClose={() => setAssignOpen(false)}
-        title={t("assign")}
+        open={assignModal !== null}
+        onClose={() => setAssignModal(null)}
+        title={editingAssignment ? t("editAssignment") : t("assign")}
         description={t("assignForm.description")}
         icon={<Icon name="calendar-range" size={20} strokeWidth={1.75} />}
       >
-        <DynamicForm
-          fields={assignmentFields}
-          schema={scheduleAssignmentSchema}
-          onSubmit={handleCreateAssignment}
-          translateError={(message) => t(`assignForm.validation.${message}`)}
-          submitLabel={t("assignForm.submit")}
-          submittingLabel={t("assignForm.submitting")}
-          pending={isPending}
-          formError={assignFormError ? errorText(assignFormError) : undefined}
-        />
+        {assignModal && (
+          <DynamicForm
+            key={editingAssignment?.id ?? "create"}
+            fields={assignmentFields}
+            schema={scheduleAssignmentSchema}
+            onSubmit={handleSaveAssignment}
+            translateError={(message) => t(`assignForm.validation.${message}`)}
+            submitLabel={editingAssignment ? t("assignForm.saveChanges") : t("assignForm.submit")}
+            submittingLabel={t("assignForm.submitting")}
+            pending={isPending}
+            formError={assignFormError ? errorText(assignFormError) : undefined}
+            defaultValues={
+              editingAssignment
+                ? {
+                    guardId: editingAssignment.guardId,
+                    shiftTemplateId: editingAssignment.shiftTemplateId,
+                    startDate: editingAssignment.startsOn,
+                    endDate: editingAssignment.endsOn,
+                  }
+                : undefined
+            }
+          />
+        )}
       </Modal>
     </div>
   );

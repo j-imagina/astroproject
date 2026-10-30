@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -69,8 +70,7 @@ export default async function GuardDetailPage({
   const todayAssignment = assignments.find((a) => a.startsOn <= today && today <= a.endsOn);
 
   // Schedules and clock events share the guards module permissions.
-  const guardPermissions = permissions.modules.guards;
-
+  
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <GuardDetailView
@@ -80,9 +80,9 @@ export default async function GuardDetailPage({
         initialAssignments={assignments}
         initialClockEvents={clockEvents}
         todayAssignmentId={todayAssignment?.id}
-        canUpdateGuard={guardPermissions?.update ?? false}
-        canCreateAssignment={guardPermissions?.create ?? false}
-        canDeleteAssignment={guardPermissions?.delete ?? false}
+        canUpdateGuard={can(permissions, "guards", "update")}
+        canCreateAssignment={can(permissions, "guards", "create")}
+        canDeleteAssignment={can(permissions, "guards", "delete")}
         isOwnRecord={isOwnRecord}
       />
     </div>

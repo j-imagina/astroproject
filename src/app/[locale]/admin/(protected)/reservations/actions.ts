@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminSpace } from "@/lib/auth/access";
 import {
   createReservation as apiCreateReservation,
   getCommonAreaAvailability as apiGetCommonAreaAvailability,
@@ -48,7 +49,7 @@ export async function createReservationAction(formData: FormData): Promise<Creat
     return { error: "UNAUTHORIZED" };
   }
 
-  const isAdmin = activeSpace.role === "admin";
+  const isAdmin = isAdminSpace(activeSpace);
   const personId = isAdmin ? parsed.data.personId : user?.person?.id;
 
   if (!personId) {

@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -69,8 +70,8 @@ export default async function SupportTicketDetailPage({
         initialMessages={messages}
         submitter={submitter}
         currentPersonId={user?.person?.id}
-        canUpdateStatus={permissions.modules[ "support-tickets" ]?.update ?? false}
-        canReply={permissions.modules[ "support-messages" ]?.create ?? false}
+        canUpdateStatus={can(permissions, "support-tickets", "update")}
+        canReply={can(permissions, "support-messages", "create")}
       />
     </div>
   );

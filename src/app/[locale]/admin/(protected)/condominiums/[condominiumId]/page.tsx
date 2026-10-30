@@ -6,6 +6,7 @@ import {
   getCondominium,
   getCondominiumSettings,
   getCondominiumSummary,
+  getCountries,
   getPeopleDirectory,
   getTowers,
   getUnitsForTower,
@@ -52,12 +53,14 @@ export default async function CondominiumDetailPage({
     return null;
   }
 
-  const [ summary, adminEntries, towers, settings ] = await Promise.all([
+  const [ summary, adminEntries, towers, settings, countries ] = await Promise.all([
     getCondominiumSummary(condominiumId),
     getPeopleDirectory(condominiumId, "admin"),
     getTowers(condominiumId),
     getCondominiumSettings(condominiumId),
+    getCountries(),
   ]);
+  const countryIsoCode = countries.find((country) => country.id === condominium.countryId)?.isoCode;
 
   const admins: AdminEntry[] = Array.from(
     new Map(
@@ -104,6 +107,7 @@ export default async function CondominiumDetailPage({
         towers={towersWithUnits}
         invoices={invoiceEntries}
         settings={settings}
+        countryIsoCode={countryIsoCode}
       />
     </div>
   );

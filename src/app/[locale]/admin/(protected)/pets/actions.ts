@@ -1,5 +1,6 @@
 "use server";
 
+import { isUnitScopedSpace } from "@/lib/auth/access";
 import { createPet as apiCreatePet, deletePet as apiDeletePet, updatePet as apiUpdatePet } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import { getActiveSpace, getPeopleDirectory } from "@/lib/auth/dal";
@@ -38,7 +39,7 @@ export async function createPetAction(formData: FormData): Promise<CreatePetResu
 
   let input = parsed.data;
 
-  const isUnitScoped = activeSpace.role === "resident" || activeSpace.role === "owner";
+  const isUnitScoped = isUnitScopedSpace(activeSpace);
   if (isUnitScoped) {
     const lockedUnitId = activeSpace.id;
     const directory = await getPeopleDirectory(activeSpace.condominiumId);
@@ -94,7 +95,7 @@ export async function updatePetAction(petId: string, formData: FormData): Promis
 
   let input = parsed.data;
 
-  const isUnitScoped = activeSpace.role === "resident" || activeSpace.role === "owner";
+  const isUnitScoped = isUnitScopedSpace(activeSpace);
   if (isUnitScoped) {
     const lockedUnitId = activeSpace.id;
     const directory = await getPeopleDirectory(activeSpace.condominiumId);

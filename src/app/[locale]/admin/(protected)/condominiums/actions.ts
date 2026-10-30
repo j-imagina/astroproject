@@ -4,9 +4,9 @@ import {
   createCondominium as apiCreateCondominium,
   updateCondominium as apiUpdateCondominium,
   updateCondominiumSettings as apiUpdateCondominiumSettings,
-  listCountries as apiListCountries,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
+import { parseCoordinates } from "@/lib/geo/coordinates";
 import { canAccessPlatform, getCurrentUser } from "@/lib/auth/dal";
 import {
   ApiClientError,
@@ -15,7 +15,7 @@ import {
   type CondominiumSettings,
   CONDOMINIUM_MODULE_KEYS,
 } from "@/lib/auth/types";
-import { createCondominiumSchema } from "@/lib/auth/validation";
+import { condominiumInfoSchema, createCondominiumSchema } from "@/lib/auth/validation";
 
 export type CreateCondominiumResult = { error?: ApiErrorCode } | undefined;
 
@@ -35,6 +35,7 @@ export async function createCondominiumForPlatformAction(
   const parsed = createCondominiumSchema.safeParse({
     name: formData.get("name"),
     location: formData.get("location"),
+    countryId: formData.get("countryId"),
     areaM2: formData.get("areaM2"),
   });
 
@@ -55,18 +56,13 @@ export async function createCondominiumForPlatformAction(
   const disabledModules = CONDOMINIUM_MODULE_KEYS.filter((key) => formData.get(key) === "false");
 
   try {
-    const countries = await apiListCountries();
-    const country = countries[ 0 ];
-    if (!country) {
-      return { error: "INTERNAL_ERROR" };
-    }
-
     const { condominiumId } = await apiCreateCondominium(session.accessToken, {
-      countryId: country.id,
+      countryId: parsed.data.countryId,
       createdBy: user.person.id,
       name: parsed.data.name,
       location: parsed.data.location,
       areaM2: parsed.data.areaM2,
+      ...parseCoordinates(formData),
     });
 
     if (disabledModules.length > 0) {
@@ -92,7 +88,7 @@ export async function updateCondominiumAction(
     return { error: "FORBIDDEN" };
   }
 
-  const parsed = createCondominiumSchema.safeParse({
+  const parsed = condominiumInfoSchema.safeParse({
     name: formData.get("name"),
     location: formData.get("location"),
     areaM2: formData.get("areaM2") ?? undefined,
@@ -113,6 +109,7 @@ export async function updateCondominiumAction(
       location: parsed.data.location,
       areaM2: parsed.data.areaM2,
       isActive: formData.get("isActive") !== "false",
+      ...parseCoordinates(formData),
     });
     return { condominium };
   } catch (err) {

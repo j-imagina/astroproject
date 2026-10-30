@@ -29,6 +29,15 @@ export interface DynamicFieldConfig<T extends FieldValues> {
   maxFloor?: number;
   /** Groups this field into a named collapsible section instead of rendering it inline. */
   group?: string;
+  /** A short note shown under the field, for rules the label alone does not explain. */
+  hint?: string;
+  /** Text fields only: a button shown beside the input. `onClick` receives every current form value, so it can act on other fields. */
+  action?: {
+    label: string;
+    icon?: React.ReactNode;
+    loading?: boolean;
+    onClick: (values: T) => void;
+  };
 }
 
 export interface DynamicFormProps<Schema extends z.ZodType<FieldValues, FieldValues>> {
@@ -86,6 +95,7 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
     handleSubmit,
     setValue,
     watch,
+    getValues,
     trigger,
     formState: { errors },
   } = useForm<FormValues>({
@@ -225,7 +235,7 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
       );
     }
 
-    return (
+    const textField = (
       <TextField
         key={String(field.name)}
         label={field.label}
@@ -238,6 +248,25 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
         showPasswordLabel={showPasswordLabel}
         hidePasswordLabel={hidePasswordLabel}
       />
+    );
+
+    if (!field.action) return textField;
+
+    const { action } = field;
+    return (
+      <div key={String(field.name)} className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">{textField}</div>
+        <Button
+          type="button"
+          intent="outline"
+          size="md"
+          icon={action.icon}
+          loading={action.loading}
+          onClick={() => action.onClick(getValues())}
+        >
+          {action.label}
+        </Button>
+      </div>
     );
   }
 
@@ -253,7 +282,15 @@ export function DynamicForm<Schema extends z.ZodType<FieldValues, FieldValues>>(
       className={className ?? "flex flex-col gap-4"}
     >
       {fields.map((field) => {
-        if (!field.group) return renderField(field);
+        if (!field.group) {
+          if (!field.hint) return renderField(field);
+          return (
+            <div key={String(field.name)} className="flex flex-col gap-1.5">
+              {renderField(field)}
+              <p className="text-xs text-text-secondary">{field.hint}</p>
+            </div>
+          );
+        }
         if (renderedGroups.has(field.group)) return null;
         renderedGroups.add(field.group);
 

@@ -1,13 +1,14 @@
 "use server";
 
+import { isPlatformSpace } from "./access";
 import { redirect } from "@/i18n/navigation";
+import { parseCoordinates } from "@/lib/geo/coordinates";
 import {
   login as apiLogin,
   register as apiRegister,
   requestPasswordReset as apiRequestPasswordReset,
   resetPassword as apiResetPassword,
   checkClaimable as apiCheckClaimable,
-  listCountries as apiListCountries,
   createCondominium as apiCreateCondominium,
   updateCondominiumSettings as apiUpdateCondominiumSettings,
   getTourProgress as apiGetTourProgress,
@@ -75,7 +76,7 @@ export async function logoutAction(locale: Locale) {
 
 export async function selectSpaceAction(locale: Locale, space: ActiveSpace) {
   await setActiveSpaceCookie(space);
-  redirect({ href: space.role === "platform" ? "/admin/condominiums" : "/admin", locale });
+  redirect({ href: isPlatformSpace(space) ? "/admin/condominiums" : "/admin", locale });
 }
 
 export async function switchSpaceAction(locale: Locale) {
@@ -226,6 +227,7 @@ export async function createCondominiumAction(
   const parsed = createCondominiumSchema.safeParse({
     name: formData.get("name"),
     location: formData.get("location"),
+    countryId: formData.get("countryId"),
     areaM2: formData.get("areaM2"),
   });
 
@@ -248,18 +250,13 @@ export async function createCondominiumAction(
   const disabledModules = CONDOMINIUM_MODULE_KEYS.filter((key) => formData.get(key) === "false");
 
   try {
-    const countries = await apiListCountries();
-    const country = countries[ 0 ];
-    if (!country) {
-      return { error: "INTERNAL_ERROR" };
-    }
-
     const { condominiumId } = await apiCreateCondominium(session.accessToken, {
-      countryId: country.id,
+      countryId: parsed.data.countryId,
       createdBy: user.person.id,
       name: parsed.data.name,
       location: parsed.data.location,
       areaM2: parsed.data.areaM2,
+      ...parseCoordinates(formData),
     });
 
     if (disabledModules.length > 0) {

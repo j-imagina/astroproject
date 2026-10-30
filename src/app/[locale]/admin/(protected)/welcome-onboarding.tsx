@@ -3,6 +3,9 @@
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
+import { LocationMapModal } from "@/components/ui/location-map-modal";
+import { locationMapLabels } from "@/lib/geo/location-map-labels";
+import { useLocationPicker } from "@/lib/geo/use-location-picker";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { BuildingIllustration } from "@/components/ui/building-illustration";
@@ -13,7 +16,7 @@ import { TourOverlay, type TourStep } from "@/components/ui/tour";
 import { useModuleTour } from "@/components/ui/use-module-tour";
 import { createCondominiumAction } from "@/lib/auth/actions";
 import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
-import { CONDOMINIUM_MODULE_KEYS, type ApiErrorCode } from "@/lib/auth/types";
+import { CONDOMINIUM_MODULE_KEYS, type ApiErrorCode, type Country } from "@/lib/auth/types";
 import { WELCOME_TOUR_KEY } from "@/lib/tour-keys";
 import type { Locale } from "@/i18n/routing";
 
@@ -27,10 +30,12 @@ export function WelcomeOnboarding({
   locale,
   firstName,
   tourCompleted,
+  countries,
 }: {
   locale: Locale;
   firstName?: string;
   tourCompleted: boolean;
+  countries: Country[];
 }) {
   const t = useTranslations("AdminPage.onboarding");
   const tTour = useTranslations("Tour");
@@ -49,6 +54,7 @@ export function WelcomeOnboarding({
   const [ formError, setFormError ] = useState<ApiErrorCode | undefined>();
   const [ isPending, startTransition ] = useTransition();
   const tour = useModuleTour(WELCOME_TOUR_KEY, tourCompleted);
+  const picker = useLocationPicker(null, locale);
 
   const tourSteps: TourStep[] = [
     { title: t("tour.intro.title"), description: t("tour.intro.description") },
@@ -72,7 +78,12 @@ export function WelcomeOnboarding({
     startTransition(async () => {
       const formData = new FormData();
       formData.set("name", details.name);
+      formData.set("countryId", details.countryId);
       formData.set("location", details.location);
+      if (picker.point) {
+        formData.set("latitude", String(picker.point.latitude));
+        formData.set("longitude", String(picker.point.longitude));
+      }
       if (details.areaM2) formData.set("areaM2", String(details.areaM2));
       for (const key of CONDOMINIUM_MODULE_KEYS) {
         formData.set(key, String(modules[ key ]));
@@ -103,11 +114,26 @@ export function WelcomeOnboarding({
       icon: <Icon name="building-2" size={18} strokeWidth={1.75} />,
     },
     {
+      name: "countryId",
+      label: t("form.countryLabel"),
+      placeholder: t("form.countryPlaceholder"),
+      type: "select",
+      icon: <Icon name="globe" size={18} strokeWidth={1.75} />,
+      options: countries.map((country) => ({ value: country.id, label: country.name })),
+    },
+    {
       name: "location",
       label: t("form.locationLabel"),
       placeholder: t("form.locationPlaceholder"),
       type: "text",
       icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+      action: {
+        label: t("form.saveLocation"),
+        icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+        loading: picker.locating,
+        onClick: (values) =>
+          picker.locate(values.location, countries.find((country) => country.id === values.countryId)?.isoCode),
+      },
     },
     {
       name: "areaM2",
@@ -259,6 +285,16 @@ export function WelcomeOnboarding({
           )}
         </AnimatePresence>
       </Modal>
+
+      <LocationMapModal
+        open={picker.mapOpen}
+        onClose={picker.close}
+        initialPoint={picker.candidate}
+        focus={picker.focus}
+        notFound={picker.notFound}
+        labels={locationMapLabels((key) => t(key))}
+        onConfirm={picker.confirm}
+      />
     </div>
   );
 }

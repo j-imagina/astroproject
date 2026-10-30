@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -70,9 +71,9 @@ export default async function CommonAreaDetailPage({
         area={area}
         initialReservations={reservations}
         people={people}
-        canUpdateArea={permissions.modules[ "common-areas" ]?.update ?? false}
-        canCreateReservation={permissions.modules.reservations?.create ?? false}
-        canUpdateReservation={permissions.modules.reservations?.update ?? false}
+        canUpdateArea={can(permissions, "common-areas", "update")}
+        canCreateReservation={can(permissions, "reservations", "create")}
+        canUpdateReservation={can(permissions, "reservations", "update")}
       />
     </div>
   );

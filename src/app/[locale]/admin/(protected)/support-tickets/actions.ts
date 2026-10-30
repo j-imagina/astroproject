@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminSpace, isUnitScopedSpace } from "@/lib/auth/access";
 import {
   createSupportTicket as apiCreateSupportTicket,
   updateSupportTicketStatus as apiUpdateSupportTicketStatus,
@@ -51,7 +52,7 @@ export async function createTicketAction(formData: FormData): Promise<CreateTick
     return { error: "UNAUTHORIZED" };
   }
 
-  if (activeSpace.role !== "resident" && activeSpace.role !== "owner") {
+  if (!isUnitScopedSpace(activeSpace)) {
     return { error: "FORBIDDEN" };
   }
 
@@ -202,8 +203,8 @@ export async function getMessageNotificationsAction(since: string): Promise<Mess
   const user = await getCurrentUser();
   if (!activeSpace || !user?.person) return [];
 
-  const isAdmin = activeSpace.role === "admin";
-  const isSelfService = activeSpace.role === "resident" || activeSpace.role === "owner";
+  const isAdmin = isAdminSpace(activeSpace);
+  const isSelfService = isUnitScopedSpace(activeSpace);
   if (!isAdmin && !isSelfService) return [];
 
   const session = await getSessionCookie();

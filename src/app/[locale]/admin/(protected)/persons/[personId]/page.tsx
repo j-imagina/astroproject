@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -121,10 +122,10 @@ export default async function PersonDetailPage({
         reservations={reservationEntries}
         pets={pets}
         petTypes={petTypes}
-        canCreatePets={permissions.modules.pets?.create ?? false}
-        canDeletePets={permissions.modules.pets?.delete ?? false}
+        canCreatePets={can(permissions, "pets", "create")}
+        canDeletePets={can(permissions, "pets", "delete")}
         documentTypes={documentTypes}
-        canUpdatePerson={permissions.modules.people?.update ?? false}
+        canUpdatePerson={can(permissions, "people", "update")}
         isGuard={isGuard}
         guardId={guardId}
       />

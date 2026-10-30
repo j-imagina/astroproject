@@ -18,7 +18,8 @@ export type ApiErrorCode =
   | "DOCUMENT_ALREADY_REGISTERED"
   | "EMAIL_ALREADY_REGISTERED"
   | "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM"
-  | "ROUTE_NOT_FOUND";
+  | "ROUTE_NOT_FOUND"
+  | "condominium_country_immutable";
 
 /** Mirrors the response envelope every endpoint in the API returns (see habitapp/api README). */
 export type ApiSuccess<T> = { success: true; data: T };
@@ -200,6 +201,9 @@ export type Condominium = {
   name: string;
   location: string;
   areaM2?: number;
+  /** Set from the map location. Both or neither. */
+  latitude?: number | null;
+  longitude?: number | null;
   isActive?: boolean;
   createdAt?: string;
 };
@@ -218,10 +222,14 @@ export type CreateCondominiumInput = {
   name: string;
   location: string;
   areaM2?: number;
+  latitude?: number;
+  longitude?: number;
 };
 
 /** Body of PATCH /api/condominiums/:id — only the fields sent are changed. */
-export type UpdateCondominiumInput = Partial<Pick<Condominium, "name" | "location" | "areaM2" | "isActive">>;
+export type UpdateCondominiumInput = Partial<
+  Pick<Condominium, "name" | "location" | "areaM2" | "isActive" | "latitude" | "longitude">
+>;
 
 /** Shape of a row from GET /api/condominiums/:id/settings — every module defaults to enabled when the row is missing. */
 export type CondominiumSettings = {
@@ -325,6 +333,13 @@ export type PetType = {
   condominiumId: string;
   code?: string;
   name: string;
+  isActive?: boolean;
+};
+
+export type CreatePetTypeInput = {
+  condominiumId: string;
+  name: string;
+  code?: string;
   isActive?: boolean;
 };
 
@@ -758,4 +773,44 @@ export type CreateSupportMessageInput = {
   authorPersonId?: string;
   authorType: MessageAuthorType;
   message: string;
+};
+
+/** Base role a custom role is built from. Each condominium also has one system role per base role. */
+export type BaseRole = "admin" | "guard" | "owner" | "resident";
+
+/** One row of GET /api/permissions, e.g. code "invoices.read". */
+export type PermissionCatalogItem = {
+  code: string;
+  module: string;
+  action: "create" | "read" | "update" | "delete";
+  description: string;
+};
+
+/** GET /api/permissions: every permission, and the ones each base role may hold. */
+export type PermissionCatalog = {
+  items: PermissionCatalogItem[];
+  availableByBaseRole: Record<BaseRole, string[]>;
+};
+
+/** A role of one condominium. System roles (isSystem) can't be renamed or deleted. */
+export type CondominiumRole = {
+  id: string;
+  condominiumId: string;
+  baseRole: BaseRole;
+  name: string;
+  isSystem: boolean;
+  /** Permissions the role holds. */
+  permissions: string[];
+  /** The ceiling: the most this role may hold, set by its base type. */
+  availablePermissions: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** An explicit role given to a person. People without one have the system role of their base type. */
+export type RoleAssignment = {
+  personId: string;
+  condominiumId: string;
+  roleId: string;
+  createdAt: string;
 };

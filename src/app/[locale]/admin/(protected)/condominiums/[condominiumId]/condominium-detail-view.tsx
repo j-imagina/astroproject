@@ -2,7 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useLocale, useTranslations, useFormatter } from "next-intl";
+import { LocationMapModal } from "@/components/ui/location-map-modal";
+import { locationMapLabels } from "@/lib/geo/location-map-labels";
+import { useLocationPicker } from "@/lib/geo/use-location-picker";
+import { coordinatesOf } from "@/lib/geo/coordinates";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,7 +25,7 @@ import {
   tableHeadRowClass,
 } from "@/components/ui/data-panel";
 import { updateCondominiumAction, updateCondominiumSettingsAction } from "../actions";
-import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
+import { condominiumInfoSchema, type CondominiumInfoFormValues } from "@/lib/auth/validation";
 import { CONDOMINIUM_MODULE_KEYS } from "@/lib/auth/types";
 import type { ApiErrorCode, Condominium, CondominiumSettings, CondominiumSummary, Invoice, Payment, Tower, Unit } from "@/lib/auth/types";
 
@@ -86,6 +90,7 @@ export function CondominiumDetailView({
   towers,
   invoices,
   settings: initialSettings,
+  countryIsoCode,
 }: {
   condominium: Condominium;
   summary: CondominiumSummary | null;
@@ -93,9 +98,13 @@ export function CondominiumDetailView({
   towers: TowerWithUnits[];
   invoices: InvoiceEntry[];
   settings: CondominiumSettings | null;
+  /** Used to narrow the address search to the condominium's country. */
+  countryIsoCode?: string;
 }) {
   const t = useTranslations("CondominiumDetailPage");
   const tOnboarding = useTranslations("AdminPage.onboarding");
+  const locale = useLocale();
+  const picker = useLocationPicker(coordinatesOf(initialCondominium), locale);
   const format = useFormatter();
   const router = useRouter();
   const [ condominium, setCondominium ] = useState(initialCondominium);
@@ -130,12 +139,16 @@ export function CondominiumDetailView({
     setEditOpen(true);
   };
 
-  const handleUpdateCondominium = (values: CreateCondominiumFormValues) => {
+  const handleUpdateCondominium = (values: CondominiumInfoFormValues) => {
     setEditError(undefined);
     startSaving(async () => {
       const formData = new FormData();
       formData.set("name", values.name);
       formData.set("location", values.location);
+      if (picker.point) {
+        formData.set("latitude", String(picker.point.latitude));
+        formData.set("longitude", String(picker.point.longitude));
+      }
       if (values.areaM2) formData.set("areaM2", String(values.areaM2));
       formData.set("isActive", String(editActive));
 
@@ -151,7 +164,7 @@ export function CondominiumDetailView({
     });
   };
 
-  const editFields: DynamicFieldConfig<CreateCondominiumFormValues>[] = [
+  const editFields: DynamicFieldConfig<CondominiumInfoFormValues>[] = [
     {
       name: "name",
       label: tOnboarding("form.nameLabel"),
@@ -165,6 +178,12 @@ export function CondominiumDetailView({
       placeholder: tOnboarding("form.locationPlaceholder"),
       type: "text",
       icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+      action: {
+        label: tOnboarding("form.saveLocation"),
+        icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+        loading: picker.locating,
+        onClick: (values) => picker.locate(values.location, countryIsoCode),
+      },
     },
     {
       name: "areaM2",
@@ -476,7 +495,7 @@ export function CondominiumDetailView({
             <DynamicForm
               key={condominium.id}
               fields={editFields}
-              schema={createCondominiumSchema}
+              schema={condominiumInfoSchema}
               onSubmit={handleUpdateCondominium}
               translateError={(message) => tOnboarding(`form.validation.${message}`)}
               submitLabel={t("editForm.save")}
@@ -492,6 +511,16 @@ export function CondominiumDetailView({
           </div>
         )}
       </Modal>
+
+      <LocationMapModal
+        open={picker.mapOpen}
+        onClose={picker.close}
+        initialPoint={picker.candidate}
+        focus={picker.focus}
+        notFound={picker.notFound}
+        labels={locationMapLabels((key) => tOnboarding(key))}
+        onConfirm={picker.confirm}
+      />
     </div>
   );
 }

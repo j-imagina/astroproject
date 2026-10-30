@@ -210,6 +210,7 @@ export function ParkingView({
   return (
     <div>
       <PageHeader
+        tourId="parking-header"
         icon={<Icon name="square-parking" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -224,8 +225,8 @@ export function ParkingView({
         }
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="parking-list">
+        <DataToolbar tourId="parking-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           <FilterSelect
             icon="circle-dot"

@@ -279,6 +279,7 @@ export function ReservationsView({
   return (
     <div>
       <PageHeader
+        tourId="reservations-header"
         icon={<Icon name="calendar-check" size={28} strokeWidth={1.75} />}
         title={isAdmin ? t("title") : t("titleSelf")}
         description={isAdmin ? t("description") : t("descriptionSelf")}
@@ -289,8 +290,8 @@ export function ReservationsView({
         action={canCreate && <PageActionButton onClick={() => setCreateOpen(true)}>{t("addReservation")}</PageActionButton>}
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="reservations-list">
+        <DataToolbar tourId="reservations-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           {isAdmin && entries.length > 0 && (
             <FilterSelect

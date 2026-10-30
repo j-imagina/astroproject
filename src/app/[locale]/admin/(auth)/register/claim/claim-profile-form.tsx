@@ -11,13 +11,13 @@ import {
   type ClaimProfileFormState,
 } from "@/lib/auth/actions";
 import {
-  checkClaimableSchema,
+  checkClaimableFormSchema,
   claimProfileSchema,
   type CheckClaimableFormValues,
   type ClaimProfileFormValues,
 } from "@/lib/auth/validation";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
-import type { ApiErrorCode, DocumentType } from "@/lib/auth/types";
+import type { ApiErrorCode, Country, DocumentType } from "@/lib/auth/types";
 import type { Locale } from "@/i18n/routing";
 
 type Step =
@@ -27,24 +27,38 @@ type Step =
 
 export function ClaimProfileForm({
   locale,
+  countries,
   documentTypes,
 }: {
   locale: Locale;
+  countries: Country[];
   documentTypes: DocumentType[];
 }) {
   const t = useTranslations("ClaimProfilePage");
   const [ step, setStep ] = useState<Step>({ name: "document" });
   const [ checkError, setCheckError ] = useState<ApiErrorCode | "document_not_found" | undefined>();
   const [ isChecking, startCheck ] = useTransition();
+  // The chosen country narrows the document types. Set from the country select.
+  const [ countryId, setCountryId ] = useState<string | undefined>();
+  const [ documentMismatch, setDocumentMismatch ] = useState(false);
 
   const documentFields: DynamicFieldConfig<CheckClaimableFormValues>[] = [
+    {
+      name: "countryId",
+      label: t("countryLabel"),
+      placeholder: t("countryPlaceholder"),
+      hint: t("countryHint"),
+      type: "select",
+      icon: <Icon name="globe" size={18} strokeWidth={1.75} />,
+      options: countries.map((country) => ({ value: country.id, label: country.name })),
+    },
     {
       name: "documentTypeId",
       label: t("documentTypeLabel"),
       placeholder: t("documentTypePlaceholder"),
       type: "select",
       icon: <Icon name="id-card" size={18} strokeWidth={1.75} />,
-      options: documentTypes.map((docType) => ({
+      options: documentTypes.filter((docType) => docType.countryId === countryId).map((docType) => ({
         value: docType.id,
         label: docType.code && t.has(`documentTypes.${docType.code}`)
           ? t(`documentTypes.${docType.code}`)
@@ -62,6 +76,12 @@ export function ClaimProfileForm({
   ];
 
   const handleCheckDocument = (values: CheckClaimableFormValues) => {
+    const belongs = documentTypes.some(
+      (docType) => docType.id === values.documentTypeId && docType.countryId === values.countryId
+    );
+    setDocumentMismatch(!belongs);
+    if (!belongs) return;
+
     setCheckError(undefined);
     startCheck(async () => {
       const formData = new FormData();
@@ -143,14 +163,19 @@ export function ClaimProfileForm({
           >
             <DynamicForm
               fields={documentFields}
-              schema={checkClaimableSchema}
+              schema={checkClaimableFormSchema}
+              onFieldChange={(name, value) => {
+                if (name === "countryId") setCountryId(value);
+              }}
               onSubmit={handleCheckDocument}
               translateError={(message) => t(`validation.${message}`)}
               submitLabel={t("checkSubmit")}
               submittingLabel={t("checkSubmitting")}
               pending={isChecking}
               formError={
-                checkError
+                documentMismatch
+                  ? t("documentTypeMismatch")
+                  : checkError
                   ? checkError === "document_not_found"
                     ? t("notClaimableMessage")
                     : t(`errors.${checkError}`)

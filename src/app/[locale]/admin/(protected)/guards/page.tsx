@@ -1,3 +1,7 @@
+import { can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { GUARDS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -52,16 +56,30 @@ export default async function GuardsPage({
     })
   );
 
-  const guardPermissions = permissions.modules.guards;
+  
+  const tourCompleted = await getTourCompleted(GUARDS_TOUR_KEY);
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={GUARDS_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="GuardsPage.tour"
+        prefix="guards"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "search", anchor: "search" },
+          { key: "add", anchor: "header", when: can(permissions, "guards", "create") },
+          { key: "edit", anchor: "list", when: can(permissions, "guards", "update") },
+        ]}
+      />
       <GuardsView
         initialGuards={entries}
         condominiumId={activeSpace.condominiumId}
         documentTypes={documentTypes}
-        canCreate={guardPermissions?.create ?? false}
-        canUpdate={guardPermissions?.update ?? false}
+        canCreate={can(permissions, "guards", "create")}
+        canUpdate={can(permissions, "guards", "update")}
       />
     </div>
   );

@@ -191,6 +191,7 @@ export function GuardsView({
   return (
     <div>
       <PageHeader
+        tourId="guards-header"
         icon={<Icon name="shield-check" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -203,8 +204,8 @@ export function GuardsView({
         }
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="guards-list">
+        <DataToolbar tourId="guards-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           <FilterSelect
             icon="circle-dot"

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { getCurrentUser } from "@/lib/auth/dal";
+import { getCountries, getCurrentUser } from "@/lib/auth/dal";
 import { listDocumentTypes } from "@/lib/auth/api";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { RegisterForm } from "./register-form";
@@ -36,7 +36,7 @@ export default async function RegisterPage({
     redirect({ href: "/admin", locale });
   }
 
-  const documentTypes = await listDocumentTypes();
+  const [ documentTypes, countries ] = await Promise.all([ listDocumentTypes(), getCountries() ]);
 
-  return <RegisterForm locale={locale} documentTypes={documentTypes} />;
+  return <RegisterForm locale={locale} countries={countries} documentTypes={documentTypes} />;
 }

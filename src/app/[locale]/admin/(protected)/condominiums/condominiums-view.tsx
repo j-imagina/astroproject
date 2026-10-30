@@ -2,7 +2,10 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { LocationMapModal } from "@/components/ui/location-map-modal";
+import { locationMapLabels } from "@/lib/geo/location-map-labels";
+import { useLocationPicker } from "@/lib/geo/use-location-picker";
 import { useRouter } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -27,7 +30,13 @@ import {
 } from "@/components/ui/data-panel";
 import { createCondominiumForPlatformAction } from "./actions";
 import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
-import { CONDOMINIUM_MODULE_KEYS, type ApiErrorCode, type Condominium, type CondominiumSummary } from "@/lib/auth/types";
+import {
+  CONDOMINIUM_MODULE_KEYS,
+  type ApiErrorCode,
+  type Condominium,
+  type CondominiumSummary,
+  type Country,
+} from "@/lib/auth/types";
 
 export type CondominiumRow = { condominium: Condominium; summary: CondominiumSummary | null };
 
@@ -52,9 +61,11 @@ const MODULE_TOGGLES: { key: ModuleKey; icon: Parameters<typeof Icon>[ 0 ][ "nam
   { key: "supportTicketsEnabled", icon: "message-square-warning" },
 ];
 
-export function CondominiumsView({ rows }: { rows: CondominiumRow[] }) {
+export function CondominiumsView({ rows, countries }: { rows: CondominiumRow[]; countries: Country[] }) {
   const t = useTranslations("CondominiumsPage");
   const tOnboarding = useTranslations("AdminPage.onboarding");
+  const locale = useLocale();
+  const picker = useLocationPicker(null, locale);
   const router = useRouter();
   const [ query, setQuery ] = useState("");
   const [ statusFilter, setStatusFilter ] = useState<StatusFilter>("all");
@@ -133,7 +144,12 @@ export function CondominiumsView({ rows }: { rows: CondominiumRow[] }) {
     startTransition(async () => {
       const formData = new FormData();
       formData.set("name", details.name);
+      formData.set("countryId", details.countryId);
       formData.set("location", details.location);
+      if (picker.point) {
+        formData.set("latitude", String(picker.point.latitude));
+        formData.set("longitude", String(picker.point.longitude));
+      }
       if (details.areaM2) formData.set("areaM2", String(details.areaM2));
       for (const key of CONDOMINIUM_MODULE_KEYS) {
         formData.set(key, String(modules[ key ]));
@@ -160,11 +176,26 @@ export function CondominiumsView({ rows }: { rows: CondominiumRow[] }) {
       icon: <Icon name="building-2" size={18} strokeWidth={1.75} />,
     },
     {
+      name: "countryId",
+      label: tOnboarding("form.countryLabel"),
+      placeholder: tOnboarding("form.countryPlaceholder"),
+      type: "select",
+      icon: <Icon name="globe" size={18} strokeWidth={1.75} />,
+      options: countries.map((country) => ({ value: country.id, label: country.name })),
+    },
+    {
       name: "location",
       label: tOnboarding("form.locationLabel"),
       placeholder: tOnboarding("form.locationPlaceholder"),
       type: "text",
       icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+      action: {
+        label: tOnboarding("form.saveLocation"),
+        icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+        loading: picker.locating,
+        onClick: (values) =>
+          picker.locate(values.location, countries.find((country) => country.id === values.countryId)?.isoCode),
+      },
     },
     {
       name: "areaM2",
@@ -192,6 +223,7 @@ export function CondominiumsView({ rows }: { rows: CondominiumRow[] }) {
   return (
     <div>
       <PageHeader
+        tourId="condos-header"
         icon={<Icon name="building" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -202,8 +234,8 @@ export function CondominiumsView({ rows }: { rows: CondominiumRow[] }) {
         action={<PageActionButton onClick={() => setCreateOpen(true)}>{t("addCondominium")}</PageActionButton>}
       />
 
-      <DataPanel>
-        <DataToolbar>
+      <DataPanel tourId="condos-list">
+        <DataToolbar tourId="condos-search">
           <SearchInput value={query} onChange={handleSearch} placeholder={t("searchPlaceholder")} />
           <FilterSelect
             icon="circle-dot"
@@ -402,6 +434,16 @@ export function CondominiumsView({ rows }: { rows: CondominiumRow[] }) {
           )}
         </AnimatePresence>
       </Modal>
+
+      <LocationMapModal
+        open={picker.mapOpen}
+        onClose={picker.close}
+        initialPoint={picker.candidate}
+        focus={picker.focus}
+        notFound={picker.notFound}
+        labels={locationMapLabels((key) => tOnboarding(key))}
+        onConfirm={picker.confirm}
+      />
     </div>
   );
 }

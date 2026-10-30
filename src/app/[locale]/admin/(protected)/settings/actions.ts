@@ -1,5 +1,6 @@
 "use server";
 
+import { isAdminSpace } from "@/lib/auth/access";
 import {
   updateCondominium as apiUpdateCondominium,
   updateCondominiumSettings as apiUpdateCondominiumSettings,
@@ -13,7 +14,8 @@ import {
   type CondominiumSettings,
   CONDOMINIUM_MODULE_KEYS,
 } from "@/lib/auth/types";
-import { createCondominiumSchema } from "@/lib/auth/validation";
+import { condominiumInfoSchema } from "@/lib/auth/validation";
+import { parseCoordinates } from "@/lib/geo/coordinates";
 
 export type UpdateMyCondominiumResult =
   | { error: ApiErrorCode; condominium?: undefined }
@@ -26,11 +28,11 @@ export type UpdateMyCondominiumResult =
  */
 export async function updateMyCondominiumAction(formData: FormData): Promise<UpdateMyCondominiumResult> {
   const activeSpace = await getActiveSpace();
-  if (!activeSpace || activeSpace.role !== "admin") {
+  if (!isAdminSpace(activeSpace)) {
     return { error: "FORBIDDEN" };
   }
 
-  const parsed = createCondominiumSchema.safeParse({
+  const parsed = condominiumInfoSchema.safeParse({
     name: formData.get("name"),
     location: formData.get("location"),
     areaM2: formData.get("areaM2") ?? undefined,
@@ -50,6 +52,7 @@ export async function updateMyCondominiumAction(formData: FormData): Promise<Upd
       name: parsed.data.name,
       location: parsed.data.location,
       areaM2: parsed.data.areaM2,
+      ...parseCoordinates(formData),
     });
 
     // The topbar/sidebar show the active space's label — keep it in sync with the new name.
@@ -71,7 +74,7 @@ export async function updateMyCondominiumSettingsAction(
   updates: Partial<Record<(typeof CONDOMINIUM_MODULE_KEYS)[number], boolean>>
 ): Promise<UpdateMyCondominiumSettingsResult> {
   const activeSpace = await getActiveSpace();
-  if (!activeSpace || activeSpace.role !== "admin") {
+  if (!isAdminSpace(activeSpace)) {
     return { error: "FORBIDDEN" };
   }
 
@@ -101,7 +104,7 @@ export async function updateMyDisplaySettingsAction(updates: {
   language?: string;
 }): Promise<UpdateMyDisplaySettingsResult> {
   const activeSpace = await getActiveSpace();
-  if (!activeSpace || activeSpace.role !== "admin") {
+  if (!isAdminSpace(activeSpace)) {
     return { error: "FORBIDDEN" };
   }
 

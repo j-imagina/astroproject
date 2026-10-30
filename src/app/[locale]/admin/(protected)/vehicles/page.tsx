@@ -1,3 +1,7 @@
+import { can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { VEHICLES_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -73,19 +77,34 @@ export default async function VehiclesPage({
     towers.map(async (tower) => ({ tower, units: await getUnitsForTower(tower.id) }))
   );
 
-  const vehiclePermissions = permissions.modules.vehicles;
+  
+  const tourCompleted = await getTourCompleted(VEHICLES_TOUR_KEY);
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={VEHICLES_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="VehiclesPage.tour"
+        prefix="vehicles"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "search", anchor: "search" },
+          { key: "add", anchor: "header", when: can(permissions, "vehicles", "create") },
+          { key: "edit", anchor: "list", when: can(permissions, "vehicles", "update") },
+          { key: "delete", anchor: "list", when: can(permissions, "vehicles", "delete") },
+        ]}
+      />
       <VehiclesView
         condominiumId={activeSpace.condominiumId}
         initialVehicles={vehicles}
         parkingSpots={parkingSpots}
         people={people}
         towers={towersWithUnits}
-        canCreate={vehiclePermissions?.create ?? false}
-        canUpdate={vehiclePermissions?.update ?? false}
-        canDelete={vehiclePermissions?.delete ?? false}
+        canCreate={can(permissions, "vehicles", "create")}
+        canUpdate={can(permissions, "vehicles", "update")}
+        canDelete={can(permissions, "vehicles", "delete")}
       />
     </div>
   );

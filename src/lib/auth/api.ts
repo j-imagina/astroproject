@@ -55,6 +55,7 @@ import {
   type PersonTourProgress,
   type Pet,
   type PetType,
+  type CreatePetTypeInput,
   type CreatePetInput,
   type Permissions,
   type CondominiumSummary,
@@ -71,6 +72,10 @@ import {
   type CreateGuardAssignmentInput,
   type GuardClockEvent,
   type CreateGuardClockEventInput,
+  type BaseRole,
+  type CondominiumRole,
+  type PermissionCatalog,
+  type RoleAssignment,
 } from "./types";
 
 /**
@@ -347,6 +352,23 @@ export async function listPetTypes(accessToken: string, condominiumId: string): 
   const query = new URLSearchParams({ condominiumId, pageSize: "100" });
   const { items } = await apiFetch<ApiList<PetType>>(`/api/pet-types?${query}`, { accessToken });
   return items;
+}
+
+export async function createPetType(accessToken: string, input: CreatePetTypeInput): Promise<PetType> {
+  return apiFetch<PetType>("/api/pet-types", { method: "POST", body: input, accessToken });
+}
+
+export async function updatePetType(
+  accessToken: string,
+  id: string,
+  // `code: null` clears the stored code.
+  input: Partial<Omit<CreatePetTypeInput, "condominiumId" | "code">> & { code?: string | null }
+): Promise<PetType> {
+  return apiFetch<PetType>(`/api/pet-types/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+export async function deletePetType(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/pet-types/${id}`, { method: "DELETE", accessToken });
 }
 
 /** Every pet this person is responsible for. */
@@ -915,6 +937,14 @@ export async function createGuardAssignment(
   return apiFetch<GuardAssignment>("/api/guard-assignments", { method: "POST", body: input, accessToken });
 }
 
+export async function updateGuardAssignment(
+  accessToken: string,
+  id: string,
+  input: Partial<CreateGuardAssignmentInput>
+): Promise<GuardAssignment> {
+  return apiFetch<GuardAssignment>(`/api/guard-assignments/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
 export async function deleteGuardAssignment(accessToken: string, id: string): Promise<void> {
   await apiFetch<void>(`/api/guard-assignments/${id}`, { method: "DELETE", accessToken });
 }
@@ -930,4 +960,82 @@ export async function createGuardClockEvent(
   input: CreateGuardClockEventInput
 ): Promise<GuardClockEvent> {
   return apiFetch<GuardClockEvent>("/api/guard-clock-events", { method: "POST", body: input, accessToken });
+}
+
+/** The permission catalog: every code a role can be given, grouped by module. */
+export async function listPermissionCatalog(accessToken: string): Promise<PermissionCatalog> {
+  return apiFetch<PermissionCatalog>("/api/permissions", { accessToken });
+}
+
+/** The roles of a condominium. Always includes the four system roles. */
+export async function listCondominiumRoles(accessToken: string, condominiumId: string): Promise<CondominiumRole[]> {
+  const { items } = await apiFetch<ApiList<CondominiumRole>>(`/api/condominiums/${condominiumId}/roles`, { accessToken });
+  return items;
+}
+
+export async function createCondominiumRole(
+  accessToken: string,
+  condominiumId: string,
+  input: { name: string; baseRole: BaseRole }
+): Promise<CondominiumRole> {
+  return apiFetch<CondominiumRole>(`/api/condominiums/${condominiumId}/roles`, { method: "POST", body: input, accessToken });
+}
+
+export async function updateCondominiumRole(
+  accessToken: string,
+  condominiumId: string,
+  roleId: string,
+  input: { name: string }
+): Promise<CondominiumRole> {
+  return apiFetch<CondominiumRole>(`/api/condominiums/${condominiumId}/roles/${roleId}`, {
+    method: "PATCH",
+    body: input,
+    accessToken,
+  });
+}
+
+export async function deleteCondominiumRole(accessToken: string, condominiumId: string, roleId: string): Promise<void> {
+  await apiFetch<void>(`/api/condominiums/${condominiumId}/roles/${roleId}`, { method: "DELETE", accessToken });
+}
+
+/** Replaces the whole permission list of a role. An empty list clears it. */
+export async function replaceCondominiumRolePermissions(
+  accessToken: string,
+  condominiumId: string,
+  roleId: string,
+  permissions: string[]
+): Promise<void> {
+  await apiFetch<void>(`/api/condominiums/${condominiumId}/roles/${roleId}/permissions`, {
+    method: "PUT",
+    body: { permissions },
+    accessToken,
+  });
+}
+
+export async function listRoleAssignments(accessToken: string, condominiumId: string): Promise<RoleAssignment[]> {
+  const { items } = await apiFetch<ApiList<RoleAssignment>>(`/api/condominiums/${condominiumId}/role-assignments`, {
+    accessToken,
+  });
+  return items;
+}
+
+export async function assignPersonRole(
+  accessToken: string,
+  condominiumId: string,
+  personId: string,
+  roleId: string
+): Promise<void> {
+  await apiFetch<void>(`/api/condominiums/${condominiumId}/people/${personId}/role`, {
+    method: "PUT",
+    body: { roleId },
+    accessToken,
+  });
+}
+
+/** Returns the person to the system role of their base type. */
+export async function removePersonRole(accessToken: string, condominiumId: string, personId: string): Promise<void> {
+  await apiFetch<void>(`/api/condominiums/${condominiumId}/people/${personId}/role`, {
+    method: "DELETE",
+    accessToken,
+  });
 }

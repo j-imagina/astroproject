@@ -3,6 +3,10 @@
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
+import { LocationMapModal } from "@/components/ui/location-map-modal";
+import { locationMapLabels } from "@/lib/geo/location-map-labels";
+import { useLocationPicker } from "@/lib/geo/use-location-picker";
+import { coordinatesOf } from "@/lib/geo/coordinates";
 import type { IconName } from "lucide-react/dynamic";
 import { useRouter } from "@/i18n/navigation";
 import { routing, LOCALE_LABELS, type Locale } from "@/i18n/routing";
@@ -12,7 +16,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { PageHeader } from "@/components/ui/page-header";
 import { BuildingIllustration } from "@/components/ui/building-illustration";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
-import { createCondominiumSchema, type CreateCondominiumFormValues } from "@/lib/auth/validation";
+import { condominiumInfoSchema, type CondominiumInfoFormValues } from "@/lib/auth/validation";
 import type { ApiErrorCode, Condominium, CondominiumSettings, CondominiumSummary } from "@/lib/auth/types";
 import { CONDOMINIUM_MODULE_KEYS } from "@/lib/auth/types";
 import { updateMyCondominiumAction, updateMyCondominiumSettingsAction, updateMyDisplaySettingsAction } from "./actions";
@@ -32,10 +36,16 @@ const MODULE_ICONS: Record<ModuleKey, IconName> = {
 
 export function SettingsView({
   condominium: initialCondominium,
+  countryName,
+  countryIsoCode,
   initialSettings,
   summary,
 }: {
   condominium: Condominium;
+  /** Shown read-only: the country is set when the condominium is created and never changes. */
+  countryName: string | null;
+  /** Narrows the address search to the condominium's country. */
+  countryIsoCode?: string;
   initialSettings: CondominiumSettings | null;
   summary: CondominiumSummary | null;
 }) {
@@ -44,6 +54,7 @@ export function SettingsView({
   const router = useRouter();
   const locale = useLocale() as Locale;
   const switchLocale = useSwitchLocale();
+  const picker = useLocationPicker(coordinatesOf(initialCondominium), locale);
   const [ condominium, setCondominium ] = useState(initialCondominium);
   const [ settings, setSettings ] = useState(initialSettings);
   const [ formError, setFormError ] = useState<ApiErrorCode | undefined>();
@@ -61,13 +72,17 @@ export function SettingsView({
   const errorMessage = (code: ApiErrorCode) =>
     tOnboarding.has(`form.errors.${code}`) ? tOnboarding(`form.errors.${code}`) : tOnboarding("form.errors.INTERNAL_ERROR");
 
-  const handleSave = (values: CreateCondominiumFormValues) => {
+  const handleSave = (values: CondominiumInfoFormValues) => {
     setFormError(undefined);
     setSaved(false);
     startSaving(async () => {
       const formData = new FormData();
       formData.set("name", values.name);
       formData.set("location", values.location);
+      if (picker.point) {
+        formData.set("latitude", String(picker.point.latitude));
+        formData.set("longitude", String(picker.point.longitude));
+      }
       if (values.areaM2) formData.set("areaM2", String(values.areaM2));
 
       const result = await updateMyCondominiumAction(formData);
@@ -114,7 +129,7 @@ export function SettingsView({
     });
   };
 
-  const fields: DynamicFieldConfig<CreateCondominiumFormValues>[] = [
+  const fields: DynamicFieldConfig<CondominiumInfoFormValues>[] = [
     {
       name: "name",
       label: tOnboarding("form.nameLabel"),
@@ -128,6 +143,12 @@ export function SettingsView({
       placeholder: tOnboarding("form.locationPlaceholder"),
       type: "text",
       icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+      action: {
+        label: tOnboarding("form.saveLocation"),
+        icon: <Icon name="map-pin" size={18} strokeWidth={1.75} />,
+        loading: picker.locating,
+        onClick: (values) => picker.locate(values.location, countryIsoCode),
+      },
     },
     {
       name: "areaM2",
@@ -141,6 +162,7 @@ export function SettingsView({
   return (
     <div>
       <PageHeader
+        tourId="settings-header"
         icon={<Icon name="settings" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
@@ -167,11 +189,22 @@ export function SettingsView({
             </div>
           </div>
 
+          <div className="mt-6 flex items-start gap-3 rounded-element border border-border bg-surface-0 p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="globe" size={18} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm text-text-secondary">{t("info.countryLabel")}</p>
+              <p className="font-semibold text-brand-900">{countryName ?? "—"}</p>
+              <p className="mt-1 text-xs text-text-secondary">{t("info.countryHint")}</p>
+            </div>
+          </div>
+
           <div className="mt-6">
             <DynamicForm
               key={`${condominium.name}|${condominium.location}|${condominium.areaM2 ?? ""}`}
               fields={fields}
-              schema={createCondominiumSchema}
+              schema={condominiumInfoSchema}
               onSubmit={handleSave}
               translateError={(message) => tOnboarding(`form.validation.${message}`)}
               submitLabel={t("info.save")}
@@ -185,6 +218,17 @@ export function SettingsView({
               }}
             />
           </div>
+
+
+      <LocationMapModal
+        open={picker.mapOpen}
+        onClose={picker.close}
+        initialPoint={picker.candidate}
+        focus={picker.focus}
+        notFound={picker.notFound}
+        labels={locationMapLabels((key) => tOnboarding(key))}
+        onConfirm={picker.confirm}
+      />
 
           <AnimatePresence>
             {saved && !isSaving && (

@@ -1,3 +1,4 @@
+import { can } from "@/lib/auth/access";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -81,8 +82,7 @@ export default async function VehicleDetailPage({
     towers.map(async (t) => ({ tower: t, units: await getUnitsForTower(t.id) }))
   );
 
-  const vehiclePermissions = permissions.modules.vehicles;
-
+  
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
       <VehicleDetailView
@@ -94,8 +94,8 @@ export default async function VehicleDetailPage({
         people={people}
         parkingSpots={parkingSpots}
         towers={towersWithUnits}
-        canUpdate={vehiclePermissions?.update ?? false}
-        canDelete={vehiclePermissions?.delete ?? false}
+        canUpdate={can(permissions, "vehicles", "update")}
+        canDelete={can(permissions, "vehicles", "delete")}
       />
     </div>
   );

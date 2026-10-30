@@ -1,3 +1,7 @@
+import { isUnitScopedSpace, can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { PETS_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -14,7 +18,7 @@ import {
   getUnitsForTower,
 } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
-import { PetsView, type TowerWithUnits } from "./pets-view";
+import { PetsView, type PersonOption, type TowerWithUnits } from "./pets-view";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({
@@ -51,30 +55,43 @@ export default async function PetsPage({
   // condominium's roster isn't theirs to browse, and RLS on `people` only
   // ever returns rows they're actually allowed to see (themselves today;
   // co-occupants once the backend grants same-unit visibility).
-  const isUnitScoped = activeSpace.role === "resident" || activeSpace.role === "owner";
+  const isUnitScoped = isUnitScopedSpace(activeSpace);
   const lockedUnitId = isUnitScoped ? activeSpace.id : undefined;
 
-  const [ directory, petTypes, pets, permissions ] = await Promise.all([
-    getPeopleDirectory(activeSpace.condominiumId),
+  // A pet's responsible person is an owner or a resident, never a guard or admin.
+  const [ owners, residents, petTypes, pets, permissions ] = await Promise.all([
+    getPeopleDirectory(activeSpace.condominiumId, "owner"),
+    getPeopleDirectory(activeSpace.condominiumId, "resident"),
     getPetTypes(activeSpace.condominiumId),
     lockedUnitId ? getPetsForUnit(lockedUnitId) : getPetsForCondominium(activeSpace.condominiumId),
     getPermissions(),
   ]);
 
-  const petPermissions = permissions.modules.pets;
-
-  const relevantDirectory = lockedUnitId
-    ? directory.filter((entry) => entry.unitId === lockedUnitId)
-    : directory;
-
-  const people = Array.from(
-    new Map(
-      relevantDirectory.map((entry) => [
-        entry.personId,
-        { id: entry.personId, name: `${entry.firstName} ${entry.lastName}`.trim() },
-      ])
-    ).values()
+  
+  const relevantDirectory = [ ...owners, ...residents ].filter(
+    (entry) => !lockedUnitId || entry.unitId === lockedUnitId
   );
+
+  // One option per person, even when they own or rent several units. The label
+  // leads with the name, so people with the same name can still be told apart.
+  const peopleById = new Map<string, { name: string; units: string[] }>();
+  for (const entry of relevantDirectory) {
+    const current = peopleById.get(entry.personId) ?? {
+      name: `${entry.firstName} ${entry.lastName}`.trim(),
+      units: [],
+    };
+    if (entry.unitNumber) {
+      const unitLabel = entry.towerName ? `${entry.towerName} · ${entry.unitNumber}` : entry.unitNumber;
+      if (!current.units.includes(unitLabel)) current.units.push(unitLabel);
+    }
+    peopleById.set(entry.personId, current);
+  }
+
+  const people: PersonOption[] = Array.from(peopleById, ([ id, { name, units } ]) => ({
+    id,
+    name,
+    label: units.length > 0 ? `${name} (${units.join(", ")})` : name,
+  })).sort((a, b) => a.name.localeCompare(b.name));
 
   let towersWithUnits: TowerWithUnits[] = [];
   let lockedUnitLabel: string | undefined;
@@ -92,8 +109,25 @@ export default async function PetsPage({
     );
   }
 
+  const tourCompleted = await getTourCompleted(PETS_TOUR_KEY);
+
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={PETS_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="PetsPage.tour"
+        prefix="pets"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "search", anchor: "search" },
+          { key: "add", anchor: "header", when: can(permissions, "pets", "create") },
+          { key: "edit", anchor: "list", when: can(permissions, "pets", "update") },
+          { key: "delete", anchor: "list", when: can(permissions, "pets", "delete") },
+          { key: "types", when: !lockedUnitId },
+        ]}
+      />
       <PetsView
         initialPets={pets}
         petTypes={petTypes}
@@ -101,9 +135,9 @@ export default async function PetsPage({
         towers={towersWithUnits}
         lockedUnitId={lockedUnitId}
         lockedUnitLabel={lockedUnitLabel}
-        canCreate={petPermissions?.create ?? false}
-        canUpdate={petPermissions?.update ?? false}
-        canDelete={petPermissions?.delete ?? false}
+        canCreate={can(permissions, "pets", "create")}
+        canUpdate={can(permissions, "pets", "update")}
+        canDelete={can(permissions, "pets", "delete")}
       />
     </div>
   );

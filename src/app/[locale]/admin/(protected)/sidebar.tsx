@@ -1,7 +1,9 @@
 "use client";
 
+import { isAdminSpace, isPlatformSpace } from "@/lib/auth/access";
 import Image from "next/image";
 import { motion } from "motion/react";
+import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import type { IconName } from "lucide-react/dynamic";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -29,6 +31,8 @@ export type SidebarItem = {
   roles: SpaceRole[];
   /** Condominium setting that switches this module on/off (Settings page). Hidden from the nav when off. */
   module?: (typeof CONDOMINIUM_MODULE_KEYS)[number];
+  /** Sub-pages listed under this item. Each one is filtered by its own roles and `available`; they follow the parent's module switch. */
+  children?: SidebarItem[];
 };
 
 export type SidebarGroup = {
@@ -48,7 +52,17 @@ export const GROUPS: SidebarGroup[] = [
     items: [
       { key: "structure", href: "/admin/structure", icon: "building-2", available: true, roles: [ "admin" ] },
       { key: "persons", href: "/admin/persons", icon: "users", available: true, roles: [ "admin" ] },
-      { key: "pets", href: "/admin/pets", icon: "paw-print", available: true, roles: [ "admin", "owner", "resident" ], module: "petsEnabled" },
+      {
+        key: "pets",
+        href: "/admin/pets",
+        icon: "paw-print",
+        available: true,
+        roles: [ "admin", "owner", "resident" ],
+        module: "petsEnabled",
+        children: [
+          { key: "petTypes", href: "/admin/pets/types", icon: "tag", available: true, roles: [ "admin" ] },
+        ],
+      },
       { key: "parking", href: "/admin/parking", icon: "square-parking", available: true, roles: [ "admin" ], module: "parkingEnabled" },
       { key: "commonAreas", href: "/admin/common-areas", icon: "trees", available: true, roles: [ "admin" ], module: "commonAreasEnabled" },
       { key: "reservations", href: "/admin/reservations", icon: "calendar-days", available: true, roles: [ "admin", "owner", "resident" ], module: "commonAreasEnabled" },
@@ -58,6 +72,7 @@ export const GROUPS: SidebarGroup[] = [
     key: "administration",
     items: [
       { key: "billing", href: "/admin/billing", icon: "receipt", available: true, roles: [ "admin" ] },
+      { key: "roles", href: "/admin/roles", icon: "shield", available: true, roles: [ "admin" ] },
       { key: "delinquency", href: "/admin/delinquency", icon: "trending-down", available: false, roles: [ "admin" ] },
       { key: "operations", href: "/admin/maintenance-requests", icon: "wrench", available: false, roles: [ "admin", "owner", "resident" ] },
       { key: "maintenance", href: "/admin/maintenance", icon: "wrench", available: false, roles: [ "admin" ] },
@@ -107,16 +122,22 @@ export function getVisibleGroups(
   const isInPlatformSpace = activeSpaceRole === "platform";
   const groups = isSuperAdmin && isInPlatformSpace ? [ PLATFORM_GROUP ] : GROUPS;
 
+  const isVisibleFor = (item: SidebarItem) =>
+    item.available && (!activeSpaceRole || item.roles.includes(activeSpaceRole));
+
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) =>
-          item.available &&
-          (!activeSpaceRole || item.roles.includes(activeSpaceRole)) &&
-          // A missing settings row means every module is on (backend default).
-          (!item.module || settings?.[ item.module ] !== false)
-      ),
+      items: group.items
+        .filter(
+          (item) =>
+            isVisibleFor(item) &&
+            // A missing settings row means every module is on (backend default).
+            (!item.module || settings?.[ item.module ] !== false)
+        )
+        .map((item) =>
+          item.children ? { ...item, children: item.children.filter(isVisibleFor) } : item
+        ),
     }))
     .filter((group) => group.items.length > 0);
 }
@@ -131,12 +152,15 @@ function NavLink({
   icon,
   label,
   active,
+  nested = false,
   onNavigate,
 }: {
   href: string;
   icon: IconName;
   label: string;
   active: boolean;
+  /** Sub-page under a parent item: smaller, indented. */
+  nested?: boolean;
   onNavigate: () => void;
 }) {
   return (
@@ -146,6 +170,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex items-center gap-3.5 rounded-element px-4 py-2.5 text-[15px] transition-colors duration-200",
+        nested && "ml-6 gap-2.5 py-2 text-sm",
         active
           ? "font-semibold text-brand-900"
           : "font-medium text-text-primary/85 hover:bg-white/70 hover:text-brand-900"
@@ -161,7 +186,7 @@ function NavLink({
         </motion.span>
       )}
       <span className={cn("relative flex shrink-0", active ? "text-brand-700" : "text-brand-900/80")}>
-        <Icon name={icon} size={22} strokeWidth={active ? 2 : 1.6} />
+        <Icon name={icon} size={nested ? 18 : 22} strokeWidth={active ? 2 : 1.6} />
       </span>
       <span className="relative flex-1 truncate">{label}</span>
       {active && (
@@ -229,25 +254,41 @@ export function Sidebar({
               {t(`sidebar.groups.${group.key}`)}
             </p>
             <div className="mt-2 flex flex-col gap-1">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.key}
-                  href={item.href}
-                  icon={item.icon}
-                  label={t(`sidebar.items.${item.key}`)}
-                  active={isActive(pathname, item.href)}
-                  onNavigate={closeMobile}
-                />
-              ))}
+              {group.items.map((item) => {
+                // A sub-page owns the highlight, so the parent isn't lit up at the same time.
+                const childActive = item.children?.some((child) => isActive(pathname, child.href)) ?? false;
+                return (
+                  <Fragment key={item.key}>
+                    <NavLink
+                      href={item.href}
+                      icon={item.icon}
+                      label={t(`sidebar.items.${item.key}`)}
+                      active={!childActive && isActive(pathname, item.href)}
+                      onNavigate={closeMobile}
+                    />
+                    {item.children?.map((child) => (
+                      <NavLink
+                        key={child.key}
+                        href={child.href}
+                        icon={child.icon}
+                        label={t(`sidebar.items.${child.key}`)}
+                        active={isActive(pathname, child.href)}
+                        nested
+                        onNavigate={closeMobile}
+                      />
+                    ))}
+                  </Fragment>
+                );
+              })}
             </div>
           </div>
         ))}
       </nav>
 
-      {activeSpace && activeSpace.role !== "platform" && (
+      {activeSpace && !isPlatformSpace(activeSpace) && (
         <div className="relative z-10 shrink-0 px-4 pt-2 pb-5">
           <Link
-            href={activeSpace.role === "admin" ? "/admin/settings" : "/admin"}
+            href={isAdminSpace(activeSpace) ? "/admin/settings" : "/admin"}
             onClick={closeMobile}
             className="dash-card group flex items-center gap-3 rounded-element p-3 transition-shadow hover:shadow-elevated"
           >

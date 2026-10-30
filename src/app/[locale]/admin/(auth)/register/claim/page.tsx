@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { listDocumentTypes } from "@/lib/auth/api";
+import { getCountries } from "@/lib/auth/dal";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { ClaimProfileForm } from "./claim-profile-form";
 import type { Locale } from "@/i18n/routing";
@@ -36,7 +37,7 @@ export default async function ClaimProfilePage({
     redirect({ href: "/admin", locale });
   }
 
-  const documentTypes = await listDocumentTypes();
+  const [ documentTypes, countries ] = await Promise.all([ listDocumentTypes(), getCountries() ]);
 
-  return <ClaimProfileForm locale={locale} documentTypes={documentTypes} />;
+  return <ClaimProfileForm locale={locale} countries={countries} documentTypes={documentTypes} />;
 }

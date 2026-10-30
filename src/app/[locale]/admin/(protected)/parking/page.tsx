@@ -1,3 +1,7 @@
+import { can } from "@/lib/auth/access";
+import { getTourCompleted } from "@/lib/auth/dal";
+import { ModuleTour } from "@/components/ui/module-tour";
+import { PARKING_TOUR_KEY } from "@/lib/tour-keys";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -52,17 +56,32 @@ export default async function ParkingPage({
     towers.map(async (tower) => ({ tower, units: await getUnitsForTower(tower.id) }))
   );
 
-  const parkingPermissions = permissions.modules[ "parking-spots" ];
+  
+  const tourCompleted = await getTourCompleted(PARKING_TOUR_KEY);
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">
+      <ModuleTour
+        tourKey={PARKING_TOUR_KEY}
+        initiallyCompleted={tourCompleted}
+        namespace="ParkingPage.tour"
+        prefix="parking"
+        steps={[
+          { key: "intro", anchor: "header" },
+          { key: "list", anchor: "list" },
+          { key: "search", anchor: "search" },
+          { key: "add", anchor: "header", when: can(permissions, "parking-spots", "create") },
+          { key: "edit", anchor: "list", when: can(permissions, "parking-spots", "update") },
+          { key: "delete", anchor: "list", when: can(permissions, "parking-spots", "delete") },
+        ]}
+      />
       <ParkingView
         initialParkingSpots={parkingSpots}
         towers={towersWithUnits}
         condominiumId={activeSpace.condominiumId}
-        canCreate={parkingPermissions?.create ?? false}
-        canUpdate={parkingPermissions?.update ?? false}
-        canDelete={parkingPermissions?.delete ?? false}
+        canCreate={can(permissions, "parking-spots", "create")}
+        canUpdate={can(permissions, "parking-spots", "update")}
+        canDelete={can(permissions, "parking-spots", "delete")}
       />
     </div>
   );
