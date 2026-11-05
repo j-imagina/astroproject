@@ -2,11 +2,12 @@ import { isUnitScopedSpace, isPlatformSpace } from "./access";
 import "server-only";
 import { cache } from "react";
 import { getActiveSpaceCookie, getSessionCookie } from "./session";
-import type { Country, CondominiumRole, PermissionCatalog, RoleAssignment } from "./types";
+import type { Country, CondominiumRole, PermissionCatalog, RoleAssignment, UnitLabel } from "./types";
 import {
   listCondominiumRoles as apiListCondominiumRoles,
   listPermissionCatalog as apiListPermissionCatalog,
   listRoleAssignments as apiListRoleAssignments,
+  listUnitLabels as apiListUnitLabels,
 } from "./api";
 import {
   me,
@@ -872,6 +873,17 @@ export function flattenSpaces(spaces: MySpaces): ActiveSpace[] {
     })),
   ];
 }
+
+/** Unit labels of a condominium. Empty when the request can't be made. */
+export const getUnitLabels = cache(async (condominiumId: string): Promise<UnitLabel[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListUnitLabels(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
 
 /** Permission catalog for the role editor. Empty when the request can't be made. */
 export const getPermissionCatalog = cache(async (): Promise<PermissionCatalog> => {

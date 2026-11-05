@@ -76,6 +76,9 @@ import {
   type CondominiumRole,
   type PermissionCatalog,
   type RoleAssignment,
+  type UnitLabel,
+  type BatchInvoiceBody,
+  type BatchInvoiceSummary,
 } from "./types";
 
 /**
@@ -960,6 +963,68 @@ export async function createGuardClockEvent(
   input: CreateGuardClockEventInput
 ): Promise<GuardClockEvent> {
   return apiFetch<GuardClockEvent>("/api/guard-clock-events", { method: "POST", body: input, accessToken });
+}
+
+export async function createUnitLabel(
+  accessToken: string,
+  input: { condominiumId: string; name: string; color?: string }
+): Promise<UnitLabel> {
+  return apiFetch<UnitLabel>("/api/unit-labels", { method: "POST", body: input, accessToken });
+}
+
+export async function updateUnitLabel(
+  accessToken: string,
+  id: string,
+  input: { name?: string; color?: string | null }
+): Promise<UnitLabel> {
+  return apiFetch<UnitLabel>(`/api/unit-labels/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+export async function deleteUnitLabel(accessToken: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/unit-labels/${id}`, { method: "DELETE", accessToken });
+}
+
+/** The labels a unit has, by id. */
+export async function getUnitLabelIds(accessToken: string, unitId: string): Promise<string[]> {
+  const { labelIds } = await apiFetch<{ labelIds: string[] }>(`/api/units/${unitId}/labels`, { accessToken });
+  return labelIds;
+}
+
+/** Replaces the unit's labels. An empty list removes them all. */
+export async function setUnitLabelIds(accessToken: string, unitId: string, labelIds: string[]): Promise<void> {
+  await apiFetch<void>(`/api/units/${unitId}/labels`, { method: "PUT", body: { labelIds }, accessToken });
+}
+
+/** The unit labels of a condominium, base ones included. */
+export async function listUnitLabels(accessToken: string, condominiumId: string): Promise<UnitLabel[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<UnitLabel>>(`/api/unit-labels?${query}`, { accessToken });
+  return items;
+}
+
+/** Counts what a batch would do, without creating anything. */
+export async function previewBatchInvoices(
+  accessToken: string,
+  condominiumId: string,
+  body: BatchInvoiceBody
+): Promise<BatchInvoiceSummary> {
+  return apiFetch<BatchInvoiceSummary>(`/api/condominiums/${condominiumId}/invoices/batch/preview`, {
+    method: "POST",
+    body,
+    accessToken,
+  });
+}
+
+export async function createBatchInvoices(
+  accessToken: string,
+  condominiumId: string,
+  body: BatchInvoiceBody
+): Promise<BatchInvoiceSummary> {
+  return apiFetch<BatchInvoiceSummary>(`/api/condominiums/${condominiumId}/invoices/batch`, {
+    method: "POST",
+    body,
+    accessToken,
+  });
 }
 
 /** The permission catalog: every code a role can be given, grouped by module. */

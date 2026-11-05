@@ -71,7 +71,16 @@ export const GROUPS: SidebarGroup[] = [
   {
     key: "administration",
     items: [
-      { key: "billing", href: "/admin/billing", icon: "receipt", available: true, roles: [ "admin" ] },
+      {
+        key: "billing",
+        href: "/admin/billing",
+        icon: "receipt",
+        available: true,
+        roles: [ "admin" ],
+        children: [
+          { key: "unitLabels", href: "/admin/billing/etiquetas", icon: "tags", available: true, roles: [ "admin" ] },
+        ],
+      },
       { key: "roles", href: "/admin/roles", icon: "shield", available: true, roles: [ "admin" ] },
       { key: "delinquency", href: "/admin/delinquency", icon: "trending-down", available: false, roles: [ "admin" ] },
       { key: "operations", href: "/admin/maintenance-requests", icon: "wrench", available: false, roles: [ "admin", "owner", "resident" ] },

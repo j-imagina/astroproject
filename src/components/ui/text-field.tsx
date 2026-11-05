@@ -13,7 +13,10 @@ export interface TextFieldProps {
   error?: string;
   autoComplete?: string;
   placeholder?: string;
-  register: UseFormRegisterReturn;
+  /** Inside a react-hook-form form. Use `value` and `onChange` for a field outside one. */
+  register?: UseFormRegisterReturn;
+  value?: string;
+  onChange?: (value: string) => void;
   showPasswordLabel?: string;
   hidePasswordLabel?: string;
 }
@@ -26,6 +29,8 @@ export function TextField({
   autoComplete,
   placeholder,
   register,
+  value,
+  onChange,
   showPasswordLabel = "Show password",
   hidePasswordLabel = "Hide password",
 }: TextFieldProps) {
@@ -59,7 +64,7 @@ export function TextField({
               ? "border-text-danger focus:border-text-danger"
               : "border-border focus:border-brand-500 focus:shadow-focus"
           )}
-          {...register}
+          {...(register ?? { value: value ?? "", onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange?.(event.target.value) })}
         />
         {isPassword && (
           <button

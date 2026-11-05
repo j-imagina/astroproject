@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/dal";
 import type { InvoiceStatus } from "@/lib/auth/types";
 import { buildMetadata } from "@/lib/seo/build-metadata";
+import { getUnitLabels, getUnitTypes } from "@/lib/auth/dal";
 import { BillingView, type UnitOption } from "./billing-view";
 import { INVOICE_STATUSES } from "./constants";
 import type { Locale } from "@/i18n/routing";
@@ -75,6 +76,16 @@ export default async function BillingPage({
   // The API filters by condominium, so only this condominium's invoices come back.
   const invoicePage = await getInvoicePage(activeSpace.condominiumId, page, unitId, status);
 
+  const [ unitTypes, labels ] = await Promise.all([
+    getUnitTypes(activeSpace.condominiumId),
+    getUnitLabels(activeSpace.condominiumId),
+  ]);
+
+  // System labels show their translated name, keyed by code; manual ones show what the admin wrote.
+  const tLabels = await getTranslations({ locale, namespace: "UnitLabelNames" });
+  const labelName = (label: { code: string | null; name: string }) =>
+    label.code && tLabels.has(label.code) ? tLabels(label.code) : label.name;
+
   const tourCompleted = await getTourCompleted(BILLING_TOUR_KEY);
 
   return (
@@ -100,6 +111,9 @@ export default async function BillingPage({
         unitId={unitId}
         status={status}
         canManage
+        towers={towers.map((tower) => ({ id: tower.id, name: tower.name }))}
+        unitTypes={unitTypes.map((type) => ({ id: type.id, name: type.name }))}
+        labels={labels.map((label) => ({ id: label.id, name: labelName(label) }))}
       />
     </div>
   );

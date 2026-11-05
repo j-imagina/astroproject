@@ -477,6 +477,7 @@
         "reservations": "Reservations",
         "billing": "Billing",
         "roles": "Roles and permissions",
+        "unitLabels": "Unit labels",
         "payments": "Payments",
         "delinquency": "Delinquency",
         "operations": "Operations",
@@ -2001,6 +2002,14 @@
       "update": "Edit",
       "delete": "Delete"
     },
+    "table": {
+      "name": "Name",
+      "baseType": "Base type",
+      "type": "Type",
+      "permissions": "Permissions",
+      "role": "Role",
+      "actions": "Actions"
+    },
     "baseRoles": {
       "admin": "Administrator",
       "guard": "Guard",
@@ -2483,7 +2492,85 @@
       "languageHint": "Language of the condominium's content. Your interface language follows your own choice."
     }
   },
+  "UnitLabelNames": {
+    "in_construction": "Under construction",
+    "delivered": "Delivered",
+    "exempt_from_administration": "Exempt from administration"
+  },
+  "InvoiceTypeNames": {
+    "administration": "Administration fee",
+    "fine": "Fine",
+    "common_area_reservation": "Common area reservation",
+    "maintenance": "Maintenance",
+    "other": "Other"
+  },
+  "BillingLabelsPage": {
+    "title": "Unit labels",
+    "description": "Labels group units for billing and for rules such as the administration exemption.",
+    "add": "New label",
+    "listTitle": "Label catalog",
+    "listHint": "System labels can't be renamed or deleted. Your own can be deleted when no unit has them.",
+    "empty": "No labels yet.",
+    "system": "System",
+    "manual": "Manual",
+    "rename": "Rename",
+    "delete": "Delete label",
+    "confirmDelete": "Delete the label {name}?",
+    "assignTitle": "Labels per unit",
+    "assignHint": "Choose a unit and turn on the labels that apply to it.",
+    "unitLabel": "Unit",
+    "unitPlaceholder": "Select a unit",
+    "save": "Save labels",
+    "saved": "Saved.",
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "actions": "Actions",
+      "color": "Color"
+    },
+    "color": {
+      "custom": "Other color (#rrggbb)",
+      "invalid": "Use a color like #1a2b3c.",
+      "label": "Color",
+      "none": "No color"
+    },
+    "form": {
+      "description": "The name the administrator sees when assigning it.",
+      "nameLabel": "Name",
+      "namePlaceholder": "E.g. View tower",
+      "submit": "Create label",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…",
+      "validation": {
+        "required": "This field is required.",
+        "tooLong": "Use 40 characters or fewer."
+      }
+    },
+    "errors": {
+      "FORBIDDEN": "You don't have permission to manage labels.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "base_label_protected": "System labels can't be renamed or deleted.",
+      "label_in_use": "This label is used by units. Remove it from all of them before deleting it.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
+    }
+  },
   "BillingPage": {
+    "batch": {
+      "button": "Batch billing",
+      "title": "Batch billing",
+      "description": "Creates the same charge for a group of units. Vacant units are not billed.",
+      "targetLabel": "Target",
+      "targetPlaceholder": "Select who to bill",
+      "allUnits": "All units with an owner",
+      "tower": "Tower",
+      "unitType": "Unit type",
+      "label": "Label",
+      "submit": "Review and create",
+      "submitting": "Creating…",
+      "confirm": "{count} charges will be created and {skipped} units skipped. Continue?",
+      "done": "Charges created: {created}. Skipped: {skipped}. Failed: {failed}."
+    },
     "tour": {
       "steps": {
         "intro": {
@@ -2595,30 +2682,16 @@
       }
     },
     "errors": {
-      "en": {
-        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
-        "VALIDATION_ERROR": "Check the fields and try again.",
-        "UNAUTHORIZED": "Your session has expired. Please log in again.",
-        "FORBIDDEN": "You don't have permission to do this.",
-        "NOT_FOUND": "We couldn't find that unit or invoice.",
-        "CONFLICT": "This conflicts with existing data. The invoice may already be paid or voided.",
-        "DUPLICATE_ENTRY": "That record already exists.",
-        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now. Check that the payment doesn't exceed the balance.",
-        "NO_OWNER": "This unit has no current owner, so it can't be billed yet.",
-        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
-      },
-      "es": {
-        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
-        "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
-        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
-        "FORBIDDEN": "No tienes permiso para hacer esto.",
-        "NOT_FOUND": "No encontramos esa unidad o factura.",
-        "CONFLICT": "Esto entra en conflicto con datos existentes. Puede que la factura ya esté pagada o anulada.",
-        "DUPLICATE_ENTRY": "Ese registro ya existe.",
-        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento. Revisa que el pago no supere el saldo.",
-        "NO_OWNER": "Esta unidad no tiene propietario actual, así que todavía no se le puede facturar.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
-      }
+      "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "UNAUTHORIZED": "Your session has expired. Please log in again.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "We couldn't find that unit or invoice.",
+      "CONFLICT": "This conflicts with existing data. The invoice may already be paid or voided.",
+      "DUPLICATE_ENTRY": "That record already exists.",
+      "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now. Check that the payment doesn't exceed the balance.",
+      "NO_OWNER": "This unit has no owner who can be billed.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
     }
   }
 }

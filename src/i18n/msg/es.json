@@ -477,6 +477,7 @@
         "reservations": "Reservas",
         "billing": "Facturación",
         "roles": "Roles y permisos",
+        "unitLabels": "Etiquetas",
         "payments": "Pagos",
         "delinquency": "Morosidad",
         "operations": "Operaciones",
@@ -2001,6 +2002,14 @@
       "update": "Editar",
       "delete": "Eliminar"
     },
+    "table": {
+      "name": "Nombre",
+      "baseType": "Tipo base",
+      "type": "Tipo",
+      "permissions": "Permisos",
+      "role": "Rol",
+      "actions": "Acciones"
+    },
     "baseRoles": {
       "admin": "Administrador",
       "guard": "Portero",
@@ -2483,7 +2492,85 @@
       "languageHint": "Idioma del contenido del condominio. El idioma de tu interfaz sigue tu propia elección."
     }
   },
+  "UnitLabelNames": {
+    "in_construction": "En Construcción",
+    "delivered": "Entregada",
+    "exempt_from_administration": "Exenta de Administración"
+  },
+  "InvoiceTypeNames": {
+    "administration": "Cuota de administración",
+    "fine": "Multa",
+    "common_area_reservation": "Reserva de área común",
+    "maintenance": "Mantenimiento",
+    "other": "Otro"
+  },
+  "BillingLabelsPage": {
+    "title": "Etiquetas de unidad",
+    "description": "Las etiquetas agrupan unidades para facturar y para reglas como la exención de administración.",
+    "add": "Nueva etiqueta",
+    "listTitle": "Catálogo de etiquetas",
+    "listHint": "Las del sistema no se pueden renombrar ni borrar. Las tuyas sí, si ninguna unidad las tiene.",
+    "empty": "Aún no hay etiquetas.",
+    "system": "Sistema",
+    "manual": "Manual",
+    "rename": "Renombrar",
+    "delete": "Eliminar etiqueta",
+    "confirmDelete": "¿Eliminar la etiqueta {name}?",
+    "assignTitle": "Etiquetas por unidad",
+    "assignHint": "Elige una unidad y activa las etiquetas que le corresponden.",
+    "unitLabel": "Unidad",
+    "unitPlaceholder": "Selecciona una unidad",
+    "save": "Guardar etiquetas",
+    "saved": "Guardado.",
+    "table": {
+      "name": "Nombre",
+      "type": "Tipo",
+      "actions": "Acciones",
+      "color": "Color"
+    },
+    "color": {
+      "custom": "Otro color (#rrggbb)",
+      "invalid": "Usa un color como #1a2b3c.",
+      "label": "Color",
+      "none": "Sin color"
+    },
+    "form": {
+      "description": "El nombre que verá el administrador al asignarla.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Ej. Torre con vista",
+      "submit": "Crear etiqueta",
+      "saveChanges": "Guardar cambios",
+      "submitting": "Guardando…",
+      "validation": {
+        "required": "Este campo es obligatorio.",
+        "tooLong": "Usa 40 caracteres o menos."
+      }
+    },
+    "errors": {
+      "FORBIDDEN": "No tienes permiso para gestionar etiquetas.",
+      "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "base_label_protected": "Las etiquetas del sistema no se pueden renombrar ni borrar.",
+      "label_in_use": "Esta etiqueta está en uso por unidades. Quítala de todas antes de borrarla.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    }
+  },
   "BillingPage": {
+    "batch": {
+      "button": "Facturación masiva",
+      "title": "Facturación masiva",
+      "description": "Crea el mismo cobro para un grupo de unidades. Las unidades vacías no se facturan.",
+      "targetLabel": "Destino",
+      "targetPlaceholder": "Selecciona a quién",
+      "allUnits": "Todas las unidades con propietario",
+      "tower": "Torre",
+      "unitType": "Tipo de unidad",
+      "label": "Etiqueta",
+      "submit": "Revisar y generar",
+      "submitting": "Generando…",
+      "confirm": "Se crearán {count} cobros y se omitirán {skipped} unidades. ¿Continuar?",
+      "done": "Cobros creados: {created}. Omitidos: {skipped}. Fallidos: {failed}."
+    },
     "tour": {
       "steps": {
         "intro": {
@@ -2595,30 +2682,16 @@
       }
     },
     "errors": {
-      "en": {
-        "BAD_REQUEST": "Something's off with your request. Check the details and try again.",
-        "VALIDATION_ERROR": "Check the fields and try again.",
-        "UNAUTHORIZED": "Your session has expired. Please log in again.",
-        "FORBIDDEN": "You don't have permission to do this.",
-        "NOT_FOUND": "We couldn't find that unit or invoice.",
-        "CONFLICT": "This conflicts with existing data. The invoice may already be paid or voided.",
-        "DUPLICATE_ENTRY": "That record already exists.",
-        "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now. Check that the payment doesn't exceed the balance.",
-        "NO_OWNER": "This unit has no current owner, so it can't be billed yet.",
-        "INTERNAL_ERROR": "Something went wrong on our end. Please try again."
-      },
-      "es": {
-        "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
-        "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
-        "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
-        "FORBIDDEN": "No tienes permiso para hacer esto.",
-        "NOT_FOUND": "No encontramos esa unidad o factura.",
-        "CONFLICT": "Esto entra en conflicto con datos existentes. Puede que la factura ya esté pagada o anulada.",
-        "DUPLICATE_ENTRY": "Ese registro ya existe.",
-        "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento. Revisa que el pago no supere el saldo.",
-        "NO_OWNER": "Esta unidad no tiene propietario actual, así que todavía no se le puede facturar.",
-        "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
-      }
+      "BAD_REQUEST": "Algo no está bien con tu solicitud. Revisa los datos e inténtalo de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "UNAUTHORIZED": "Tu sesión ha expirado. Inicia sesión de nuevo.",
+      "FORBIDDEN": "No tienes permiso para hacer esto.",
+      "NOT_FOUND": "No encontramos esa unidad o factura.",
+      "CONFLICT": "Esto entra en conflicto con datos existentes. Puede que la factura ya esté pagada o anulada.",
+      "DUPLICATE_ENTRY": "Ese registro ya existe.",
+      "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento. Revisa que el pago no supere el saldo.",
+      "NO_OWNER": "Esta unidad no tiene un propietario que pueda recibir el cobro.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
     }
   }
 }

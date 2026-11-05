@@ -8,7 +8,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { PageHeader } from "@/components/ui/page-header";
-import { DataPanel, RowActionButton, StatusPill } from "@/components/ui/data-panel";
+import {
+  DataPanel,
+  RowActionButton,
+  StatusPill,
+  TableShell,
+  Th,
+  tableCellClass,
+  tableHeadRowClass,
+  tableRowClass,
+} from "@/components/ui/data-panel";
 import { SelectField } from "@/components/ui/select-field";
 import { Switch } from "@/components/ui/switch";
 import type {
@@ -30,6 +39,15 @@ import {
 export type RolePerson = { id: string; name: string; baseRole: PersonRole };
 
 const BASE_ROLES: BaseRole[] = [ "admin", "guard", "owner", "resident" ];
+
+/** One icon per classification: the four base types for system roles, and one for custom roles. */
+const BASE_ROLE_ICON: Record<BaseRole, "shield-check" | "shield-user" | "house" | "user"> = {
+  admin: "shield-check",
+  guard: "shield-user",
+  owner: "house",
+  resident: "user",
+};
+const CUSTOM_ROLE_ICON = "sparkles" as const;
 
 const createRoleSchema = z.object({
   name: z.string().trim().min(1, "required").max(60, "tooLong"),
@@ -76,6 +94,8 @@ export function RolesView({
   /** Known codes get their own message; anything else falls back to the generic one. */
   const errorText = (code: string) => (t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.INTERNAL_ERROR"));
   const roleName = (role: CondominiumRole) => (role.isSystem ? tBase(role.baseRole) : role.name);
+  /** System roles show their base type's icon. Custom roles share one icon; the contract has no per-role icon. */
+  const roleIcon = (role: CondominiumRole) => (role.isSystem ? BASE_ROLE_ICON[role.baseRole] : CUSTOM_ROLE_ICON);
   /** Module keys use underscores in the messages ("parking-spots" → "parking_spots"). Unknown ones show as written. */
   const moduleLabel = (module: string) => {
     const key = module.replace(/-/g, "_");
@@ -240,51 +260,67 @@ export function RolesView({
         {roles.length === 0 ? (
           <EmptyState icon={<Icon name="shield" size={26} strokeWidth={1.5} />} title={t("empty")} surface="element" />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {roles.map((role) => (
-              <li key={role.id} className="flex flex-col gap-3 rounded-element border border-border bg-surface-0 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-brand-900">{roleName(role)}</p>
-                    <p className="text-sm text-text-secondary">{tBase(role.baseRole)}</p>
-                  </div>
-                  <StatusPill tone={role.isSystem ? "info" : "neutral"}>
-                    {role.isSystem ? t("system") : t("custom")}
-                  </StatusPill>
-                </div>
-                <p className="text-sm text-text-secondary">{t("permissionCount", { count: role.permissions.length })}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <RowActionButton icon="shield" tone="brand" onClick={() => openPermissions(role)} disabled={isPending}>
-                    {t("permissions")}
-                  </RowActionButton>
-                  {!role.isSystem && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormError(undefined);
-                        setModal({ kind: "rename", role });
-                      }}
-                      aria-label={t("rename")}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
-                    >
-                      <Icon name="pencil" size={16} strokeWidth={1.75} />
-                    </button>
-                  )}
-                  {!role.isSystem && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(role)}
-                      disabled={isPending}
-                      aria-label={t("delete")}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700 disabled:opacity-50"
-                    >
-                      <Icon name="trash-2" size={16} strokeWidth={1.75} />
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <TableShell>
+            <thead>
+              <tr className={tableHeadRowClass}>
+                <Th>{t("table.name")}</Th>
+                <Th>{t("table.baseType")}</Th>
+                <Th>{t("table.type")}</Th>
+                <Th>{t("table.permissions")}</Th>
+                <Th>{t("table.actions")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {roles.map((role) => (
+                <tr key={role.id} className={tableRowClass}>
+                  <td className={tableCellClass}>
+                    <span className="flex items-center gap-2 font-semibold whitespace-nowrap text-brand-900">
+                      <Icon name={roleIcon(role)} size={16} strokeWidth={1.75} className="text-brand-700" />
+                      {roleName(role)}
+                    </span>
+                  </td>
+                  <td className={tableCellClass}>{tBase(role.baseRole)}</td>
+                  <td className={tableCellClass}>
+                    <StatusPill tone={role.isSystem ? "info" : "neutral"}>
+                      {role.isSystem ? t("system") : t("custom")}
+                    </StatusPill>
+                  </td>
+                  <td className={tableCellClass}>{t("permissionCount", { count: role.permissions.length })}</td>
+                  <td className={tableCellClass}>
+                    <div className="flex items-center gap-1">
+                      <RowActionButton icon="shield" tone="brand" onClick={() => openPermissions(role)} disabled={isPending}>
+                        {t("permissions")}
+                      </RowActionButton>
+                      {!role.isSystem && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormError(undefined);
+                            setModal({ kind: "rename", role });
+                          }}
+                          aria-label={t("rename")}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700"
+                        >
+                          <Icon name="pencil" size={16} strokeWidth={1.75} />
+                        </button>
+                      )}
+                      {!role.isSystem && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(role)}
+                          disabled={isPending}
+                          aria-label={t("delete")}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700 disabled:opacity-50"
+                        >
+                          <Icon name="trash-2" size={16} strokeWidth={1.75} />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </TableShell>
         )}
       </DataPanel>
 
@@ -302,23 +338,36 @@ export function RolesView({
         {people.length === 0 ? (
           <EmptyState icon={<Icon name="users" size={26} strokeWidth={1.5} />} title={t("emptyPeople")} surface="element" />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {people.map((person) => {
-              const current = roleOf(person);
-              return (
-                <li key={person.id} className="flex flex-col gap-2 rounded-element border border-border bg-surface-0 p-4">
-                  <p className="truncate font-semibold text-brand-900">{person.name}</p>
-                  <SelectField
-                    label={t("assignmentsRole")}
-                    variant="filter"
-                    value={current?.id ?? ""}
-                    onChange={(value) => handleAssign(person, value)}
-                    options={roles.map((role) => ({ value: role.id, label: roleName(role) }))}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+          <TableShell>
+            <thead>
+              <tr className={tableHeadRowClass}>
+                <Th>{t("table.name")}</Th>
+                <Th>{t("table.baseType")}</Th>
+                <Th>{t("table.role")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {people.map((person) => (
+                <tr key={person.id} className={tableRowClass}>
+                  <td className={tableCellClass}>
+                    <span className="font-semibold whitespace-nowrap text-brand-900">{person.name}</span>
+                  </td>
+                  <td className={tableCellClass}>{tBase(person.baseRole)}</td>
+                  <td className={tableCellClass}>
+                    <div className="min-w-56">
+                      <SelectField
+                        label={t("assignmentsRole")}
+                        variant="filter"
+                        value={roleOf(person)?.id ?? ""}
+                        onChange={(value) => handleAssign(person, value)}
+                        options={roles.map((role) => ({ value: role.id, label: roleName(role) }))}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </TableShell>
         )}
       </DataPanel>
 

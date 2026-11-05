@@ -21,8 +21,17 @@ import {
 } from "@/components/ui/data-panel";
 import type { Invoice, InvoiceStatus, InvoiceType, Payment } from "@/lib/auth/types";
 import { INVOICE_STATUSES } from "./constants";
-import { invoiceSchema, paymentSchema, PAYMENT_METHODS, type InvoiceFormValues, type PaymentFormValues } from "./validation";
 import {
+  batchInvoiceSchema,
+  invoiceSchema,
+  paymentSchema,
+  PAYMENT_METHODS,
+  type BatchInvoiceFormValues,
+  type InvoiceFormValues,
+  type PaymentFormValues,
+} from "./validation";
+import {
+  batchInvoiceAction,
   createInvoiceAction,
   registerPaymentAction,
   voidInvoiceAction,
@@ -53,6 +62,9 @@ export function BillingView({
   unitId,
   status,
   canManage,
+  towers,
+  unitTypes,
+  labels,
 }: {
   invoices: Invoice[];
   total: number;
@@ -63,11 +75,20 @@ export function BillingView({
   unitId?: string;
   status?: InvoiceStatus;
   canManage: boolean;
+  towers: { id: string; name: string }[];
+  unitTypes: { id: string; name: string }[];
+  labels: { id: string; name: string }[];
 }) {
   const t = useTranslations("BillingPage");
+  const tInvoiceTypes = useTranslations("InvoiceTypeNames");
+  /** Seeded types show their translated name, keyed by code; the rest show the name the admin wrote. */
+  const invoiceTypeLabel = (type: InvoiceType) =>
+    type.code && tInvoiceTypes.has(type.code) ? tInvoiceTypes(type.code) : type.name;
   const format = useFormatter();
   const router = useRouter();
   const [ invoiceOpen, setInvoiceOpen ] = useState(false);
+  const [ batchOpen, setBatchOpen ] = useState(false);
+  const [ batchNotice, setBatchNotice ] = useState<string | undefined>();
   const [ paying, setPaying ] = useState<Invoice | null>(null);
   const [ formError, setFormError ] = useState<BillingErrorCode | undefined>();
   const [ actionError, setActionError ] = useState<BillingErrorCode | undefined>();
@@ -75,7 +96,7 @@ export function BillingView({
   const [ isPending, startTransition ] = useTransition();
 
   const unitLabel = new Map(units.map((u) => [ u.id, u.label ]));
-  const typeName = new Map(invoiceTypes.map((type) => [ type.id, type.name ]));
+  const typeName = new Map(invoiceTypes.map((type) => [ type.id, invoiceTypeLabel(type) ]));
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   const errorText = (code: BillingErrorCode) => (t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.INTERNAL_ERROR"));
@@ -114,6 +135,40 @@ export function BillingView({
         return;
       }
       setInvoiceOpen(false);
+      router.refresh();
+    });
+  };
+
+  /** Preview first, so the admin sees the count before anything is created. */
+  const handleBatch = (values: BatchInvoiceFormValues) => {
+    setBatchNotice(undefined);
+    startTransition(async () => {
+      const formData = new FormData();
+      for (const [ key, value ] of Object.entries(values)) formData.set(key, value);
+
+      const preview = await batchInvoiceAction(formData, "preview");
+      if (preview.error || !preview.summary) {
+        setBatchNotice(errorText(preview.error ?? "INTERNAL_ERROR"));
+        return;
+      }
+      const skippedCount = (summary: { skipped: Record<string, number> }) =>
+        Object.values(summary.skipped).reduce((sum, count) => sum + count, 0);
+      const planned = preview.summary;
+      if (!window.confirm(t("batch.confirm", { count: planned.wouldCreate, skipped: skippedCount(planned) }))) return;
+
+      const result = await batchInvoiceAction(formData, "create");
+      if (result.error || !result.summary) {
+        setBatchNotice(errorText(result.error ?? "INTERNAL_ERROR"));
+        return;
+      }
+      setBatchOpen(false);
+      setBatchNotice(
+        t("batch.done", {
+          created: result.summary.created,
+          skipped: skippedCount(result.summary),
+          failed: result.summary.failed.length,
+        })
+      );
       router.refresh();
     });
   };
@@ -174,6 +229,58 @@ export function BillingView({
     });
   };
 
+  // One select for the target: all units, or one tower, unit type or label.
+  const batchFields: DynamicFieldConfig<BatchInvoiceFormValues>[] = [
+    {
+      name: "target",
+      label: t("batch.targetLabel"),
+      placeholder: t("batch.targetPlaceholder"),
+      type: "select",
+      icon: <Icon name="building-2" size={18} strokeWidth={1.75} />,
+      options: [
+        { value: "all", label: t("batch.allUnits") },
+        ...towers.map((tower) => ({ value: `tower:${tower.id}`, label: `${t("batch.tower")} · ${tower.name}` })),
+        ...unitTypes.map((type) => ({ value: `unitType:${type.id}`, label: `${t("batch.unitType")} · ${type.name}` })),
+        ...labels.map((label) => ({ value: `label:${label.id}`, label: `${t("batch.label")} · ${label.name}` })),
+      ],
+    },
+    {
+      name: "invoiceTypeId",
+      label: t("invoiceForm.typeLabel"),
+      placeholder: t("invoiceForm.typePlaceholder"),
+      type: "select",
+      icon: <Icon name="receipt" size={18} strokeWidth={1.75} />,
+      options: invoiceTypes.filter((type) => type.isActive).map((type) => ({ value: type.id, label: invoiceTypeLabel(type) })),
+    },
+    {
+      name: "description",
+      label: t("invoiceForm.descriptionLabel"),
+      placeholder: t("invoiceForm.descriptionPlaceholder"),
+      icon: <Icon name="file-text" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "billingPeriod",
+      label: t("invoiceForm.periodLabel"),
+      placeholder: t("invoiceForm.periodPlaceholder"),
+      type: "date",
+      icon: <Icon name="calendar" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "amount",
+      label: t("invoiceForm.amountLabel"),
+      placeholder: t("invoiceForm.amountPlaceholder"),
+      type: "number",
+      icon: <Icon name="banknote" size={18} strokeWidth={1.75} />,
+    },
+    {
+      name: "dueOn",
+      label: t("invoiceForm.dueLabel"),
+      placeholder: t("invoiceForm.duePlaceholder"),
+      type: "date",
+      icon: <Icon name="calendar-clock" size={18} strokeWidth={1.75} />,
+    },
+  ];
+
   const invoiceFields: DynamicFieldConfig<InvoiceFormValues>[] = [
     {
       name: "unitId",
@@ -189,7 +296,7 @@ export function BillingView({
       placeholder: t("invoiceForm.typePlaceholder"),
       type: "select",
       icon: <Icon name="receipt" size={18} strokeWidth={1.75} />,
-      options: invoiceTypes.filter((type) => type.isActive).map((type) => ({ value: type.id, label: type.name })),
+      options: invoiceTypes.filter((type) => type.isActive).map((type) => ({ value: type.id, label: invoiceTypeLabel(type) })),
     },
     {
       name: "description",
@@ -269,12 +376,21 @@ export function BillingView({
         ]}
         action={
           canManage && (
-            <PageActionButton onClick={() => setInvoiceOpen(true)} disabled={units.length === 0 || invoiceTypes.length === 0}>
-              {t("addInvoice")}
-            </PageActionButton>
+            <div className="flex flex-wrap gap-2">
+              <PageActionButton onClick={() => setInvoiceOpen(true)} disabled={units.length === 0 || invoiceTypes.length === 0}>
+                {t("addInvoice")}
+              </PageActionButton>
+              <PageActionButton onClick={() => setBatchOpen(true)} disabled={invoiceTypes.length === 0}>
+                {t("batch.button")}
+              </PageActionButton>
+            </div>
           )
         }
       />
+
+      {batchNotice && (
+        <p className="mb-4 rounded-pill bg-brand-50 px-4 py-2 text-xs font-medium text-brand-700">{batchNotice}</p>
+      )}
 
       {actionError && (
         <p className="mb-4 rounded-pill bg-bg-danger px-4 py-2 text-xs font-medium text-text-danger">
@@ -419,6 +535,26 @@ export function BillingView({
           />
         )}
       </DataPanel>
+
+      <Modal
+        open={batchOpen}
+        onClose={() => setBatchOpen(false)}
+        title={t("batch.title")}
+        description={t("batch.description")}
+        icon={<Icon name="receipt" size={20} strokeWidth={1.75} />}
+      >
+        {batchOpen && (
+          <DynamicForm
+            fields={batchFields}
+            schema={batchInvoiceSchema}
+            onSubmit={handleBatch}
+            translateError={(message) => t(`invoiceForm.validation.${message}`)}
+            submitLabel={t("batch.submit")}
+            submittingLabel={t("batch.submitting")}
+            pending={isPending}
+          />
+        )}
+      </Modal>
 
       <Modal
         open={invoiceOpen}

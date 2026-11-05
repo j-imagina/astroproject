@@ -1,6 +1,8 @@
 "use server";
 
 import {
+  createBatchInvoices as apiCreateBatchInvoices,
+  previewBatchInvoices as apiPreviewBatchInvoices,
   createInvoice as apiCreateInvoice,
   createPayment as apiCreatePayment,
   getOwner as apiGetOwner,
@@ -9,16 +11,21 @@ import {
   updateInvoice as apiUpdateInvoice,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
+import { getActiveSpace } from "@/lib/auth/dal";
+import { isAdminSpace } from "@/lib/auth/access";
 import {
   ApiClientError,
   type ApiErrorCode,
+  type BatchInvoiceBody,
+  type BatchInvoiceSummary,
+  type BatchInvoiceTarget,
   type Invoice,
   type Payment,
   type PaymentMethod,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
 import type { ZodError } from "zod";
-import { invoiceSchema, paymentSchema } from "./validation";
+import { batchInvoiceSchema, invoiceSchema, paymentSchema } from "./validation";
 
 /** Codes the UI translates. NO_OWNER is raised here, when a unit has no current owner to bill. */
 export type BillingErrorCode = ApiErrorCode | "NO_OWNER";
@@ -80,6 +87,62 @@ export async function createInvoiceAction(formData: FormData): Promise<InvoiceRe
       dueOn: parsed.data.dueOn,
     });
     return { invoice };
+  } catch (err) {
+    return apiFailure(err);
+  }
+}
+
+export type BatchInvoiceResult = Failure & { summary?: BatchInvoiceSummary };
+
+/** "all", or "<kind>:<id>". Anything else is rejected. */
+function parseTarget(value: string): BatchInvoiceTarget | null {
+  if (value === "all") return { type: "all" };
+  const [ kind, id ] = value.split(":");
+  if (!id) return null;
+  if (kind === "tower") return { type: "tower", towerIds: [ id ] };
+  if (kind === "unitType") return { type: "unitType", unitTypeIds: [ id ] };
+  if (kind === "label") return { type: "label", labelIds: [ id ] };
+  return null;
+}
+
+/**
+ * Previews (mode "preview") or creates the same batch invoice for every unit the target selects.
+ * Only the condominium's administrator can run it; the API checks again.
+ */
+export async function batchInvoiceAction(formData: FormData, mode: "preview" | "create"): Promise<BatchInvoiceResult> {
+  const parsed = batchInvoiceSchema.safeParse({
+    target: formData.get("target"),
+    invoiceTypeId: formData.get("invoiceTypeId"),
+    description: formData.get("description"),
+    billingPeriod: formData.get("billingPeriod"),
+    amount: formData.get("amount"),
+    dueOn: formData.get("dueOn"),
+  });
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const target = parseTarget(parsed.data.target);
+  if (!target) return { error: "VALIDATION_ERROR" };
+
+  const activeSpace = await getActiveSpace();
+  if (!isAdminSpace(activeSpace)) return { error: "FORBIDDEN" };
+
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+
+  // The API takes a month (YYYY-MM); the form's date field gives a full date.
+  const body: BatchInvoiceBody = {
+    invoiceTypeId: parsed.data.invoiceTypeId,
+    description: parsed.data.description,
+    billingPeriod: parsed.data.billingPeriod.slice(0, 7),
+    amount: Number(parsed.data.amount),
+    dueOn: parsed.data.dueOn,
+    target,
+  };
+
+  try {
+    const call = mode === "preview" ? apiPreviewBatchInvoices : apiCreateBatchInvoices;
+    const summary = await call(session.accessToken, activeSpace.condominiumId, body);
+    return { summary };
   } catch (err) {
     return apiFailure(err);
   }

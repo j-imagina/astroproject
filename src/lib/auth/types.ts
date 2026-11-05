@@ -776,6 +776,44 @@ export type CreateSupportMessageInput = {
 };
 
 /** Base role a custom role is built from. Each condominium also has one system role per base role. */
+/** A unit label, e.g. VIP or Etapa 1. Each condominium starts with ten base labels that can't be renamed or deleted. */
+export type UnitLabel = {
+  id: string;
+  condominiumId: string;
+  name: string;
+  isBase: boolean;
+  /** Stable key for system labels (e.g. "in_construction"). Null for labels the admin wrote. */
+  code: string | null;
+  /** "#rrggbb", lowercase. */
+  color: string;
+};
+
+/** Who a batch invoice is for. */
+export type BatchInvoiceTarget =
+  | { type: "all" }
+  | { type: "tower"; towerIds: string[] }
+  | { type: "unitType"; unitTypeIds: string[] }
+  | { type: "label"; labelIds: string[] }
+  | { type: "units"; unitIds: string[] };
+
+export type BatchInvoiceBody = {
+  invoiceTypeId: string;
+  description: string;
+  billingPeriod: string;
+  amount: number;
+  dueOn: string;
+  target: BatchInvoiceTarget;
+  excludeLabelIds?: string[];
+};
+
+/** Result of a batch run. `skipped` counts units by reason. `wouldCreate` is set by the preview. */
+export type BatchInvoiceSummary = {
+  created: number;
+  wouldCreate: number;
+  skipped: Record<string, number>;
+  failed: { unitId: string; message: string }[];
+};
+
 export type BaseRole = "admin" | "guard" | "owner" | "resident";
 
 /** One row of GET /api/permissions, e.g. code "invoices.read". */

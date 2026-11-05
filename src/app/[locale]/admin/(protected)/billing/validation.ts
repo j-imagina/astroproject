@@ -23,6 +23,23 @@ export const invoiceSchema = z
 
 export type InvoiceFormValues = z.infer<typeof invoiceSchema>;
 
+/** Batch invoice form. `target` is "all", or "<kind>:<id>" for a tower, unit type or label. */
+export const batchInvoiceSchema = z
+  .object({
+    target: z.string({ message: "required" }).min(1, "required"),
+    invoiceTypeId: z.string({ message: "required" }).min(1, "required"),
+    description: z.string({ message: "required" }).trim().min(1, "required").max(120, "tooLong"),
+    billingPeriod: z.string({ message: "required" }).min(1, "required"),
+    amount: amountField,
+    dueOn: z.string({ message: "required" }).min(1, "required"),
+  })
+  .refine((values) => !values.billingPeriod || !values.dueOn || values.dueOn >= values.billingPeriod, {
+    message: "dueBeforePeriod",
+    path: [ "dueOn" ],
+  });
+
+export type BatchInvoiceFormValues = z.infer<typeof batchInvoiceSchema>;
+
 export const PAYMENT_METHODS = [ "cash", "bank_transfer", "card", "pse" ] as const;
 
 export const paymentSchema = z.object({
