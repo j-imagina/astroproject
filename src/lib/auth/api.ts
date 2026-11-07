@@ -26,6 +26,7 @@ import {
   type Invoice,
   type InvoiceType,
   type InvoiceStatus,
+  type InvoiceSummary,
   type CreateInvoiceInput,
   type CreatePaymentInput,
   type Payment,
@@ -79,6 +80,7 @@ import {
   type UnitLabel,
   type BatchInvoiceBody,
   type BatchInvoiceSummary,
+  type FileItem,
 } from "./types";
 
 /**
@@ -122,13 +124,16 @@ function normalizeErrorCode(raw: string | undefined, status: number): ApiErrorCo
 
 async function apiFetch<T>(
   path: string,
-  options: { method?: string; body?: unknown; accessToken?: string } = {}
+  options: { method?: string; body?: unknown; accessToken?: string; condominiumId?: string } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
   if (options.accessToken) {
     headers.Authorization = `Bearer ${options.accessToken}`;
+  }
+  if (options.condominiumId) {
+    headers["X-Condominium-Id"] = options.condominiumId;
   }
 
   const res = await fetch(`${API_URL}${path}`, {
@@ -150,7 +155,7 @@ async function apiFetch<T>(
   if (!res.ok || !json?.success) {
     const failure = json as ApiFailure | null;
     const code = normalizeErrorCode(failure?.code, res.status);
-    throw new ApiClientError(code, failure?.error ?? "Request failed", failure?.details);
+    throw new ApiClientError(code, failure?.error ?? "Request failed", failure?.details, failure?.code);
   }
 
   return json.data as T;
@@ -618,6 +623,12 @@ export type InvoiceFilters = {
   condominiumId: string;
   unitId?: string;
   status?: InvoiceStatus;
+  q?: string;
+  invoiceTypeId?: string;
+  dueOnFrom?: string;
+  dueOnTo?: string;
+  billingPeriodFrom?: string;
+  billingPeriodTo?: string;
   page?: number;
   pageSize?: number;
 };
@@ -634,7 +645,25 @@ export async function listInvoices(
   });
   if (filters.unitId) query.set("unitId", filters.unitId);
   if (filters.status) query.set("status", filters.status);
+  if (filters.q) query.set("q", filters.q);
+  if (filters.invoiceTypeId) query.set("invoiceTypeId", filters.invoiceTypeId);
+  if (filters.dueOnFrom) query.set("dueOnFrom", filters.dueOnFrom);
+  if (filters.dueOnTo) query.set("dueOnTo", filters.dueOnTo);
+  if (filters.billingPeriodFrom) query.set("billingPeriodFrom", filters.billingPeriodFrom);
+  if (filters.billingPeriodTo) query.set("billingPeriodTo", filters.billingPeriodTo);
   return apiFetch<ApiList<Invoice>>(`/api/invoices?${query}`, { accessToken });
+}
+
+export async function getInvoiceSummary(
+  accessToken: string,
+  condominiumId: string,
+  filters: { billingPeriodFrom?: string; billingPeriodTo?: string } = {}
+): Promise<InvoiceSummary> {
+  const query = new URLSearchParams();
+  if (filters.billingPeriodFrom) query.set("billingPeriodFrom", filters.billingPeriodFrom);
+  if (filters.billingPeriodTo) query.set("billingPeriodTo", filters.billingPeriodTo);
+  const suffix = query.size ? `?${query}` : "";
+  return apiFetch<InvoiceSummary>(`/api/condominiums/${condominiumId}/invoices/summary${suffix}`, { accessToken });
 }
 
 export async function createInvoice(accessToken: string, input: CreateInvoiceInput): Promise<Invoice> {
@@ -993,6 +1022,57 @@ export async function getUnitLabelIds(accessToken: string, unitId: string): Prom
 /** Replaces the unit's labels. An empty list removes them all. */
 export async function setUnitLabelIds(accessToken: string, unitId: string, labelIds: string[]): Promise<void> {
   await apiFetch<void>(`/api/units/${unitId}/labels`, { method: "PUT", body: { labelIds }, accessToken });
+}
+
+/** Files attached to one contract, payment, request or message. */
+export async function listFiles(
+  accessToken: string,
+  condominiumId: string,
+  entityTable: string,
+  entityId: string
+): Promise<FileItem[]> {
+  const query = new URLSearchParams({ entityTable, entityId });
+  const { items } = await apiFetch<{ items: FileItem[] }>(`/api/files?${query}`, { accessToken, condominiumId });
+  return items;
+}
+
+/** Multipart upload. The browser sets the multipart boundary, so no Content-Type is sent here. */
+export async function uploadFile(
+  accessToken: string,
+  condominiumId: string,
+  input: { entityTable: string; entityId: string; file: File; fileName?: string }
+): Promise<FileItem> {
+  const form = new FormData();
+  form.set("entityTable", input.entityTable);
+  form.set("entityId", input.entityId);
+  form.set("file", input.file);
+  if (input.fileName) form.set("fileName", input.fileName);
+  const res = await fetch(`${API_URL}/api/files`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "X-Condominium-Id": condominiumId },
+    body: form,
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    const failure = json as ApiFailure | null;
+    throw new ApiClientError(normalizeErrorCode(failure?.code, res.status), failure?.error ?? "Request failed", failure?.details, failure?.code);
+  }
+  return json.data as FileItem;
+}
+
+/** A short-lived link to a private file (about 5 minutes). Ask for it each time; don't store it. */
+export async function getFileUrl(accessToken: string, condominiumId: string, fileId: string): Promise<{ url: string; expiresIn: number }> {
+  return apiFetch<{ url: string; expiresIn: number }>(`/api/files/${fileId}/url`, { accessToken, condominiumId });
+}
+
+/** One ownership link by id: the owner, the unit, and the sale date if sold. */
+export async function getOwnerContract(accessToken: string, id: string): Promise<OwnerUnit> {
+  return apiFetch<OwnerUnit>(`/api/owner-contracts/${id}`, { accessToken });
+}
+
+export async function getResidentContract(accessToken: string, id: string): Promise<ResidentContract> {
+  return apiFetch<ResidentContract>(`/api/resident-contracts/${id}`, { accessToken });
 }
 
 /** The unit labels of a condominium, base ones included. */

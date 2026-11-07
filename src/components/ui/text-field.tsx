@@ -10,6 +10,9 @@ export interface TextFieldProps {
   label: string;
   type?: "text" | "email" | "password" | "tel" | "number" | "date" | "time";
   icon?: React.ReactNode;
+  /** Interactive control at the start of the input (e.g. a color swatch button). */
+  leading?: React.ReactNode;
+  disabled?: boolean;
   error?: string;
   autoComplete?: string;
   placeholder?: string;
@@ -25,6 +28,8 @@ export function TextField({
   label,
   type = "text",
   icon,
+  leading,
+  disabled,
   error,
   autoComplete,
   placeholder,
@@ -50,15 +55,17 @@ export function TextField({
             {icon}
           </span>
         )}
+        {leading && <span className="absolute top-1/2 left-3.5 -translate-y-1/2">{leading}</span>}
         <input
           id={id}
           type={resolvedType}
           autoComplete={autoComplete}
           placeholder={placeholder}
+          disabled={disabled}
           aria-invalid={!!error}
           className={cn(
-            "w-full rounded-element border bg-surface-0 py-3 text-sm text-text-primary outline-none transition-colors",
-            icon ? "pl-11" : "pl-4",
+            "w-full rounded-element border bg-surface-0 py-3 text-sm text-text-primary outline-none transition-colors disabled:opacity-60",
+            icon || leading ? "pl-11" : "pl-4",
             isPassword ? "pr-11" : "pr-4",
             error
               ? "border-text-danger focus:border-text-danger"

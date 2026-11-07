@@ -50,7 +50,16 @@ export const GROUPS: SidebarGroup[] = [
   {
     key: "condominium",
     items: [
-      { key: "structure", href: "/admin/structure", icon: "building-2", available: true, roles: [ "admin" ] },
+      {
+        key: "structure",
+        href: "/admin/structure",
+        icon: "building-2",
+        available: true,
+        roles: [ "admin" ],
+        children: [
+          { key: "contracts", href: "/admin/contracts", icon: "file-text", available: true, roles: [ "admin" ] },
+        ],
+      },
       { key: "persons", href: "/admin/persons", icon: "users", available: true, roles: [ "admin" ] },
       {
         key: "pets",
@@ -78,7 +87,7 @@ export const GROUPS: SidebarGroup[] = [
         available: true,
         roles: [ "admin" ],
         children: [
-          { key: "unitLabels", href: "/admin/billing/etiquetas", icon: "tags", available: true, roles: [ "admin" ] },
+          { key: "unitLabels", href: "/admin/billing/tags", icon: "tags", available: true, roles: [ "admin" ] },
         ],
       },
       { key: "roles", href: "/admin/roles", icon: "shield", available: true, roles: [ "admin" ] },

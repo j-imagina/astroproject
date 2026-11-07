@@ -9,6 +9,7 @@ import {
   closeOwnerUnit as apiCloseOwnerUnit,
   registerOwner as apiRegisterOwner,
   addResidentContractOccupant as apiAddResidentContractOccupant,
+  setUnitLabelIds as apiSetUnitLabelIds,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import {
@@ -102,6 +103,18 @@ export async function fetchUnitsForTowerAction(towerId: string): Promise<Unit[]>
     return await apiListUnits(session.accessToken, towerId);
   } catch {
     return [];
+  }
+}
+
+export async function setUnitLabelsAction(unitId: string, labelIds: string[]): Promise<{ error?: ApiErrorCode }> {
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+  try {
+    await apiSetUnitLabelIds(session.accessToken, unitId, labelIds);
+    return {};
+  } catch (err) {
+    const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
+    return { error: code };
   }
 }
 

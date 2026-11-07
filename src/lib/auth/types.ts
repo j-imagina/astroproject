@@ -30,12 +30,15 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 export class ApiClientError extends Error {
   readonly code: ApiErrorCode;
   readonly details?: unknown;
+  /** The code exactly as the API sent it, for codes the UI maps itself (e.g. file_too_large). */
+  readonly rawCode?: string;
 
-  constructor(code: ApiErrorCode, message: string, details?: unknown) {
+  constructor(code: ApiErrorCode, message: string, details?: unknown, rawCode?: string) {
     super(message);
     this.name = "ApiClientError";
     this.code = code;
     this.details = details;
+    this.rawCode = rawCode;
   }
 }
 
@@ -468,7 +471,6 @@ export type RegisterOwnerInput = {
   lastName: string;
   phone?: string;
   email?: string;
-  documentUrl?: string;
 };
 
 /** Body of POST /api/people/register-resident — creates the contract and its primary occupant together. */
@@ -485,7 +487,6 @@ export type RegisterResidentInput = {
   endDate?: string;
   autoRenew?: boolean;
   renewalTermMonths?: number;
-  documentUrl?: string;
 };
 
 /** Body of POST /api/people/register-resident/occupants — adds another occupant to an existing contract. */
@@ -587,7 +588,6 @@ export type ResidentContract = {
   renewalTermMonths?: number;
   lastRenewedAt?: string;
   actualEndDate?: string;
-  documentUrl?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -620,6 +620,12 @@ export type OwnerUnit = {
 };
 
 export type InvoiceStatus = "pending" | "paid" | "overdue" | "partial_payment" | "voided";
+
+export type InvoiceSummary = {
+  totals: { count: number; invoiced: number; collected: number };
+  byStatus: { status: InvoiceStatus; count: number; amount: number }[];
+  monthly: { billingPeriod: string; count: number; invoiced: number; collected: number }[];
+};
 
 /** Shape of a row from GET /api/invoices?unitId=... */
 export type Invoice = {
@@ -850,5 +856,20 @@ export type RoleAssignment = {
   personId: string;
   condominiumId: string;
   roleId: string;
+  createdAt: string;
+};
+
+/** A file attached to a contract, payment, request or message. Private: open it with a fresh link from GET /api/files/{id}/url. */
+export type FileItem = {
+  id: string;
+  condominiumId: string;
+  entityTable: string;
+  entityId: string;
+  /** Cleaned name sent on upload, or null. */
+  fileName: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  isPrivate: boolean;
+  uploadedBy: string | null;
   createdAt: string;
 };

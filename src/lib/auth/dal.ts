@@ -8,6 +8,8 @@ import {
   listPermissionCatalog as apiListPermissionCatalog,
   listRoleAssignments as apiListRoleAssignments,
   listUnitLabels as apiListUnitLabels,
+  getOwnerContract as apiGetOwnerContract,
+  getResidentContract as apiGetResidentContract,
 } from "./api";
 import {
   me,
@@ -31,6 +33,7 @@ import {
   getOwner as apiGetOwner,
   listInvoicesForUnit as apiListInvoicesForUnit,
   listInvoices as apiListInvoices,
+  getInvoiceSummary as apiGetInvoiceSummary,
   listInvoiceTypes as apiListInvoiceTypes,
   listPaymentsForInvoice as apiListPaymentsForInvoice,
   listCommonAreas as apiListCommonAreas,
@@ -97,6 +100,7 @@ import type {
   GuardClockEvent,
   InvoiceType,
   InvoiceStatus,
+  InvoiceSummary,
 } from "./types";
 
 /**
@@ -668,16 +672,33 @@ export const getInvoicePage = cache(
     condominiumId: string,
     page: number,
     unitId?: string,
-    status?: InvoiceStatus
+    status?: InvoiceStatus,
+    filters: { q?: string; invoiceTypeId?: string; dueOnFrom?: string; dueOnTo?: string; billingPeriodFrom?: string; billingPeriodTo?: string } = {}
   ): Promise<{ items: Invoice[]; total: number; pageSize: number }> => {
     const session = await getSessionCookie();
     if (!session) return { items: [], total: 0, pageSize: 20 };
 
     try {
-      const result = await apiListInvoices(session.accessToken, { condominiumId, page, unitId, status });
+      const result = await apiListInvoices(session.accessToken, { condominiumId, page, unitId, status, ...filters });
       return { items: result.items, total: result.pagination.total, pageSize: result.pagination.pageSize };
     } catch {
       return { items: [], total: 0, pageSize: 20 };
+    }
+  }
+);
+
+export const getInvoiceSummary = cache(
+  async (
+    condominiumId: string,
+    filters: { billingPeriodFrom?: string; billingPeriodTo?: string } = {}
+  ): Promise<InvoiceSummary> => {
+    const empty: InvoiceSummary = { totals: { count: 0, invoiced: 0, collected: 0 }, byStatus: [], monthly: [] };
+    const session = await getSessionCookie();
+    if (!session) return empty;
+    try {
+      return await apiGetInvoiceSummary(session.accessToken, condominiumId, filters);
+    } catch {
+      return empty;
     }
   }
 );
@@ -916,5 +937,27 @@ export const getRoleAssignments = cache(async (condominiumId: string): Promise<R
     return await apiListRoleAssignments(session.accessToken, condominiumId);
   } catch {
     return [];
+  }
+});
+
+/** One ownership link by id. Null when it doesn't exist or the caller can't see it. */
+export const getOwnerContractById = cache(async (id: string): Promise<OwnerUnit | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+  try {
+    return await apiGetOwnerContract(session.accessToken, id);
+  } catch {
+    return null;
+  }
+});
+
+/** One lease by id. Null when it doesn't exist or the caller can't see it. */
+export const getResidentContractById = cache(async (id: string): Promise<ResidentContract | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+  try {
+    return await apiGetResidentContract(session.accessToken, id);
+  } catch {
+    return null;
   }
 });

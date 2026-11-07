@@ -469,6 +469,7 @@
         "condominiums": "Condominios",
         "clients": "Clientes",
         "structure": "Estructura",
+        "contracts": "Contratos",
         "persons": "Personas",
         "pets": "Mascotas",
         "petTypes": "Tipos de mascota",
@@ -728,6 +729,12 @@
     "unitDetail": {
       "title": "Unidad {number} — Torre {tower}",
       "description": "Residentes, propietarios, facturas y reservas de esta unidad.",
+      "labels": {
+        "title": "Etiquetas",
+        "add": "Añadir etiqueta",
+        "remove": "Quitar etiqueta {name}",
+        "empty": "Esta unidad no tiene etiquetas."
+      },
       "owners": "Propietarios",
       "unknownPerson": "Persona desconocida",
       "unknownArea": "Zona común desconocida",
@@ -2495,7 +2502,8 @@
   "UnitLabelNames": {
     "in_construction": "En Construcción",
     "delivered": "Entregada",
-    "exempt_from_administration": "Exenta de Administración"
+    "exempt_from_administration": "Exenta de Administración",
+    "agency_owned": "Propiedad de la inmobiliaria"
   },
   "InvoiceTypeNames": {
     "administration": "Cuota de administración",
@@ -2510,10 +2518,13 @@
     "add": "Nueva etiqueta",
     "listTitle": "Catálogo de etiquetas",
     "listHint": "Las del sistema no se pueden renombrar ni borrar. Las tuyas sí, si ninguna unidad las tiene.",
+    "searchPlaceholder": "Buscar etiquetas por nombre…",
+    "noResults": "No hay etiquetas que coincidan con \"{query}\".",
     "empty": "Aún no hay etiquetas.",
     "system": "Sistema",
     "manual": "Manual",
     "rename": "Renombrar",
+    "editColor": "Cambiar color",
     "delete": "Eliminar etiqueta",
     "confirmDelete": "¿Eliminar la etiqueta {name}?",
     "assignTitle": "Etiquetas por unidad",
@@ -2532,10 +2543,13 @@
       "custom": "Otro color (#rrggbb)",
       "invalid": "Usa un color como #1a2b3c.",
       "label": "Color",
-      "none": "Sin color"
+      "none": "Sin color",
+      "accept": "Aceptar",
+      "cancel": "Cancelar"
     },
     "form": {
       "description": "El nombre que verá el administrador al asignarla.",
+      "colorOnly": "Las etiquetas del sistema solo permiten cambiar el color.",
       "nameLabel": "Nombre",
       "namePlaceholder": "Ej. Torre con vista",
       "submit": "Crear etiqueta",
@@ -2548,6 +2562,7 @@
     },
     "errors": {
       "FORBIDDEN": "No tienes permiso para gestionar etiquetas.",
+      "DUPLICATE_ENTRY": "Ya existe una etiqueta con ese nombre.",
       "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
       "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
       "base_label_protected": "Las etiquetas del sistema no se pueden renombrar ni borrar.",
@@ -2555,7 +2570,86 @@
       "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
     }
   },
+  "ContractsPage": {
+    "docs": {
+      "title": "Documentos",
+      "upload": "Subir documento",
+      "document": "Documento {n}",
+      "view": "Ver",
+      "close": "Cerrar",
+      "openPdf": "Abrir PDF",
+      "image": "Imagen",
+      "empty": "Sin documentos todavía.",
+      "errors": {
+        "load": "No pudimos cargar los documentos.",
+        "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
+        "VALIDATION_ERROR": "Revisa el archivo e inténtalo de nuevo.",
+        "FORBIDDEN": "No tienes permiso para esto.",
+        "file_too_large": "El archivo supera 10 MB.",
+        "file_type_not_allowed": "Solo se permiten JPG, PNG, WEBP o PDF.",
+        "file_content_mismatch": "El contenido no coincide con el tipo de archivo.",
+        "file_access_denied": "No tienes acceso a este archivo.",
+        "file_not_found": "No encontramos el archivo.",
+        "file_storage_failed": "No pudimos guardar el archivo. Inténtalo de nuevo.",
+        "file_storage_not_configured": "El almacenamiento de archivos no está disponible."
+      }
+    },
+    "title": "Contratos",
+    "description": "Contratos de propiedad y de residencia de cada unidad.",
+    "searchPlaceholder": "Buscar por unidad",
+    "filters": {
+      "kind": "Tipo",
+      "allKinds": "Todos los tipos",
+      "unit": "Unidad",
+      "allUnits": "Todas las unidades",
+      "status": "Estado",
+      "allStatuses": "Todos los estados"
+    },
+    "kinds": {
+      "owner": "Contrato de propiedad",
+      "resident": "Contrato de residencia"
+    },
+    "status": {
+      "active": "Vigente",
+      "ended": "Finalizado",
+      "label": "Estado"
+    },
+    "titles": {
+      "owner": "Propiedad · {unit}",
+      "resident": "Arriendo · {unit}"
+    },
+    "openEnded": "Sin fecha de fin",
+    "showMore": "Ver más",
+    "showLess": "Ver menos",
+    "empty": "No hay contratos con estos filtros.",
+    "details": {
+      "acquiredOn": "Fecha de compra",
+      "soldOn": "Fecha de venta",
+      "startDate": "Inicio",
+      "endDate": "Fin",
+      "autoRenew": "Renovación automática",
+      "renewalTerm": "Plazo de renovación",
+      "lastRenewedAt": "Última renovación",
+      "occupants": "Residentes"
+    },
+    "yes": "Sí",
+    "no": "No",
+    "renewalMonths": "{count, plural, one {1 mes} other {# meses}}",
+    "loading": "Cargando…",
+    "noOccupants": "Sin residentes registrados.",
+    "primary": "Principal",
+    "minor": "Menor",
+    "errors": {
+      "load": "No pudimos cargar los residentes. Inténtalo de nuevo.",
+      "contract_no_document": "Este contrato no tiene documentos.",
+      "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
+      "FORBIDDEN": "No tienes permiso para esto."
+    },
+    "viewContract": "Ver contrato",
+    "back": "Volver a contratos"
+  },
   "BillingPage": {
+    "backToBilling": "Volver a facturación",
     "batch": {
       "button": "Facturación masiva",
       "title": "Facturación masiva",
@@ -2594,7 +2688,35 @@
       "pending": "Pendientes",
       "overdue": "Vencidos"
     },
+    "analytics": {
+      "title": "Resumen de facturación",
+      "chartsTitle": "Tendencias de facturación",
+      "collectedOfInvoiced": "del total facturado ({amount})",
+      "invoiced": "Total facturado",
+      "collected": "Recaudado",
+      "outstanding": "Saldo pendiente",
+      "invoiceCount": "{count} cobros",
+      "collectedHint": "Facturas pagadas",
+      "outstandingHint": "Facturado menos recaudado",
+      "monthlyTitle": "Facturación mensual",
+      "monthlyHint": "Comparación del monto facturado y recaudado",
+      "collectedShort": "Recaudado",
+      "statusTitle": "Cobros por estado",
+      "statusHint": "Cantidad de cobros, sin anulados",
+      "noStatusData": "No hay datos de estados para este periodo."
+    },
     "filters": {
+      "searchPlaceholder": "Buscar cobros por concepto, unidad o persona",
+      "billingPeriod": "Periodo",
+      "more": "Más filtros",
+      "concept": "Concepto",
+      "allConcepts": "Todos los conceptos",
+      "dueDateRange": "Rango de vencimiento",
+      "selectDateRange": "Selecciona un rango de fechas",
+      "billingPeriodFrom": "Periodo desde",
+      "billingPeriodTo": "Periodo hasta",
+      "search": "Buscar",
+      "clear": "Limpiar filtros",
       "unit": "Unidad",
       "status": "Estado",
       "allUnits": "Todas las unidades",

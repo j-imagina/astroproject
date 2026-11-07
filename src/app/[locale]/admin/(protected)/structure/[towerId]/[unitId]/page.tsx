@@ -21,8 +21,10 @@ import {
   getReservationsForPerson,
   getCondominium,
   getPermissions,
+  getUnitLabels,
 } from "@/lib/auth/dal";
-import { listDocumentTypes } from "@/lib/auth/api";
+import { getUnitLabelIds, listDocumentTypes } from "@/lib/auth/api";
+import { getSessionCookie } from "@/lib/auth/session";
 import { buildMetadata } from "@/lib/seo/build-metadata";
 import { UnitDetailView, type ResidentEntry, type OwnerEntry, type InvoiceWithPayments, type ReservationEntry } from "./unit-detail-view";
 import type { Locale } from "@/i18n/routing";
@@ -83,6 +85,7 @@ export default async function UnitDetailPage({
     commonAreas,
     documentTypes,
     permissions,
+    allLabels,
   ] = await Promise.all([
     getUnitTypes(tower.condominiumId),
     getUnitOccupancyForTower(towerId),
@@ -94,7 +97,18 @@ export default async function UnitDetailPage({
     getCommonAreas(tower.condominiumId),
     listDocumentTypes(condominium?.countryId),
     getPermissions(),
+    getUnitLabels(tower.condominiumId),
   ]);
+  const session = await getSessionCookie();
+  let assignedLabelIds: string[] = [];
+  if (session) {
+    try {
+      assignedLabelIds = await getUnitLabelIds(session.accessToken, unitId);
+    } catch {
+      assignedLabelIds = [];
+    }
+  }
+  const labels = allLabels.filter((label) => assignedLabelIds.includes(label.id));
 
   const unitType = unitTypes.find((type) => type.id === unit.unitTypeId);
   const isVacant = occupancy.find((row) => row.unitId === unitId)?.isVacant ?? true;
@@ -170,6 +184,9 @@ export default async function UnitDetailPage({
         reservations={reservations}
         documentTypes={documentTypes}
         canUpdate={can(permissions, "units", "update")}
+        condominiumId={tower.condominiumId}
+        allLabels={allLabels}
+        initialLabels={labels}
       />
     </div>
   );

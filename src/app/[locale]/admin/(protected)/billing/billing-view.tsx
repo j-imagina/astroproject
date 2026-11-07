@@ -1,10 +1,14 @@
 "use client";
 
 import { Fragment, useState, useTransition } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
+import type { IconName } from "lucide-react/dynamic";
+import { AreaChart, MiniBars, type ChartTone } from "../dashboard-charts";
 import { Icon } from "@/components/ui/icon";
 import { SelectField } from "@/components/ui/select-field";
+import { DateRangeField } from "@/components/ui/date-range-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
@@ -15,24 +19,22 @@ import {
   StatusPill,
   TableShell,
   TablePagination,
+  SearchInput,
   Th,
   tableCellClass,
   tableHeadRowClass,
 } from "@/components/ui/data-panel";
-import type { Invoice, InvoiceStatus, InvoiceType, Payment } from "@/lib/auth/types";
+import type { Invoice, InvoiceStatus, InvoiceSummary, InvoiceType, Payment } from "@/lib/auth/types";
 import { INVOICE_STATUSES } from "./constants";
 import {
   batchInvoiceSchema,
-  invoiceSchema,
   paymentSchema,
   PAYMENT_METHODS,
   type BatchInvoiceFormValues,
-  type InvoiceFormValues,
   type PaymentFormValues,
 } from "./validation";
 import {
   batchInvoiceAction,
-  createInvoiceAction,
   registerPaymentAction,
   voidInvoiceAction,
   listPaymentsAction,
@@ -52,6 +54,31 @@ const STATUS_TONE: Record<InvoiceStatus, "normal" | "attention" | "urgent" | "in
   voided: "neutral",
 };
 
+function SummaryCard({
+  icon,
+  label,
+  value,
+  detail,
+  tone = "brand",
+  fill = 0.8,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  detail: string;
+  tone?: ChartTone;
+  fill?: number;
+}) {
+  const palette = tone === "brand" ? "bg-brand-50 text-brand-700" : "bg-secondary-50 text-secondary-700";
+
+  return (
+    <motion.article initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="dash-card flex items-start gap-4 rounded-[22px] p-5 transition-shadow duration-200 hover:shadow-elevated">
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${palette}`}><Icon name={icon} size={22} strokeWidth={1.75} /></span>
+      <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-medium text-brand-900">{label}</p><div className="mt-1 flex items-end justify-between gap-2"><div className="min-w-0"><p className="truncate font-heading text-[28px] leading-none font-bold text-brand-900">{value}</p><p className="mt-2 truncate text-xs text-text-secondary">{detail}</p></div><MiniBars tone={tone} fill={fill} /></div></div>
+    </motion.article>
+  );
+}
+
 export function BillingView({
   invoices,
   total,
@@ -61,6 +88,13 @@ export function BillingView({
   invoiceTypes,
   unitId,
   status,
+  query,
+  invoiceTypeId,
+  dueOnFrom,
+  dueOnTo,
+  billingPeriodFrom,
+  billingPeriodTo,
+  summary,
   canManage,
   towers,
   unitTypes,
@@ -74,6 +108,13 @@ export function BillingView({
   invoiceTypes: InvoiceType[];
   unitId?: string;
   status?: InvoiceStatus;
+  query?: string;
+  invoiceTypeId?: string;
+  dueOnFrom?: string;
+  dueOnTo?: string;
+  billingPeriodFrom?: string;
+  billingPeriodTo?: string;
+  summary: InvoiceSummary;
   canManage: boolean;
   towers: { id: string; name: string }[];
   unitTypes: { id: string; name: string }[];
@@ -86,7 +127,6 @@ export function BillingView({
     type.code && tInvoiceTypes.has(type.code) ? tInvoiceTypes(type.code) : type.name;
   const format = useFormatter();
   const router = useRouter();
-  const [ invoiceOpen, setInvoiceOpen ] = useState(false);
   const [ batchOpen, setBatchOpen ] = useState(false);
   const [ batchNotice, setBatchNotice ] = useState<string | undefined>();
   const [ paying, setPaying ] = useState<Invoice | null>(null);
@@ -94,6 +134,11 @@ export function BillingView({
   const [ actionError, setActionError ] = useState<BillingErrorCode | undefined>();
   const [ expanded, setExpanded ] = useState<Record<string, Payment[] | "loading">>({});
   const [ isPending, startTransition ] = useTransition();
+  const [ moreFiltersOpen, setMoreFiltersOpen ] = useState(false);
+  const [ searchState, setSearchState ] = useState({ query: query ?? "", value: query ?? "" });
+  if (searchState.query !== (query ?? "")) setSearchState({ query: query ?? "", value: query ?? "" });
+  const search = searchState.value;
+  const setSearch = (value: string) => setSearchState({ query: query ?? "", value });
 
   const unitLabel = new Map(units.map((u) => [ u.id, u.label ]));
   const typeName = new Map(invoiceTypes.map((type) => [ type.id, invoiceTypeLabel(type) ]));
@@ -102,41 +147,48 @@ export function BillingView({
   const errorText = (code: BillingErrorCode) => (t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.INTERNAL_ERROR"));
 
   const formatMoney = (value: number) => format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatCurrency = (value: number) => format.number(value, { style: "currency", currency: "COP", maximumFractionDigits: 0 });
   const formatDate = (value: string) => format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "medium" });
   const formatMonth = (value: string) => format.dateTime(new Date(`${value}T00:00:00`), { year: "numeric", month: "long" });
 
   /** Filters live in the URL, so reloads and page changes keep them. */
-  const navigate = (next: { unitId?: string; status?: string; page?: number }) => {
+  const navigate = (next: {
+    unitId?: string;
+    status?: string;
+    page?: number;
+    q?: string;
+    invoiceTypeId?: string;
+    dueOnFrom?: string;
+    dueOnTo?: string;
+    billingPeriodFrom?: string;
+    billingPeriodTo?: string;
+  }) => {
     const query = new URLSearchParams();
     const nextUnit = "unitId" in next ? next.unitId : unitId;
     const nextStatus = "status" in next ? next.status : status;
+    const nextQuery = "q" in next ? next.q : search;
+    const nextType = "invoiceTypeId" in next ? next.invoiceTypeId : invoiceTypeId;
+    const nextDueFrom = "dueOnFrom" in next ? next.dueOnFrom : dueOnFrom;
+    const nextDueTo = "dueOnTo" in next ? next.dueOnTo : dueOnTo;
+    const nextPeriodFrom = "billingPeriodFrom" in next ? next.billingPeriodFrom : billingPeriodFrom;
+    const nextPeriodTo = "billingPeriodTo" in next ? next.billingPeriodTo : billingPeriodTo;
     const nextPage = next.page ?? 1;
     if (nextUnit) query.set("unitId", nextUnit);
     if (nextStatus) query.set("status", nextStatus);
+    if (nextQuery?.trim()) query.set("q", nextQuery.trim());
+    if (nextType) query.set("invoiceTypeId", nextType);
+    if (nextDueFrom) query.set("dueOnFrom", nextDueFrom);
+    if (nextDueTo) query.set("dueOnTo", nextDueTo);
+    if (nextPeriodFrom) query.set("billingPeriodFrom", nextPeriodFrom);
+    if (nextPeriodTo) query.set("billingPeriodTo", nextPeriodTo);
     if (nextPage > 1) query.set("page", String(nextPage));
     const qs = query.toString();
     router.push(qs ? `/admin/billing?${qs}` : "/admin/billing");
   };
 
-  const handleCreateInvoice = (values: InvoiceFormValues) => {
-    setFormError(undefined);
-    startTransition(async () => {
-      const formData = new FormData();
-      formData.set("unitId", values.unitId);
-      formData.set("invoiceTypeId", values.invoiceTypeId);
-      formData.set("description", values.description);
-      formData.set("billingPeriod", values.billingPeriod);
-      formData.set("amount", values.amount);
-      formData.set("dueOn", values.dueOn);
-
-      const result = await createInvoiceAction(formData);
-      if (result.error || !result.invoice) {
-        setFormError(result.error ?? "INTERNAL_ERROR");
-        return;
-      }
-      setInvoiceOpen(false);
-      router.refresh();
-    });
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    navigate({ q: search });
   };
 
   /** Preview first, so the admin sees the count before anything is created. */
@@ -281,52 +333,6 @@ export function BillingView({
     },
   ];
 
-  const invoiceFields: DynamicFieldConfig<InvoiceFormValues>[] = [
-    {
-      name: "unitId",
-      label: t("invoiceForm.unitLabel"),
-      placeholder: t("invoiceForm.unitPlaceholder"),
-      type: "select",
-      icon: <Icon name="house" size={18} strokeWidth={1.75} />,
-      options: units.map((u) => ({ value: u.id, label: u.label })),
-    },
-    {
-      name: "invoiceTypeId",
-      label: t("invoiceForm.typeLabel"),
-      placeholder: t("invoiceForm.typePlaceholder"),
-      type: "select",
-      icon: <Icon name="receipt" size={18} strokeWidth={1.75} />,
-      options: invoiceTypes.filter((type) => type.isActive).map((type) => ({ value: type.id, label: invoiceTypeLabel(type) })),
-    },
-    {
-      name: "description",
-      label: t("invoiceForm.descriptionLabel"),
-      placeholder: t("invoiceForm.descriptionPlaceholder"),
-      icon: <Icon name="file-text" size={18} strokeWidth={1.75} />,
-    },
-    {
-      name: "billingPeriod",
-      label: t("invoiceForm.periodLabel"),
-      placeholder: t("invoiceForm.periodPlaceholder"),
-      type: "date",
-      icon: <Icon name="calendar" size={18} strokeWidth={1.75} />,
-    },
-    {
-      name: "amount",
-      label: t("invoiceForm.amountLabel"),
-      placeholder: t("invoiceForm.amountPlaceholder"),
-      type: "number",
-      icon: <Icon name="banknote" size={18} strokeWidth={1.75} />,
-    },
-    {
-      name: "dueOn",
-      label: t("invoiceForm.dueLabel"),
-      placeholder: t("invoiceForm.duePlaceholder"),
-      type: "date",
-      icon: <Icon name="calendar-clock" size={18} strokeWidth={1.75} />,
-    },
-  ];
-
   const paymentFields: DynamicFieldConfig<PaymentFormValues>[] = [
     {
       name: "amount",
@@ -358,10 +364,17 @@ export function BillingView({
     },
   ];
 
-  const pendingOnPage = invoices.filter((i) => i.status === "pending" || i.status === "partial_payment");
-  const overdueOnPage = invoices.filter((i) => i.status === "overdue");
+  const pendingCount = summary.byStatus.filter((row) => row.status === "pending" || row.status === "partial_payment").reduce((sum, row) => sum + row.count, 0);
+  const overdueCount = summary.byStatus.find((row) => row.status === "overdue")?.count ?? 0;
+  const pendingAmount = summary.byStatus.filter((row) => row.status === "pending" || row.status === "partial_payment").reduce((sum, row) => sum + row.amount, 0);
+  const overdueAmount = summary.byStatus.find((row) => row.status === "overdue")?.amount ?? 0;
+  const outstandingTotal = Math.max(0, summary.totals.invoiced - summary.totals.collected);
+  const collectedRatio = summary.totals.invoiced ? summary.totals.collected / summary.totals.invoiced : 0;
+  const overdueRatio = summary.totals.count ? overdueCount / summary.totals.count : 0;
+  const pendingRatio = summary.totals.count ? pendingCount / summary.totals.count : 0;
+  const collectedPercent = Math.round(collectedRatio * 100);
   const showingEmpty = invoices.length === 0;
-  const hasFilters = Boolean(unitId || status);
+  const hasFilters = Boolean(unitId || status || query || invoiceTypeId || dueOnFrom || dueOnTo || billingPeriodFrom || billingPeriodTo);
 
   return (
     <div>
@@ -370,23 +383,41 @@ export function BillingView({
         icon={<Icon name="receipt" size={28} strokeWidth={1.75} />}
         title={t("title")}
         description={t("description")}
-        stats={[
-          { dot: "attention", value: pendingOnPage.length, label: t("stats.pending") },
-          { dot: "urgent", value: overdueOnPage.length, label: t("stats.overdue") },
-        ]}
         action={
           canManage && (
             <div className="flex flex-wrap gap-2">
-              <PageActionButton onClick={() => setInvoiceOpen(true)} disabled={units.length === 0 || invoiceTypes.length === 0}>
+              <PageActionButton className="h-12 px-5" onClick={() => router.push("/admin/billing/new")} disabled={units.length === 0 || invoiceTypes.length === 0}>
                 {t("addInvoice")}
               </PageActionButton>
-              <PageActionButton onClick={() => setBatchOpen(true)} disabled={invoiceTypes.length === 0}>
+              <PageActionButton className="h-12 px-5" onClick={() => setBatchOpen(true)} disabled={invoiceTypes.length === 0}>
                 {t("batch.button")}
               </PageActionButton>
             </div>
           )
         }
       />
+
+      <section aria-label={t("analytics.title")} className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard icon="database" label={t("analytics.invoiced")} value={formatCurrency(summary.totals.invoiced)} detail={t("analytics.invoiceCount", { count: summary.totals.count })} />
+        <SummaryCard icon="wallet" label={t("analytics.collected")} value={formatCurrency(summary.totals.collected)} detail={t("analytics.collectedHint")} fill={collectedRatio} />
+        <SummaryCard icon="triangle-alert" label={t("stats.overdue")} value={formatCurrency(overdueAmount)} detail={t("analytics.invoiceCount", { count: overdueCount })} tone="secondary" fill={overdueRatio} />
+        <SummaryCard icon="calendar-clock" label={t("stats.pending")} value={formatCurrency(pendingAmount)} detail={t("analytics.invoiceCount", { count: pendingCount })} tone="secondary" fill={pendingRatio} />
+      </section>
+
+      <section aria-label={t("analytics.chartsTitle")} className="mt-4 grid gap-4 lg:grid-cols-2">
+        <motion.div initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="dash-card flex flex-col rounded-[22px] p-5">
+          <div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="circle-dollar-sign" size={19} strokeWidth={1.75} /></span><h2 className="font-sans text-[15px] font-semibold text-brand-900">{t("analytics.collected")}</h2></div>
+          <p className="mt-4 font-heading text-[26px] leading-none font-bold text-brand-900">{formatCurrency(summary.totals.collected)}</p>
+          <p className="mt-2 text-xs text-text-secondary"><span className="mr-1 inline-flex items-center gap-0.5 font-semibold text-state-normal-text"><Icon name="arrow-up" size={12} strokeWidth={2.25} />{collectedPercent}%</span>{t("analytics.collectedOfInvoiced", { amount: formatCurrency(summary.totals.invoiced) })}</p>
+          <div className="mt-auto pt-3"><AreaChart values={summary.monthly.map((row) => row.collected)} tone="brand" /></div>
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: 0.06 }} className="dash-card flex flex-col rounded-[22px] p-5">
+          <div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-50 text-secondary-700"><Icon name="receipt-text" size={19} strokeWidth={1.75} /></span><h2 className="font-sans text-[15px] font-semibold text-brand-900">{t("analytics.outstanding")}</h2></div>
+          <p className="mt-4 font-heading text-[26px] leading-none font-bold text-brand-900">{formatCurrency(outstandingTotal)}</p>
+          <p className="mt-2 text-xs text-text-secondary"><span className={`mr-1 inline-flex items-center gap-0.5 font-semibold ${overdueCount > 0 ? "text-state-attention-text" : "text-state-normal-text"}`}><Icon name={overdueCount > 0 ? "circle-alert" : "check"} size={12} strokeWidth={2.25} /></span>{t("analytics.outstandingHint")}</p>
+          <div className="mt-auto pt-3"><AreaChart values={summary.monthly.map((row) => Math.max(0, row.invoiced - row.collected))} tone="secondary" /></div>
+        </motion.div>
+      </section>
 
       {batchNotice && (
         <p className="mb-4 rounded-pill bg-brand-50 px-4 py-2 text-xs font-medium text-brand-700">{batchNotice}</p>
@@ -398,27 +429,61 @@ export function BillingView({
         </p>
       )}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <SelectField
-          variant="filter"
-          label={t("filters.unit")}
-          value={unitId ?? ""}
-          onChange={(value) => navigate({ unitId: value || undefined })}
-          options={[ { value: "", label: t("filters.allUnits") }, ...units.map((unit) => ({ value: unit.id, label: unit.label })) ]}
-        />
-        <SelectField
-          variant="filter"
-          label={t("filters.status")}
-          value={status ?? ""}
-          onChange={(value) => navigate({ status: value || undefined })}
-          options={[
-            { value: "", label: t("filters.allStatuses") },
-            ...INVOICE_STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
-          ]}
-        />
-      </div>
+      <DataPanel tourId="billing-list" className="mt-4">
+        <div className="flex flex-col gap-4 border-b border-border/70 pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => navigate({ status: undefined })} aria-pressed={!status} className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${!status ? "btn-gradient text-white" : "bg-surface-1 text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>
+              {t("filters.allStatuses")}{!status && <span className="ml-1.5 opacity-80">({total})</span>}
+            </button>
+          {INVOICE_STATUSES.map((value) => (
+              <button key={value} type="button" onClick={() => navigate({ status: value })} aria-pressed={status === value} className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${status === value ? "bg-brand-50 text-brand-800 ring-1 ring-brand-200" : "bg-surface-1 text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>
+                {t(`status.${value}`)}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={handleSearch} className="grid items-end gap-2.5 lg:grid-cols-[minmax(220px,1.45fr)_minmax(230px,1.2fr)_minmax(170px,0.85fr)_minmax(170px,0.85fr)_auto]">
+            <div className="flex min-w-0 items-end gap-2">
+              <SearchInput value={search} onChange={setSearch} placeholder={t("filters.searchPlaceholder")} className="min-w-0 flex-1 sm:w-full" />
+              <button type="submit" aria-label={t("filters.search")} className="btn-gradient flex h-11 w-11 shrink-0 items-center justify-center rounded-element text-white transition hover:-translate-y-0.5"><Icon name="search" size={17} /></button>
+            </div>
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-text-secondary">{t("filters.billingPeriod")}</span>
+              <div className="flex items-center gap-1.5">
+                <input aria-label={t("filters.billingPeriodFrom")} type="month" value={billingPeriodFrom ?? ""} onChange={(event) => navigate({ billingPeriodFrom: event.target.value || undefined })} className="h-11 min-w-0 flex-1 rounded-element border border-border bg-surface-0 px-2 text-xs text-text-primary outline-none focus:border-brand-500 focus:shadow-focus" />
+                <span className="text-xs text-text-secondary">–</span>
+                <input aria-label={t("filters.billingPeriodTo")} type="month" value={billingPeriodTo ?? ""} onChange={(event) => navigate({ billingPeriodTo: event.target.value || undefined })} className="h-11 min-w-0 flex-1 rounded-element border border-border bg-surface-0 px-2 text-xs text-text-primary outline-none focus:border-brand-500 focus:shadow-focus" />
+              </div>
+            </div>
+            <SelectField
+              variant="filter"
+              label={t("filters.unit")}
+              value={unitId ?? ""}
+              onChange={(value) => navigate({ unitId: value || undefined })}
+              options={[ { value: "", label: t("filters.allUnits") }, ...units.map((unit) => ({ value: unit.id, label: unit.label })) ]}
+            />
+            <SelectField
+              variant="filter"
+              label={t("filters.concept")}
+              value={invoiceTypeId ?? ""}
+              onChange={(value) => navigate({ invoiceTypeId: value || undefined })}
+              options={[ { value: "", label: t("filters.allConcepts") }, ...invoiceTypes.map((type) => ({ value: type.id, label: invoiceTypeLabel(type) })) ]}
+            />
+            <div className="flex items-center gap-2">
+              <button type="button" aria-expanded={moreFiltersOpen} onClick={() => setMoreFiltersOpen((open) => !open)} className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors ${moreFiltersOpen ? "border-brand-300 bg-brand-50 text-brand-800" : "border-border bg-surface-0 text-text-primary hover:border-brand-300"}`}><Icon name="list-filter" size={16} />{t("filters.more")}</button>
+              {(query || invoiceTypeId || dueOnFrom || dueOnTo || billingPeriodFrom || billingPeriodTo || unitId || status) && <button type="button" aria-label={t("filters.clear")} onClick={() => { setSearch(""); navigate({ q: "", status: "", unitId: "", invoiceTypeId: "", dueOnFrom: "", dueOnTo: "", billingPeriodFrom: "", billingPeriodTo: "" }); }} className="flex h-11 w-11 items-center justify-center rounded-full text-text-secondary transition hover:bg-surface-1"><Icon name="x" size={16} /></button>}
+            </div>
+            <AnimatePresence initial={false}>
+              {moreFiltersOpen && (
+                <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }} className="lg:col-span-5">
+                  <div className="pt-1 lg:w-80">
+                    <DateRangeField label={t("filters.dueDateRange")} icon={<Icon name="calendar-range" size={17} />} placeholder={t("filters.selectDateRange")} value={{ start: dueOnFrom, end: dueOnTo }} onChange={(range) => navigate({ dueOnFrom: range.start, dueOnTo: range.end })} />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </form>
+        </div>
 
-      <DataPanel tourId="billing-list">
         {showingEmpty ? (
           <EmptyState
             icon={<Icon name="inbox" size={26} strokeWidth={1.5} />}
@@ -427,7 +492,7 @@ export function BillingView({
             surface="element"
           />
         ) : (
-          <TableShell>
+          <TableShell className="mt-4">
             <thead>
               <tr className={tableHeadRowClass}>
                 <Th>{t("table.unit")}</Th>
@@ -446,30 +511,30 @@ export function BillingView({
                 return (
                   <Fragment key={invoice.id}>
                     <tr className="border-b border-border/70 bg-surface-0 transition-colors hover:bg-brand-50/40">
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <span className="font-semibold whitespace-nowrap text-brand-900">
                           {unitLabel.get(invoice.unitId) ?? t("unknownUnit")}
                         </span>
                       </td>
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <span className="block text-text-primary">{invoice.description}</span>
                         <span className="text-xs text-text-secondary">{typeName.get(invoice.invoiceTypeId) ?? ""}</span>
                       </td>
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <span className="whitespace-nowrap text-text-primary capitalize">
                           {formatMonth(invoice.billingPeriod)}
                         </span>
                       </td>
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <span className="font-semibold whitespace-nowrap text-text-primary">{formatMoney(invoice.amount)}</span>
                       </td>
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <span className="whitespace-nowrap text-text-primary">{formatDate(invoice.dueOn)}</span>
                       </td>
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <StatusPill tone={STATUS_TONE[invoice.status]}>{t(`status.${invoice.status}`)}</StatusPill>
                       </td>
-                      <td className={tableCellClass}>
+                      <td className={`${tableCellClass} px-4 py-4`}>
                         <div className="flex flex-wrap items-center gap-2">
                           <RowActionButton
                             icon={payments ? "chevron-up" : "chevron-down"}
@@ -554,25 +619,6 @@ export function BillingView({
             pending={isPending}
           />
         )}
-      </Modal>
-
-      <Modal
-        open={invoiceOpen}
-        onClose={() => setInvoiceOpen(false)}
-        title={t("addInvoice")}
-        description={t("invoiceForm.description")}
-        icon={<Icon name="receipt" size={20} strokeWidth={1.75} />}
-      >
-        <DynamicForm
-          fields={invoiceFields}
-          schema={invoiceSchema}
-          onSubmit={handleCreateInvoice}
-          translateError={(message) => t(`invoiceForm.validation.${message}`)}
-          submitLabel={t("invoiceForm.submit")}
-          submittingLabel={t("invoiceForm.submitting")}
-          pending={isPending}
-          formError={formError ? errorText(formError) : undefined}
-        />
       </Modal>
 
       <Modal

@@ -469,6 +469,7 @@
         "condominiums": "Condominiums",
         "clients": "Clients",
         "structure": "Structure",
+        "contracts": "Contracts",
         "persons": "Persons",
         "pets": "Pets",
         "petTypes": "Pet types",
@@ -728,6 +729,12 @@
     "unitDetail": {
       "title": "Unit {number} — Tower {tower}",
       "description": "Residents, owners, invoices, and reservations for this unit.",
+      "labels": {
+        "title": "Labels",
+        "add": "Add label",
+        "remove": "Remove label {name}",
+        "empty": "This unit has no labels."
+      },
       "owners": "Owners",
       "unknownPerson": "Unknown person",
       "unknownArea": "Unknown amenity",
@@ -2495,7 +2502,8 @@
   "UnitLabelNames": {
     "in_construction": "Under construction",
     "delivered": "Delivered",
-    "exempt_from_administration": "Exempt from administration"
+    "exempt_from_administration": "Exempt from administration",
+    "agency_owned": "Agency-owned"
   },
   "InvoiceTypeNames": {
     "administration": "Administration fee",
@@ -2510,10 +2518,13 @@
     "add": "New label",
     "listTitle": "Label catalog",
     "listHint": "System labels can't be renamed or deleted. Your own can be deleted when no unit has them.",
+    "searchPlaceholder": "Search labels by name…",
+    "noResults": "No labels match \"{query}\".",
     "empty": "No labels yet.",
     "system": "System",
     "manual": "Manual",
     "rename": "Rename",
+    "editColor": "Change color",
     "delete": "Delete label",
     "confirmDelete": "Delete the label {name}?",
     "assignTitle": "Labels per unit",
@@ -2532,10 +2543,13 @@
       "custom": "Other color (#rrggbb)",
       "invalid": "Use a color like #1a2b3c.",
       "label": "Color",
-      "none": "No color"
+      "none": "No color",
+      "accept": "Accept",
+      "cancel": "Cancel"
     },
     "form": {
       "description": "The name the administrator sees when assigning it.",
+      "colorOnly": "System labels only let you change the color.",
       "nameLabel": "Name",
       "namePlaceholder": "E.g. View tower",
       "submit": "Create label",
@@ -2548,6 +2562,7 @@
     },
     "errors": {
       "FORBIDDEN": "You don't have permission to manage labels.",
+      "DUPLICATE_ENTRY": "A label with that name already exists.",
       "UNAUTHORIZED": "Your session has expired. Sign in again.",
       "VALIDATION_ERROR": "Check the fields and try again.",
       "base_label_protected": "System labels can't be renamed or deleted.",
@@ -2555,7 +2570,86 @@
       "INTERNAL_ERROR": "Something went wrong on our side. Try again."
     }
   },
+  "ContractsPage": {
+    "docs": {
+      "title": "Documents",
+      "upload": "Upload document",
+      "document": "Document {n}",
+      "view": "View",
+      "close": "Close",
+      "openPdf": "Open PDF",
+      "image": "Image",
+      "empty": "No documents yet.",
+      "errors": {
+        "load": "We couldn't load the documents.",
+        "INTERNAL_ERROR": "Something went wrong. Try again.",
+        "VALIDATION_ERROR": "Check the file and try again.",
+        "FORBIDDEN": "You don't have permission to do this.",
+        "file_too_large": "The file is over 10 MB.",
+        "file_type_not_allowed": "Only JPG, PNG, WEBP or PDF files are allowed.",
+        "file_content_mismatch": "The content doesn't match the file type.",
+        "file_access_denied": "You don't have access to this file.",
+        "file_not_found": "We couldn't find the file.",
+        "file_storage_failed": "We couldn't save the file. Try again.",
+        "file_storage_not_configured": "File storage isn't available."
+      }
+    },
+    "title": "Contracts",
+    "description": "Ownership and lease contracts for each unit.",
+    "searchPlaceholder": "Search by unit",
+    "filters": {
+      "kind": "Type",
+      "allKinds": "All types",
+      "unit": "Unit",
+      "allUnits": "All units",
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "kinds": {
+      "owner": "Ownership contract",
+      "resident": "Lease contract"
+    },
+    "status": {
+      "active": "Active",
+      "ended": "Ended",
+      "label": "Status"
+    },
+    "titles": {
+      "owner": "Ownership · {unit}",
+      "resident": "Lease · {unit}"
+    },
+    "openEnded": "No end date",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "empty": "No contracts match these filters.",
+    "details": {
+      "acquiredOn": "Acquired on",
+      "soldOn": "Sold on",
+      "startDate": "Start",
+      "endDate": "End",
+      "autoRenew": "Auto-renew",
+      "renewalTerm": "Renewal term",
+      "lastRenewedAt": "Last renewed",
+      "occupants": "Residents"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "renewalMonths": "{count, plural, one {1 month} other {# months}}",
+    "loading": "Loading…",
+    "noOccupants": "No residents registered.",
+    "primary": "Primary",
+    "minor": "Minor",
+    "errors": {
+      "load": "We couldn't load the residents. Try again.",
+      "contract_no_document": "This contract has no documents.",
+      "INTERNAL_ERROR": "Something went wrong. Try again.",
+      "FORBIDDEN": "You don't have permission to do this."
+    },
+    "viewContract": "View contract",
+    "back": "Back to contracts"
+  },
   "BillingPage": {
+    "backToBilling": "Back to billing",
     "batch": {
       "button": "Batch billing",
       "title": "Batch billing",
@@ -2594,7 +2688,35 @@
       "pending": "Pending",
       "overdue": "Overdue"
     },
+    "analytics": {
+      "title": "Billing summary",
+      "chartsTitle": "Billing trends",
+      "collectedOfInvoiced": "of total invoiced ({amount})",
+      "invoiced": "Total invoiced",
+      "collected": "Collected",
+      "outstanding": "Outstanding balance",
+      "invoiceCount": "{count} charges",
+      "collectedHint": "Paid invoices",
+      "outstandingHint": "Invoiced minus collected",
+      "monthlyTitle": "Monthly billing",
+      "monthlyHint": "Compare invoiced and collected amounts",
+      "collectedShort": "Collected",
+      "statusTitle": "Charges by status",
+      "statusHint": "Charge count, excluding voided invoices",
+      "noStatusData": "No status data for this period."
+    },
     "filters": {
+      "searchPlaceholder": "Search charges by concept, unit, or person",
+      "billingPeriod": "Period",
+      "more": "More filters",
+      "concept": "Concept",
+      "allConcepts": "All concepts",
+      "dueDateRange": "Due date range",
+      "selectDateRange": "Select a date range",
+      "billingPeriodFrom": "Period from",
+      "billingPeriodTo": "Period to",
+      "search": "Search",
+      "clear": "Clear filters",
       "unit": "Unit",
       "status": "Status",
       "allUnits": "All units",

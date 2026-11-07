@@ -8,6 +8,7 @@ import { redirect } from "@/i18n/navigation";
 import {
   getActiveSpace,
   getInvoicePage,
+  getInvoiceSummary,
   getInvoiceTypes,
   getTowers,
   getUnitsForTower,
@@ -45,7 +46,17 @@ export default async function BillingPage({
   searchParams,
 }: {
   params: Promise<{ locale: Locale }>;
-  searchParams: Promise<{ unitId?: string; status?: string; page?: string }>;
+  searchParams: Promise<{
+    unitId?: string;
+    status?: string;
+    page?: string;
+    q?: string;
+    invoiceTypeId?: string;
+    dueOnFrom?: string;
+    dueOnTo?: string;
+    billingPeriodFrom?: string;
+    billingPeriodTo?: string;
+  }>;
 }) {
   const { locale } = await params;
   const query = await searchParams;
@@ -74,7 +85,21 @@ export default async function BillingPage({
   );
 
   // The API filters by condominium, so only this condominium's invoices come back.
-  const invoicePage = await getInvoicePage(activeSpace.condominiumId, page, unitId, status);
+  const filters = {
+    q: query.q?.trim() || undefined,
+    invoiceTypeId: query.invoiceTypeId || undefined,
+    dueOnFrom: query.dueOnFrom || undefined,
+    dueOnTo: query.dueOnTo || undefined,
+    billingPeriodFrom: query.billingPeriodFrom || undefined,
+    billingPeriodTo: query.billingPeriodTo || undefined,
+  };
+  const [ invoicePage, invoiceSummary ] = await Promise.all([
+    getInvoicePage(activeSpace.condominiumId, page, unitId, status, filters),
+    getInvoiceSummary(activeSpace.condominiumId, {
+      billingPeriodFrom: filters.billingPeriodFrom,
+      billingPeriodTo: filters.billingPeriodTo,
+    }),
+  ]);
 
   const [ unitTypes, labels ] = await Promise.all([
     getUnitTypes(activeSpace.condominiumId),
@@ -110,6 +135,13 @@ export default async function BillingPage({
         invoiceTypes={invoiceTypes}
         unitId={unitId}
         status={status}
+        query={filters.q}
+        invoiceTypeId={filters.invoiceTypeId}
+        dueOnFrom={filters.dueOnFrom}
+        dueOnTo={filters.dueOnTo}
+        billingPeriodFrom={filters.billingPeriodFrom}
+        billingPeriodTo={filters.billingPeriodTo}
+        summary={invoiceSummary}
         canManage
         towers={towers.map((tower) => ({ id: tower.id, name: tower.name }))}
         unitTypes={unitTypes.map((type) => ({ id: type.id, name: type.name }))}

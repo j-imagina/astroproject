@@ -11,6 +11,7 @@ dist/
 .vscode
 .claude
 .next/
+.codex/
 CLAUDE.md
 AGENTS.md
 graphify-out/

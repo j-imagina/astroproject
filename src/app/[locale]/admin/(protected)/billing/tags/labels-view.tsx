@@ -9,16 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { ColorField } from "@/components/ui/color-field";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  DataPanel,
-  RowActionButton,
-  StatusPill,
-  TableShell,
-  Th,
-  tableCellClass,
-  tableHeadRowClass,
-  tableRowClass,
-} from "@/components/ui/data-panel";
+import { DataPanel, DataToolbar, RowActionButton, SearchInput, StatusPill } from "@/components/ui/data-panel";
 import { SelectField } from "@/components/ui/select-field";
 import { Switch } from "@/components/ui/switch";
 import type { UnitLabel } from "@/lib/auth/types";
@@ -49,6 +40,7 @@ export function LabelsView({
   const t = useTranslations("BillingLabelsPage");
   const tNames = useTranslations("UnitLabelNames");
   const [ labels, setLabels ] = useState<UnitLabel[]>(initialLabels);
+  const [ query, setQuery ] = useState("");
   const [ modal, setModal ] = useState<Modal>(null);
   const [ formError, setFormError ] = useState<string | undefined>();
   const [ listError, setListError ] = useState<string | undefined>();
@@ -63,7 +55,10 @@ export function LabelsView({
   const errorText = (code: string) => (t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.INTERNAL_ERROR"));
   /** System labels show their translated name, keyed by code; manual ones show what the admin wrote. */
   const labelName = (label: UnitLabel) => (label.code && tNames.has(label.code) ? tNames(label.code) : label.name);
-  const sorted = [ ...labels ].sort((a, b) => labelName(a).localeCompare(labelName(b)));
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const sorted = [ ...labels ]
+    .filter((label) => !normalizedQuery || labelName(label).toLocaleLowerCase().includes(normalizedQuery))
+    .sort((a, b) => labelName(a).localeCompare(labelName(b)));
 
   const handleSave = (values: NameValues) => {
     if (!modal) return;
@@ -141,6 +136,9 @@ export function LabelsView({
     setModal({ kind: "rename", label });
   };
 
+  // System labels keep their name, so editing one only changes its color.
+  const colorOnly = modal?.kind === "rename" && modal.label.code != null;
+
   const fields: DynamicFieldConfig<NameValues>[] = [
     {
       name: "name",
@@ -179,63 +177,62 @@ export function LabelsView({
           </div>
         </div>
 
-        {sorted.length === 0 ? (
+        {labels?.length > 0 && (
+          <DataToolbar className="mt-5">
+            <SearchInput value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} />
+          </DataToolbar>
+        )}
+
+        {labels?.length === 0 ? (
           <EmptyState icon={<Icon name="tags" size={26} strokeWidth={1.5} />} title={t("empty")} surface="element" />
+        ) : sorted?.length === 0 ? (
+          <EmptyState icon={<Icon name="search-x" size={26} strokeWidth={1.5} />} title={t("noResults", { query })} surface="element" />
         ) : (
-          <TableShell>
-            <thead>
-              <tr className={tableHeadRowClass}>
-                <Th>{t("table.name")}</Th>
-                <Th>{t("table.type")}</Th>
-                <Th>{t("table.color")}</Th>
-                <Th>{t("table.actions")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((label) => {
-                const isSystem = label.code != null;
-                return (
-                  <tr key={label.id} className={tableRowClass}>
-                    <td className={tableCellClass}>
-                      <span className="font-semibold whitespace-nowrap text-brand-900">{labelName(label)}</span>
-                    </td>
-                    <td className={tableCellClass}>
-                      <StatusPill tone={isSystem ? "info" : "neutral"}>{isSystem ? t("system") : t("manual")}</StatusPill>
-                    </td>
-                    <td className={tableCellClass}>
-                      {label.color && (
-                        <span className="inline-block h-5 w-5 rounded-full" style={{ backgroundColor: label.color }} aria-label={label.color} />
-                      )}
-                    </td>
-                    <td className={tableCellClass}>
-                      {!isSystem && (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openRename(label)}
-                            disabled={isPending}
-                            aria-label={t("rename")}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50"
-                          >
-                            <Icon name="pencil" size={16} strokeWidth={1.75} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(label)}
-                            disabled={isPending}
-                            aria-label={t("delete")}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-brand-900 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-700 disabled:opacity-50"
-                          >
-                            <Icon name="trash-2" size={16} strokeWidth={1.75} />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </TableShell>
+          <ul className="mt-5 flex flex-col divide-y divide-border">
+            {sorted.map((label) => {
+              const isSystem = label.code != null;
+              return (
+                <li key={label.id} className="group flex items-center gap-2 py-3">
+                  {/* The tag itself: tinted with its color, so the list reads as the labels that units will show. */}
+                  <span
+                    className={`inline-flex min-w-0 items-center gap-2 rounded-pill px-3 py-1.5 text-sm font-semibold text-brand-900 ${label.color ? "" : "bg-surface-1"}`}
+                    style={label.color ? { backgroundColor: `${label.color}26`, boxShadow: `inset 0 0 0 1px ${label.color}66` } : undefined}
+                  >
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: label.color ?? "#94a3b8" }} />
+                    <span className="truncate">{labelName(label)}</span>
+                  </span>
+                  {/* Edit/delete sit next to the tag and only show on hover or keyboard focus. */}
+                  <div className="flex items-center gap-1 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => openRename(label)}
+                      disabled={isPending}
+                      aria-label={isSystem ? t("editColor") : t("rename")}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-brand-700 disabled:opacity-50"
+                    >
+                      <Icon name="pencil" size={15} strokeWidth={1.75} />
+                    </button>
+                    {/* System labels can't be deleted, so only manual ones get the trash button. */}
+                    {!isSystem && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(label)}
+                        disabled={isPending}
+                        aria-label={t("delete")}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-secondary-700 disabled:opacity-50"
+                      >
+                        <Icon name="trash-2" size={15} strokeWidth={1.75} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="ml-auto">
+                    <StatusPill tone={isSystem ? "info" : "neutral"}>{isSystem ? t("system") : t("manual")}</StatusPill>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </DataPanel>
 
@@ -294,8 +291,8 @@ export function LabelsView({
       <Modal
         open={modal !== null}
         onClose={() => setModal(null)}
-        title={modal?.kind === "rename" ? t("rename") : t("add")}
-        description={t("form.description")}
+        title={modal?.kind === "rename" ? (colorOnly ? t("editColor") : t("rename")) : t("add")}
+        description={colorOnly ? t("form.colorOnly") : t("form.description")}
         icon={<Icon name="tag" size={20} strokeWidth={1.75} />}
       >
         {modal && (
@@ -303,7 +300,8 @@ export function LabelsView({
           <ColorField
             label={t("color.label")}
             noneLabel={t("color.none")}
-            customLabel={t("color.custom")}
+            acceptLabel={t("color.accept")}
+            cancelLabel={t("color.cancel")}
             invalidLabel={t("color.invalid")}
             value={modalColor}
             onChange={setModalColor}
@@ -311,7 +309,7 @@ export function LabelsView({
           />
           <DynamicForm
             key={modal.kind === "rename" ? modal.label.id : "create"}
-            fields={fields}
+            fields={colorOnly ? [] : fields}
             schema={nameSchema}
             onSubmit={handleSave}
             translateError={(message) => t(`form.validation.${message}`)}

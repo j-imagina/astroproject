@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -23,7 +23,7 @@ import {
   tableHeadRowClass,
   tableRowClass,
 } from "@/components/ui/data-panel";
-import { transferOwnershipAction, updateUnitAction, addResidentOccupantAction } from "../../actions";
+import { transferOwnershipAction, updateUnitAction, addResidentOccupantAction, setUnitLabelsAction } from "../../actions";
 import {
   transferOwnershipSchema,
   createUnitSchema,
@@ -44,6 +44,7 @@ import type {
   ResidentContractOccupant,
   Tower,
   Unit,
+  UnitLabel,
   UnitType,
 } from "@/lib/auth/types";
 
@@ -95,6 +96,9 @@ export function UnitDetailView({
   reservations,
   documentTypes,
   canUpdate,
+  condominiumId,
+  allLabels,
+  initialLabels,
 }: {
   tower: Tower;
   unit: Unit;
@@ -109,11 +113,21 @@ export function UnitDetailView({
   reservations: ReservationEntry[];
   documentTypes: DocumentType[];
   canUpdate: boolean;
+  condominiumId: string;
+  allLabels: UnitLabel[];
+  initialLabels: UnitLabel[];
 }) {
   const t = useTranslations("StructurePage");
+  const tLabelNames = useTranslations("UnitLabelNames");
   const format = useFormatter();
   const router = useRouter();
   const [ unit, setUnit ] = useState<Unit>(initialUnit);
+  const [ labels, setLabels ] = useState<UnitLabel[]>(initialLabels);
+  const [ selectedLabelIds, setSelectedLabelIds ] = useState<string[]>(initialLabels.map((label) => label.id));
+  const [ labelError, setLabelError ] = useState<ApiErrorCode | undefined>();
+  const [ isSavingLabels, startSaveLabels ] = useTransition();
+  const [ addLabelOpen, setAddLabelOpen ] = useState(false);
+  const addLabelMenuRef = useRef<HTMLDivElement>(null);
   const [ section, setSection ] = useState<SectionKey>("residents");
   const [ transferOwnerUnitId, setTransferOwnerUnitId ] = useState<string | null>(null);
   const [ transferError, setTransferError ] = useState<
@@ -130,6 +144,22 @@ export function UnitDetailView({
   >();
   const [ isAddingOccupant, startAddOccupant ] = useTransition();
   const unitSchema = useMemo(() => createUnitSchema(tower.floorCount), [ tower.floorCount ]);
+
+  useEffect(() => {
+    if (!addLabelOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!addLabelMenuRef.current?.contains(event.target as Node)) setAddLabelOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAddLabelOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [ addLabelOpen ]);
 
   const isContractActive = (contract: ResidentContract) => {
     if (contract.actualEndDate) return false;
@@ -187,6 +217,22 @@ export function UnitDetailView({
       router.refresh();
     });
   };
+
+  const updateLabels = (nextIds: string[]) => {
+    setSelectedLabelIds(nextIds);
+    setLabelError(undefined);
+    startSaveLabels(async () => {
+      const result = await setUnitLabelsAction(unit.id, nextIds);
+      if (result.error) {
+        setLabelError(result.error);
+        return;
+      }
+      setLabels(allLabels.filter((label) => nextIds.includes(label.id)));
+    });
+  };
+
+  const labelName = (label: UnitLabel) =>
+    label.code && tLabelNames.has(label.code) ? tLabelNames(label.code) : label.name;
 
   const handleAddOccupant = (values: AddResidentOccupantFormValues) => {
     if (!addOccupantContractId) return;
@@ -387,6 +433,51 @@ export function UnitDetailView({
       />
 
       <DataPanel>
+        <section className="mb-5 rounded-2xl bg-surface-1/70 px-4 py-3" aria-labelledby="unit-labels-heading">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 id="unit-labels-heading" className="mr-1 text-sm font-semibold text-brand-900">{t("unitDetail.labels.title")}</h2>
+            {labels.map((label) => (
+              <span key={label.id} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-brand-900" style={{ backgroundColor: `${label.color}1f`, boxShadow: `inset 0 0 0 1px ${label.color}55` }}>
+                <span className="max-w-44 truncate">{labelName(label)}</span>
+                {canUpdate && (
+                  <button type="button" aria-label={t("unitDetail.labels.remove", { name: labelName(label) })} disabled={isSavingLabels} onClick={() => updateLabels(selectedLabelIds.filter((id) => id !== label.id))} className="rounded-full p-0.5 opacity-70 transition hover:bg-black/10 hover:opacity-100 disabled:opacity-50">
+                    <Icon name="x" size={12} strokeWidth={2} />
+                  </button>
+                )}
+              </span>
+            ))}
+            {canUpdate && allLabels.some((label) => !selectedLabelIds.includes(label.id)) && (
+              <div className="relative" ref={addLabelMenuRef}>
+                <button type="button" aria-expanded={addLabelOpen} onClick={() => setAddLabelOpen((open) => !open)} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
+                  <Icon name="plus" size={13} strokeWidth={2} />{t("unitDetail.labels.add")}
+                </button>
+                <AnimatePresence>
+                  {addLabelOpen && (
+                    <motion.div
+                      key="unit-label-options"
+                      initial={{ opacity: 0, y: -5, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -5, scale: 0.98 }}
+                      transition={{ duration: 0.16, ease: [ 0.22, 1, 0.36, 1 ] }}
+                      role="listbox"
+                      aria-label={t("unitDetail.labels.add")}
+                      className="absolute top-full left-0 z-30 mt-1 max-h-56 min-w-52 overflow-y-auto rounded-xl border border-border bg-surface-0 p-1.5 shadow-[0_14px_32px_rgba(46,94,112,0.16)]"
+                    >
+                    {allLabels.filter((label) => !selectedLabelIds.includes(label.id)).map((label) => (
+                      <button key={label.id} type="button" role="option" aria-selected="false" disabled={isSavingLabels} onClick={() => { updateLabels([ ...selectedLabelIds, label.id ]); setAddLabelOpen(false); }} className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm text-text-primary hover:bg-brand-50 disabled:opacity-50">
+                        {labelName(label)}
+                      </button>
+                    ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+            {labels.length === 0 && !canUpdate && <p className="text-xs text-text-secondary">{t("unitDetail.labels.empty")}</p>}
+          </div>
+          {labelError && <p role="alert" className="mt-2 text-sm text-text-danger">{t(`form.errors.${labelError}`)}</p>}
+        </section>
+
         <div className="flex flex-wrap gap-2" role="tablist">
           {SECTIONS.map((tab) => (
             <button
@@ -461,6 +552,20 @@ export function UnitDetailView({
         description={t("unitDetail.transferOwnershipDescription")}
         icon={<Icon name="repeat" size={20} strokeWidth={1.75} />}
       >
+        <div className="mb-5 rounded-element bg-surface-1 p-4">
+          <h3 className="mb-3 font-semibold text-brand-900">{t("unitDetail.labels.title")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {allLabels.map((label) => {
+              const checked = selectedLabelIds.includes(label.id);
+              return (
+                <button key={label.id} type="button" aria-pressed={checked} disabled={isSavingLabels} onClick={() => setSelectedLabelIds(checked ? selectedLabelIds.filter((id) => id !== label.id) : [ ...selectedLabelIds, label.id ])} className={cn("rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors", checked ? "bg-brand-50 text-brand-900 ring-brand-300" : "bg-surface-0 text-text-secondary ring-border hover:bg-surface-2")}>
+                  {checked ? "✓ " : "+ "}{labelName(label)}
+                </button>
+              );
+            })}
+          </div>
+          {labelError && <p role="alert" className="mt-2 text-sm text-text-danger">{t(`form.errors.${labelError}`)}</p>}
+        </div>
         <DynamicForm
           fields={transferFields}
           schema={transferOwnershipSchema}
@@ -494,7 +599,7 @@ export function UnitDetailView({
           translateError={(message) => t(`unitForm.validation.${message}`)}
           submitLabel={t("unitForm.saveChanges")}
           submittingLabel={t("unitForm.submitting")}
-          pending={isEditing}
+          pending={isEditing || isSavingLabels}
           formError={editError ? t(`form.errors.${editError}`) : undefined}
           defaultValues={{
             number: unit.number,
