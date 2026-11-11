@@ -99,16 +99,19 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "RESIDENT_ALREADY_ACTIVE", "OWNERSHIP_ALREADY_ACTIVE", "PARKING_SPOT_OCCUPIED",
   "DUPLICATE_INVOICE_PERIOD", "PERSON_ALREADY_GUARD", "DOCUMENT_ALREADY_REGISTERED",
   "EMAIL_ALREADY_REGISTERED", "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM", "ROUTE_NOT_FOUND",
+  "FILE_TOO_LARGE", "FILE_TYPE_NOT_ALLOWED", "FILE_EMPTY", "FILE_REQUIRED", "FILE_NAME_TOO_LONG",
+  "FILE_CONTENT_MISMATCH", "FILE_ACCESS_DENIED", "FILE_NOT_FOUND", "FILE_STORAGE_FAILED", "FILE_STORAGE_NOT_CONFIGURED",
 ] satisfies ApiErrorCode[]);
 
 /**
- * The API also sends resource-specific snake_case codes ("pets_module_disabled",
- * "tower_not_found"…). Collapse them onto the generic codes the UI translates,
- * falling back to the HTTP status, so a form never shows a raw message key.
+ * The API sends lower-case resource codes. Normalize known codes to the
+ * uppercase convention used by ApiErrorCode; collapse other resource codes
+ * onto generic codes and fall back to HTTP status.
  */
 function normalizeErrorCode(raw: string | undefined, status: number): ApiErrorCode {
   const upper = (raw ?? "").toUpperCase();
   if (KNOWN_ERROR_CODES.has(upper)) return upper as ApiErrorCode;
+  if (upper.startsWith("FILE_")) return upper as ApiErrorCode;
   if (upper.endsWith("MODULE_DISABLED")) return "MODULE_DISABLED";
   if (upper.endsWith("NOT_FOUND")) return "NOT_FOUND";
   if (upper.includes("DUPLICATE") || upper.includes("ALREADY")) return "DUPLICATE_ENTRY";
@@ -1064,6 +1067,10 @@ export async function uploadFile(
 /** A short-lived link to a private file (about 5 minutes). Ask for it each time; don't store it. */
 export async function getFileUrl(accessToken: string, condominiumId: string, fileId: string): Promise<{ url: string; expiresIn: number }> {
   return apiFetch<{ url: string; expiresIn: number }>(`/api/files/${fileId}/url`, { accessToken, condominiumId });
+}
+
+export async function deleteFile(accessToken: string, condominiumId: string, fileId: string): Promise<void> {
+  await apiFetch<void>(`/api/files/${fileId}`, { method: "DELETE", accessToken, condominiumId });
 }
 
 /** One ownership link by id: the owner, the unit, and the sale date if sold. */

@@ -266,10 +266,24 @@
     "skip": "Skip",
     "stepOf": "Step {current} of {total}"
   },
+  "ProfilePage": {
+    "title": "My profile",
+    "description": "View and update your personal information.",
+    "sectionTitle": "Personal information",
+    "sectionDescription": "These details are used for your account and condominium communications.",
+    "unlinked": "Your account does not have a linked personal profile yet.",
+    "fields": {"firstName": "First name", "lastName": "Last name", "email": "Email", "phone": "Phone", "countryCode": "Code", "countrySearch": "Search by name or code", "noCountries": "No countries found", "phoneNumber": "Number"},
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Your profile was updated successfully.",
+    "validation": {"required": "This field is required.", "tooLong": "This value is too long.", "invalidEmail": "Enter a valid email address.", "phoneCountryRequired": "Select a country calling code.", "invalid": "Check the details and try again."},
+    "errors": {"UNAUTHORIZED": "Your session expired. Please log in again.", "NOT_FOUND": "We couldn't find the profile linked to your account.", "FORBIDDEN": "You don't have permission to edit this profile.", "VALIDATION_ERROR": "Check the details and try again.", "INTERNAL_ERROR": "We couldn't update your profile. Try again."}
+  },
   "AdminPage": {
     "title": "Admin dashboard",
     "signedInAs": "Signed in as {email}",
     "activeSpace": "Viewing {label} as {role}",
+    "profile": "My profile",
     "switchSpace": "Switch space",
     "logout": "Log out",
     "roles": {
@@ -1629,6 +1643,7 @@
     "unknownPerson": "Person unavailable",
     "backToTickets": "Back to PQRS",
     "thread": "Conversation",
+    "attachments": {"show": "Files", "add": "Attach file"},
     "administration": "Administration",
     "type": {
       "request": "Request",
@@ -2579,19 +2594,20 @@
       "close": "Close",
       "openPdf": "Open PDF",
       "image": "Image",
+      "delete": "Delete",
       "empty": "No documents yet.",
       "errors": {
         "load": "We couldn't load the documents.",
         "INTERNAL_ERROR": "Something went wrong. Try again.",
         "VALIDATION_ERROR": "Check the file and try again.",
         "FORBIDDEN": "You don't have permission to do this.",
-        "file_too_large": "The file is over 10 MB.",
-        "file_type_not_allowed": "Only JPG, PNG, WEBP or PDF files are allowed.",
-        "file_content_mismatch": "The content doesn't match the file type.",
-        "file_access_denied": "You don't have access to this file.",
-        "file_not_found": "We couldn't find the file.",
-        "file_storage_failed": "We couldn't save the file. Try again.",
-        "file_storage_not_configured": "File storage isn't available."
+        "FILE_TOO_LARGE": "The file is over 10 MB.",
+        "FILE_TYPE_NOT_ALLOWED": "Only JPG, PNG, WEBP or PDF files are allowed.",
+        "FILE_CONTENT_MISMATCH": "The content doesn't match the file type.",
+        "FILE_ACCESS_DENIED": "You don't have access to this file.",
+        "FILE_NOT_FOUND": "We couldn't find the file.",
+        "FILE_STORAGE_FAILED": "We couldn't save the file. Try again.",
+        "FILE_STORAGE_NOT_CONFIGURED": "File storage isn't available."
       }
     },
     "title": "Contracts",
@@ -2755,7 +2771,10 @@
       "viewPayments": "Payments",
       "hidePayments": "Hide payments",
       "noPayments": "No payments recorded yet.",
-      "loadingPayments": "Loading payments…"
+      "loadingPayments": "Loading payments…",
+      "receiptFiles": "Receipts",
+      "attachReceipt": "Attach file",
+      "loadingFiles": "Loading files…"
     },
     "method": {
       "cash": "Cash",
@@ -2813,6 +2832,11 @@
       "DUPLICATE_ENTRY": "That record already exists.",
       "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now. Check that the payment doesn't exceed the balance.",
       "NO_OWNER": "This unit has no owner who can be billed.",
+      "FILE_TOO_LARGE": "The file exceeds the maximum allowed size.",
+      "FILE_TYPE_NOT_ALLOWED": "This file type is not allowed.",
+      "FILE_EMPTY": "The file is empty.",
+      "FILE_REQUIRED": "Choose a file.",
+      "FILE_NAME_TOO_LONG": "The file name exceeds 120 characters.",
       "INTERNAL_ERROR": "Something went wrong on our side. Try again."
     }
   }

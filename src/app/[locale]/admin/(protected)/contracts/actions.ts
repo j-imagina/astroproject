@@ -2,7 +2,7 @@
 
 import { isAdminSpace } from "@/lib/auth/access";
 import { getActiveSpace, getOccupantsForContract, getPeopleDirectory } from "@/lib/auth/dal";
-import { getFileUrl, listFiles, uploadFile } from "@/lib/auth/api";
+import { deleteFile, getFileUrl, listFiles, uploadFile } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import { ApiClientError, type FileItem } from "@/lib/auth/types";
 
@@ -30,8 +30,8 @@ export async function getContractOccupantsAction(
   };
 }
 
-/** Only contracts carry documents here. */
-const CONTRACT_TABLES = [ "owner_contracts", "resident_contracts" ] as const;
+/** Records that accept private attachments. */
+const FILE_TABLES = [ "owner_contracts", "resident_contracts", "payments", "maintenance_requests", "support_messages" ] as const;
 
 async function adminAccess(): Promise<{ condominiumId: string; accessToken: string } | { error: string }> {
   const activeSpace = await getActiveSpace();
@@ -41,16 +41,16 @@ async function adminAccess(): Promise<{ condominiumId: string; accessToken: stri
   return { condominiumId: activeSpace.condominiumId, accessToken: session.accessToken };
 }
 
-/** The API's own code (file_too_large, ...), so the screen can explain what went wrong. */
+/** Return normalized uppercase API codes so error handling stays consistent. */
 function errorCode(err: unknown): string {
-  return err instanceof ApiClientError ? (err.rawCode ?? err.code) : "INTERNAL_ERROR";
+  return err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
 }
 
 export async function listContractFilesAction(
   entityTable: string,
   entityId: string
 ): Promise<{ error?: string; files?: FileItem[] }> {
-  if (!CONTRACT_TABLES.includes(entityTable as (typeof CONTRACT_TABLES)[number])) return { error: "VALIDATION_ERROR" };
+  if (!FILE_TABLES.includes(entityTable as (typeof FILE_TABLES)[number])) return { error: "VALIDATION_ERROR" };
   const access = await adminAccess();
   if ("error" in access) return access;
   try {
@@ -67,7 +67,7 @@ export async function uploadContractFileAction(
 ): Promise<{ error?: string; file?: FileItem }> {
   const file = formData.get("file");
   const fileName = formData.get("fileName");
-  if (!CONTRACT_TABLES.includes(entityTable as (typeof CONTRACT_TABLES)[number]) || !(file instanceof File)) {
+  if (!FILE_TABLES.includes(entityTable as (typeof FILE_TABLES)[number]) || !(file instanceof File)) {
     return { error: "VALIDATION_ERROR" };
   }
   const access = await adminAccess();
@@ -92,6 +92,17 @@ export async function getContractFileUrlAction(fileId: string): Promise<{ error?
   try {
     const { url } = await getFileUrl(access.accessToken, access.condominiumId, fileId);
     return { url };
+  } catch (err) {
+    return { error: errorCode(err) };
+  }
+}
+
+export async function deleteContractFileAction(fileId: string): Promise<{ error?: string }> {
+  const access = await adminAccess();
+  if ("error" in access) return access;
+  try {
+    await deleteFile(access.accessToken, access.condominiumId, fileId);
+    return {};
   } catch (err) {
     return { error: errorCode(err) };
   }

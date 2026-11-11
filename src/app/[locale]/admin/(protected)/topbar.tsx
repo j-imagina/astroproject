@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { logoutAction, switchSpaceAction } from "@/lib/auth/actions";
 import { cn } from "@/lib/cn";
@@ -234,6 +235,16 @@ export function Topbar({
                   <p className="truncate text-sm font-semibold text-text-primary">{displayName}</p>
                   <p className="truncate text-xs text-text-secondary">{user?.email}</p>
                 </div>
+
+                <Link
+                  href="/admin/profile"
+                  role="menuitem"
+                  onClick={() => setUserOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-element px-3 py-2.5 text-left text-sm text-text-primary transition-colors hover:bg-brand-50"
+                >
+                  <Icon name="user-round" size={16} strokeWidth={1.75} />
+                  {t("profile")}
+                </Link>
 
                 <div className="sm:hidden">
                   <LanguageSwitcher locale={locale} />

@@ -9,9 +9,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DataPanel, StatusPill } from "@/components/ui/data-panel";
 import { useTimeFormat } from "@/components/ui/display-preferences";
 import { cn } from "@/lib/cn";
-import { updateTicketStatusAction, createReplyAction, getRecentMessagesAction } from "../actions";
+import { updateTicketStatusAction, createReplyAction, getRecentMessagesAction, listSupportMessageFilesAction, uploadSupportMessageFileAction, getSupportMessageFileUrlAction } from "../actions";
 import { replySchema, type ReplyFormValues } from "../validation";
 import type { Person, SupportMessage, SupportTicket, TicketStatus } from "@/lib/auth/types";
+import type { FileItem } from "@/lib/auth/types";
 
 // Every open ticket thread polls independently — at 100 concurrent viewers
 // that's 100 requests per interval, so this errs slower than a "real" chat
@@ -55,6 +56,7 @@ export function SupportTicketDetailView({
   const { clockTime } = useTimeFormat();
   const [ ticket, setTicket ] = useState<SupportTicket>(initialTicket);
   const [ messages, setMessages ] = useState<SupportMessage[]>(initialMessages);
+  const [ attachments, setAttachments ] = useState<Record<string, FileItem[]>>({});
   const [ replyError, setReplyError ] = useState<string | undefined>();
   // Bumped only after this user's own reply is sent, to remount (and so
   // clear) the reply field — deliberately NOT tied to messages.length,
@@ -133,7 +135,35 @@ export function SupportTicketDetailView({
       }
 
       setMessages((prev) => [ ...prev, result.message! ]);
+      setAttachments((prev) => ({ ...prev, [result.message!.id]: [] }));
       setReplyResetKey((key) => key + 1);
+    });
+  };
+
+  const loadAttachments = (messageId: string) => {
+    if (attachments[messageId]) return;
+    startTransition(async () => {
+      const result = await listSupportMessageFilesAction(messageId);
+      setAttachments((prev) => ({ ...prev, [messageId]: result.files ?? [] }));
+    });
+  };
+
+  const attachToMessage = (messageId: string, file: File) => {
+    startTransition(async () => {
+      const form = new FormData();
+      form.set("file", file);
+      const result = await uploadSupportMessageFileAction(messageId, form);
+      if (result.file) setAttachments((prev) => ({ ...prev, [messageId]: [ ...(prev[messageId] ?? []), result.file! ] }));
+    });
+  };
+
+  const openAttachment = (file: FileItem) => {
+    const tab = window.open("", "_blank");
+    startTransition(async () => {
+      const result = await getSupportMessageFileUrlAction(file.id);
+      if (!tab || !result.url) { tab?.close(); return; }
+      tab.opener = null;
+      tab.location.href = result.url;
     });
   };
 
@@ -256,6 +286,11 @@ export function SupportTicketDetailView({
                       )}
                     >
                       {message.message}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => loadAttachments(message.id)} className="text-xs font-medium text-brand-700 hover:underline">{t("attachments.show")}</button>
+                      {isMine && <label className="cursor-pointer text-xs font-medium text-brand-700 hover:underline">{t("attachments.add")}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={isPending} onChange={(event) => { const file = event.target.files?.[0]; if (file) attachToMessage(message.id, file); event.target.value = ""; }} /></label>}
+                      {attachments[message.id]?.map((file) => <button key={file.id} type="button" onClick={() => openAttachment(file)} className="text-xs text-brand-700 underline">{file.fileName ?? file.mimeType}</button>)}
                     </div>
                     <p className={cn("mt-1 px-1 text-[11px] font-normal text-text-secondary", isMine && "text-right")}>
                       {clockTime(new Date(message.createdAt))}

@@ -10,12 +10,14 @@ import {
   getSupportTicket as apiGetSupportTicket,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
+import { getFileUrl, listFiles, uploadFile } from "@/lib/auth/api";
 import { getActiveSpace, getCurrentUser } from "@/lib/auth/dal";
 import {
   ApiClientError,
   type ApiErrorCode,
   type SupportTicket,
   type SupportMessage,
+  type FileItem,
   type MessageAuthorType,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
@@ -144,6 +146,41 @@ export async function createReplyAction(ticketId: string, formData: FormData): P
       return { error: err.code, fields };
     }
     return { error: "INTERNAL_ERROR" };
+  }
+}
+
+export async function listSupportMessageFilesAction(messageId: string): Promise<{ files?: FileItem[]; error?: ApiErrorCode }> {
+  const activeSpace = await getActiveSpace();
+  const session = await getSessionCookie();
+  if (!activeSpace || !session) return { error: "UNAUTHORIZED" };
+  try {
+    return { files: await listFiles(session.accessToken, activeSpace.condominiumId, "support_messages", messageId) };
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
+  }
+}
+
+export async function uploadSupportMessageFileAction(messageId: string, formData: FormData): Promise<{ file?: FileItem; error?: ApiErrorCode }> {
+  const file = formData.get("file");
+  const activeSpace = await getActiveSpace();
+  const session = await getSessionCookie();
+  if (!activeSpace || !session) return { error: "UNAUTHORIZED" };
+  if (!(file instanceof File) || file.size === 0) return { error: "VALIDATION_ERROR" };
+  try {
+    return { file: await uploadFile(session.accessToken, activeSpace.condominiumId, { entityTable: "support_messages", entityId: messageId, file }) };
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
+  }
+}
+
+export async function getSupportMessageFileUrlAction(fileId: string): Promise<{ url?: string; error?: ApiErrorCode }> {
+  const activeSpace = await getActiveSpace();
+  const session = await getSessionCookie();
+  if (!activeSpace || !session) return { error: "UNAUTHORIZED" };
+  try {
+    return { url: (await getFileUrl(session.accessToken, activeSpace.condominiumId, fileId)).url };
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
   }
 }
 

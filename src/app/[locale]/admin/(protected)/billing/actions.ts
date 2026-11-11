@@ -5,6 +5,9 @@ import {
   previewBatchInvoices as apiPreviewBatchInvoices,
   createInvoice as apiCreateInvoice,
   createPayment as apiCreatePayment,
+  getFileUrl,
+  listFiles,
+  uploadFile,
   getOwner as apiGetOwner,
   listOwnerUnitsForUnit as apiListOwnerUnitsForUnit,
   listPaymentsForInvoice as apiListPaymentsForInvoice,
@@ -22,6 +25,7 @@ import {
   type Invoice,
   type Payment,
   type PaymentMethod,
+  type FileItem,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
 import type { ZodError } from "zod";
@@ -149,6 +153,51 @@ export async function batchInvoiceAction(formData: FormData, mode: "preview" | "
 }
 
 export type PaymentResult = Failure & { payment?: Payment };
+
+async function billingFileAccess(): Promise<{ condominiumId: string; accessToken: string } | { error: BillingErrorCode }> {
+  const activeSpace = await getActiveSpace();
+  if (!isAdminSpace(activeSpace)) return { error: "FORBIDDEN" };
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+  return { condominiumId: activeSpace.condominiumId, accessToken: session.accessToken };
+}
+
+export async function listPaymentFilesAction(paymentId: string): Promise<{ error?: BillingErrorCode; files?: FileItem[] }> {
+  const access = await billingFileAccess();
+  if ("error" in access) return access;
+  try {
+    return { files: await listFiles(access.accessToken, access.condominiumId, "payments", paymentId) };
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
+  }
+}
+
+export async function uploadPaymentFileAction(paymentId: string, formData: FormData): Promise<{ error?: BillingErrorCode; file?: FileItem }> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "VALIDATION_ERROR" };
+  const access = await billingFileAccess();
+  if ("error" in access) return access;
+  try {
+    const saved = await uploadFile(access.accessToken, access.condominiumId, {
+      entityTable: "payments", entityId: paymentId, file,
+      fileName: formData.get("fileName")?.toString(),
+    });
+    return { file: saved };
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
+  }
+}
+
+export async function getBillingFileUrlAction(fileId: string): Promise<{ error?: BillingErrorCode; url?: string }> {
+  const access = await billingFileAccess();
+  if ("error" in access) return access;
+  try {
+    const { url } = await getFileUrl(access.accessToken, access.condominiumId, fileId);
+    return { url };
+  } catch (err) {
+    return { error: apiFailure(err).error ?? "INTERNAL_ERROR" };
+  }
+}
 
 export async function registerPaymentAction(invoiceId: string, formData: FormData): Promise<PaymentResult> {
   const parsed = paymentSchema.safeParse({

@@ -8,6 +8,7 @@ import {
   updatePerson as apiUpdatePerson,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/dal";
 import {
   ApiClientError,
   type ApiErrorCode,
@@ -15,7 +16,7 @@ import {
   type Person,
   type ValidationErrorDetails,
 } from "@/lib/auth/types";
-import { createPersonSchema, addPetSchema, editPersonSchema } from "./validation";
+import { createPersonSchema, addPetSchema, editPersonSchema, profileSchema } from "./validation";
 
 export type CreatePersonResult = { error?: ApiErrorCode; fields?: string[] };
 
@@ -111,6 +112,43 @@ export async function updatePersonAction(personId: string, formData: FormData): 
         err.code === "VALIDATION_ERROR"
           ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
           : undefined;
+      return { error: err.code, fields };
+    }
+    return { error: "INTERNAL_ERROR" };
+  }
+}
+
+export async function updateMyProfileAction(formData: FormData): Promise<UpdatePersonResult> {
+  const parsed = profileSchema.safeParse({
+    firstName: formData.get("firstName"),
+    lastName: formData.get("lastName"),
+    phoneCode: formData.get("phoneCode") ?? "",
+    phoneNumber: formData.get("phoneNumber") ?? "",
+    email: formData.get("email") ?? "",
+  });
+  if (!parsed.success) return { error: "VALIDATION_ERROR", fields: Object.keys(parsed.error.flatten().fieldErrors) };
+  const phone = parsed.data.phoneNumber
+    ? `+${parsed.data.phoneCode} ${parsed.data.phoneNumber.replace(/[^\d\s().-]/g, "").trim()}`.trim()
+    : "";
+
+  const session = await getSessionCookie();
+  if (!session) return { error: "UNAUTHORIZED" };
+  const user = await getCurrentUser();
+  if (!user?.person) return { error: "NOT_FOUND" };
+
+  try {
+    const person = await apiUpdatePerson(session.accessToken, user.person.id, {
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName,
+      phone: phone || undefined,
+      email: parsed.data.email || undefined,
+    });
+    return { person };
+  } catch (err) {
+    if (err instanceof ApiClientError) {
+      const fields = err.code === "VALIDATION_ERROR"
+        ? Object.keys((err.details as ValidationErrorDetails | undefined)?.fieldErrors ?? {})
+        : undefined;
       return { error: err.code, fields };
     }
     return { error: "INTERNAL_ERROR" };

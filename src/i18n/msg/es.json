@@ -266,10 +266,24 @@
     "skip": "Omitir",
     "stepOf": "Paso {current} de {total}"
   },
+  "ProfilePage": {
+    "title": "Mi perfil",
+    "description": "Consulta y actualiza tu información personal.",
+    "sectionTitle": "Información personal",
+    "sectionDescription": "Estos datos se usan en tu cuenta y en las comunicaciones del condominio.",
+    "unlinked": "Tu cuenta aún no tiene un perfil personal vinculado.",
+    "fields": {"firstName": "Nombre", "lastName": "Apellido", "email": "Correo electrónico", "phone": "Teléfono", "countryCode": "Código", "countrySearch": "Buscar por nombre o código", "noCountries": "No se encontraron países", "phoneNumber": "Número"},
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Tu perfil se actualizó correctamente.",
+    "validation": {"required": "Este campo es obligatorio.", "tooLong": "El valor es demasiado largo.", "invalidEmail": "Ingresa un correo electrónico válido.", "phoneCountryRequired": "Selecciona el código de país.", "invalid": "Revisa los datos e inténtalo de nuevo."},
+    "errors": {"UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.", "NOT_FOUND": "No encontramos el perfil vinculado a tu cuenta.", "FORBIDDEN": "No tienes permiso para editar este perfil.", "VALIDATION_ERROR": "Revisa los datos e inténtalo de nuevo.", "INTERNAL_ERROR": "No pudimos actualizar tu perfil. Inténtalo de nuevo."}
+  },
   "AdminPage": {
     "title": "Panel de administración",
     "signedInAs": "Sesión iniciada como {email}",
     "activeSpace": "Viendo {label} como {role}",
+    "profile": "Mi perfil",
     "switchSpace": "Cambiar espacio",
     "logout": "Cerrar sesión",
     "roles": {
@@ -1629,6 +1643,7 @@
     "unknownPerson": "Persona no disponible",
     "backToTickets": "Volver a PQRS",
     "thread": "Conversación",
+    "attachments": {"show": "Archivos", "add": "Adjuntar archivo"},
     "administration": "Administración",
     "type": {
       "request": "Petición",
@@ -2579,19 +2594,20 @@
       "close": "Cerrar",
       "openPdf": "Abrir PDF",
       "image": "Imagen",
+      "delete": "Eliminar",
       "empty": "Sin documentos todavía.",
       "errors": {
         "load": "No pudimos cargar los documentos.",
         "INTERNAL_ERROR": "Algo salió mal. Inténtalo de nuevo.",
         "VALIDATION_ERROR": "Revisa el archivo e inténtalo de nuevo.",
         "FORBIDDEN": "No tienes permiso para esto.",
-        "file_too_large": "El archivo supera 10 MB.",
-        "file_type_not_allowed": "Solo se permiten JPG, PNG, WEBP o PDF.",
-        "file_content_mismatch": "El contenido no coincide con el tipo de archivo.",
-        "file_access_denied": "No tienes acceso a este archivo.",
-        "file_not_found": "No encontramos el archivo.",
-        "file_storage_failed": "No pudimos guardar el archivo. Inténtalo de nuevo.",
-        "file_storage_not_configured": "El almacenamiento de archivos no está disponible."
+        "FILE_TOO_LARGE": "El archivo supera 10 MB.",
+        "FILE_TYPE_NOT_ALLOWED": "Solo se permiten JPG, PNG, WEBP o PDF.",
+        "FILE_CONTENT_MISMATCH": "El contenido no coincide con el tipo de archivo.",
+        "FILE_ACCESS_DENIED": "No tienes acceso a este archivo.",
+        "FILE_NOT_FOUND": "No encontramos el archivo.",
+        "FILE_STORAGE_FAILED": "No pudimos guardar el archivo. Inténtalo de nuevo.",
+        "FILE_STORAGE_NOT_CONFIGURED": "El almacenamiento de archivos no está disponible."
       }
     },
     "title": "Contratos",
@@ -2755,7 +2771,10 @@
       "viewPayments": "Pagos",
       "hidePayments": "Ocultar pagos",
       "noPayments": "Aún no hay pagos registrados.",
-      "loadingPayments": "Cargando pagos…"
+      "loadingPayments": "Cargando pagos…",
+      "receiptFiles": "Comprobantes",
+      "attachReceipt": "Adjuntar archivo",
+      "loadingFiles": "Cargando archivos…"
     },
     "method": {
       "cash": "Efectivo",
@@ -2813,6 +2832,11 @@
       "DUPLICATE_ENTRY": "Ese registro ya existe.",
       "BUSINESS_RULE_VIOLATION": "Esta acción no está permitida en este momento. Revisa que el pago no supere el saldo.",
       "NO_OWNER": "Esta unidad no tiene un propietario que pueda recibir el cobro.",
+      "FILE_TOO_LARGE": "El archivo supera el tamaño máximo permitido.",
+      "FILE_TYPE_NOT_ALLOWED": "Este tipo de archivo no está permitido.",
+      "FILE_EMPTY": "El archivo está vacío.",
+      "FILE_REQUIRED": "Selecciona un archivo.",
+      "FILE_NAME_TOO_LONG": "El nombre del archivo supera 120 caracteres.",
       "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
     }
   }

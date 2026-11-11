@@ -35,6 +35,16 @@ export const editPersonSchema = z.object({
 
 export type EditPersonFormValues = z.infer<typeof editPersonSchema>;
 
+export const profileSchema = z.object({
+  firstName: z.string().trim().min(1, "required").max(100, "tooLong"),
+  lastName: z.string().trim().min(1, "required").max(100, "tooLong"),
+  phoneCode: z.string().trim().regex(/^\d{1,4}$/, "required").optional().or(z.literal("")),
+  phoneNumber: z.string().trim().max(30, "tooLong").optional().or(z.literal("")),
+  email: z.string().trim().email("invalidEmail").max(255, "tooLong").optional().or(z.literal("")),
+});
+
+export type ProfileFormValues = z.infer<typeof profileSchema>;
+
 export const addPetSchema = z.object({
   name: z.string({ message: "required" }).min(1, "required"),
   petTypeId: z.string().optional(),

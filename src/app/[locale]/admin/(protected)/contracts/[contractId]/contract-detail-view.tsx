@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DataPanel } from "@/components/ui/data-panel";
 import type { FileItem } from "@/lib/auth/types";
 import type { ContractRow } from "../contracts-view";
-import { getContractFileUrlAction, uploadContractFileAction } from "../actions";
+import { deleteContractFileAction, getContractFileUrlAction, uploadContractFileAction } from "../actions";
 
 const ACCEPTED_FILES = "image/jpeg,image/png,image/webp,application/pdf";
 
@@ -62,6 +62,15 @@ export function ContractDetailView({
       }
       tab.opener = null;
       tab.location.href = result.url;
+    });
+  };
+
+  const remove = (file: FileItem) => {
+    setDocError(undefined);
+    startTransition(async () => {
+      const result = await deleteContractFileAction(file.id);
+      if (result.error) { setDocError(result.error); return; }
+      setFiles((prev) => prev.filter((item) => item.id !== file.id));
     });
   };
 
@@ -151,6 +160,7 @@ export function ContractDetailView({
                 >
                   {t("docs.view")}
                 </button>
+                <button type="button" onClick={() => remove(file)} disabled={isPending} className="font-medium text-text-danger hover:underline disabled:opacity-60">{t("docs.delete")}</button>
               </div>
             ))}
           </div>

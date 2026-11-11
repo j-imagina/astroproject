@@ -16,6 +16,16 @@ export type ApiErrorCode =
   | "DUPLICATE_INVOICE_PERIOD"
   | "PERSON_ALREADY_GUARD"
   | "DOCUMENT_ALREADY_REGISTERED"
+  | "FILE_TOO_LARGE"
+  | "FILE_TYPE_NOT_ALLOWED"
+  | "FILE_EMPTY"
+  | "FILE_REQUIRED"
+  | "FILE_NAME_TOO_LONG"
+  | "FILE_CONTENT_MISMATCH"
+  | "FILE_ACCESS_DENIED"
+  | "FILE_NOT_FOUND"
+  | "FILE_STORAGE_FAILED"
+  | "FILE_STORAGE_NOT_CONFIGURED"
   | "EMAIL_ALREADY_REGISTERED"
   | "RESIDENT_ALREADY_ACTIVE_IN_CONDOMINIUM"
   | "ROUTE_NOT_FOUND"
@@ -30,7 +40,7 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 export class ApiClientError extends Error {
   readonly code: ApiErrorCode;
   readonly details?: unknown;
-  /** The code exactly as the API sent it, for codes the UI maps itself (e.g. file_too_large). */
+  /** The original code returned by the API, retained for logs and diagnostics. */
   readonly rawCode?: string;
 
   constructor(code: ApiErrorCode, message: string, details?: unknown, rawCode?: string) {

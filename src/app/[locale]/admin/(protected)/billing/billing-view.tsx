@@ -38,6 +38,9 @@ import {
   registerPaymentAction,
   voidInvoiceAction,
   listPaymentsAction,
+  listPaymentFilesAction,
+  uploadPaymentFileAction,
+  getBillingFileUrlAction,
   type BillingErrorCode,
 } from "./actions";
 
@@ -133,6 +136,7 @@ export function BillingView({
   const [ formError, setFormError ] = useState<BillingErrorCode | undefined>();
   const [ actionError, setActionError ] = useState<BillingErrorCode | undefined>();
   const [ expanded, setExpanded ] = useState<Record<string, Payment[] | "loading">>({});
+  const [ paymentFiles, setPaymentFiles ] = useState<Record<string, { loading?: boolean; files: import("@/lib/auth/types").FileItem[]; error?: string }>>({});
   const [ isPending, startTransition ] = useTransition();
   const [ moreFiltersOpen, setMoreFiltersOpen ] = useState(false);
   const [ searchState, setSearchState ] = useState({ query: query ?? "", value: query ?? "" });
@@ -278,6 +282,38 @@ export function BillingView({
     startTransition(async () => {
       const result = await listPaymentsAction(invoice.id);
       setExpanded((prev) => ({ ...prev, [invoice.id]: result.payments ?? [] }));
+    });
+  };
+
+  const loadPaymentFiles = (paymentId: string) => {
+    if (paymentFiles[paymentId]) return;
+    setPaymentFiles((prev) => ({ ...prev, [paymentId]: { files: [], loading: true } }));
+    startTransition(async () => {
+      const result = await listPaymentFilesAction(paymentId);
+      setPaymentFiles((prev) => ({ ...prev, [paymentId]: { files: result.files ?? [], error: result.error } }));
+    });
+  };
+
+  const attachPaymentFile = (paymentId: string, file: File) => {
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("file", file);
+      const result = await uploadPaymentFileAction(paymentId, formData);
+      if (!result.file) {
+        setPaymentFiles((prev) => ({ ...prev, [paymentId]: { ...prev[paymentId], files: prev[paymentId]?.files ?? [], error: result.error } }));
+        return;
+      }
+      setPaymentFiles((prev) => ({ ...prev, [paymentId]: { files: [ ...(prev[paymentId]?.files ?? []), result.file! ] } }));
+    });
+  };
+
+  const openBillingFile = (fileId: string) => {
+    const tab = window.open("", "_blank");
+    startTransition(async () => {
+      const result = await getBillingFileUrlAction(fileId);
+      if (!result.url || !tab) { tab?.close(); setActionError(result.error ?? "INTERNAL_ERROR"); return; }
+      tab.opener = null;
+      tab.location.href = result.url;
     });
   };
 
@@ -575,6 +611,14 @@ export function BillingView({
                                     {payment.paymentMethod ? t(`method.${payment.paymentMethod}`) : ""}
                                   </span>
                                   {payment.reference && <span className="text-text-secondary">· {payment.reference}</span>}
+                                  <button type="button" onClick={() => loadPaymentFiles(payment.id)} className="font-medium text-brand-700 hover:underline">{t("actions.receiptFiles")}</button>
+                                  <label className="cursor-pointer rounded-full border border-border px-3 py-1 text-xs font-medium text-brand-700 hover:bg-surface-0">
+                                    {t("actions.attachReceipt")}
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={isPending} onChange={(event) => { const file = event.target.files?.[0]; if (file) attachPaymentFile(payment.id, file); event.target.value = ""; }} />
+                                  </label>
+                                  {paymentFiles[payment.id]?.loading && <span className="text-xs text-text-secondary">{t("actions.loadingFiles")}</span>}
+                                  {paymentFiles[payment.id]?.error && <span className="text-xs text-text-danger">{t.has(`errors.${paymentFiles[payment.id].error}`) ? t(`errors.${paymentFiles[payment.id].error}`) : t("errors.INTERNAL_ERROR")}</span>}
+                                  {paymentFiles[payment.id]?.files.map((file) => <button key={file.id} type="button" onClick={() => openBillingFile(file.id)} className="text-xs font-medium text-brand-700 underline">{file.fileName ?? file.mimeType}</button>)}
                                 </li>
                               ))}
                             </ul>
