@@ -6,6 +6,9 @@ import {
   createPet as apiCreatePet,
   deletePet as apiDeletePet,
   updatePerson as apiUpdatePerson,
+  deleteProfileImage as apiDeleteProfileImage,
+  getProfileImageUrl as apiGetProfileImageUrl,
+  uploadProfileImage as apiUploadProfileImage,
 } from "@/lib/auth/api";
 import { getSessionCookie } from "@/lib/auth/session";
 import { getCurrentUser } from "@/lib/auth/dal";
@@ -152,6 +155,48 @@ export async function updateMyProfileAction(formData: FormData): Promise<UpdateP
       return { error: err.code, fields };
     }
     return { error: "INTERNAL_ERROR" };
+  }
+}
+
+async function myProfilePersonId(): Promise<{ personId: string; accessToken: string } | { error: ApiErrorCode }> {
+  const [ session, user ] = await Promise.all([ getSessionCookie(), getCurrentUser() ]);
+  if (!session) return { error: "UNAUTHORIZED" };
+  if (!user?.person) return { error: "NOT_FOUND" };
+  return { personId: user.person.id, accessToken: session.accessToken };
+}
+
+export async function uploadMyProfileImageAction(formData: FormData): Promise<{ error?: ApiErrorCode }> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "FILE_REQUIRED" };
+  if (![ "image/jpeg", "image/png", "image/webp" ].includes(file.type)) return { error: "FILE_TYPE_NOT_ALLOWED" };
+  const access = await myProfilePersonId();
+  if ("error" in access) return { error: access.error };
+  try {
+    await apiUploadProfileImage(access.accessToken, access.personId, file);
+    return {};
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
+  }
+}
+
+export async function deleteMyProfileImageAction(): Promise<{ error?: ApiErrorCode }> {
+  const access = await myProfilePersonId();
+  if ("error" in access) return { error: access.error };
+  try {
+    await apiDeleteProfileImage(access.accessToken, access.personId);
+    return {};
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
+  }
+}
+
+export async function getMyProfileImageUrlAction(): Promise<{ url?: string; error?: ApiErrorCode }> {
+  const access = await myProfilePersonId();
+  if ("error" in access) return { error: access.error };
+  try {
+    return { url: (await apiGetProfileImageUrl(access.accessToken, access.personId)).url };
+  } catch (err) {
+    return { error: err instanceof ApiClientError ? err.code : "INTERNAL_ERROR" };
   }
 }
 

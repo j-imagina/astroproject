@@ -2,6 +2,8 @@ import { isPlatformSpace } from "@/lib/auth/access";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { countSpaces, getActiveSpace, getCondominiumSettings, getCurrentUser, getMySpaces, getPermissions } from "@/lib/auth/dal";
+import { getPerson, getProfileImageUrl } from "@/lib/auth/api";
+import { getSessionCookie } from "@/lib/auth/session";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { MobileNavProvider } from "./mobile-nav";
@@ -18,7 +20,15 @@ export default async function AdminLayout({
 
   if (!user) {
     redirect({ href: "/admin/login", locale });
+    return null;
   }
+
+  const session = await getSessionCookie();
+  const profileImageUrl = user.person && session
+    ? await getPerson(session.accessToken, user.person.id)
+        .then((person) => person.hasProfileImage ? getProfileImageUrl(session.accessToken, user.person!.id).then((result) => result.url) : undefined)
+        .catch(() => undefined)
+    : undefined;
 
   const activeSpace = await getActiveSpace();
   const spaces = await getMySpaces();
@@ -51,6 +61,7 @@ export default async function AdminLayout({
               <Topbar
                 locale={locale}
                 user={user}
+                profileImageUrl={profileImageUrl}
                 activeSpace={activeSpace}
                 hasMultipleSpaces={hasMultipleSpaces}
                 settings={settings}

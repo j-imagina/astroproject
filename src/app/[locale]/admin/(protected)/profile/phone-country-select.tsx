@@ -1,19 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import { searchPhoneCountries, type PhoneCountry } from "./countries";
+
+export type PhoneCountry = { name: string; alpha3: string; flagUrl: string; callingCode: string };
 
 export function PhoneCountrySelect({
+  countries,
   value,
   onChange,
   label,
   searchPlaceholder,
   emptyLabel,
 }: {
+  countries: PhoneCountry[];
   value: PhoneCountry | null;
   onChange: (country: PhoneCountry) => void;
   label: string;
@@ -22,46 +24,9 @@ export function PhoneCountrySelect({
 }) {
   const [ open, setOpen ] = useState(false);
   const [ query, setQuery ] = useState("");
-  const [ countries, setCountries ] = useState<PhoneCountry[]>([]);
   const [ visibleCount, setVisibleCount ] = useState(15);
-  const [ loading, setLoading ] = useState(false);
-  const [ didLoad, setDidLoad ] = useState(false);
-  const [ hasMore, setHasMore ] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const requestRef = useRef(0);
-
-  const load = useCallback(async (term: string) => {
-    const requestId = ++requestRef.current;
-    setLoading(true);
-    try {
-      const result = await searchPhoneCountries(term, 0);
-      if (requestId === requestRef.current) {
-        setCountries(result.items);
-        setVisibleCount(15);
-        setHasMore(result.more);
-      }
-    } finally {
-      if (requestId === requestRef.current) setLoading(false);
-    }
-  }, []);
-
-  const loadMore = useCallback(async () => {
-    if (loading || !hasMore) return;
-    setLoading(true);
-    try {
-      const page = await searchPhoneCountries(query, countries.length);
-      setCountries((current) => {
-        const merged = new Map(current.map((country) => [ country.alpha3, country ]));
-        page.items.forEach((country) => merged.set(country.alpha3, country));
-        return [ ...merged.values() ];
-      });
-      setHasMore(page.more);
-      setVisibleCount((count) => count + page.items.length);
-    } finally {
-      setLoading(false);
-    }
-  }, [ countries.length, hasMore, loading, query ]);
 
   useEffect(() => {
     if (!open) return;
@@ -78,20 +43,30 @@ export function PhoneCountrySelect({
     };
   }, [ open ]);
 
-  useEffect(() => {
-    if (!open) return;
-    const timer = setTimeout(() => { void load(query); }, 250);
-    return () => clearTimeout(timer);
-  }, [ query, open, load ]);
-
-  const visible = countries.slice(0, query.trim() ? countries.length : visibleCount);
+  const normalizedQuery = query.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[+()\-]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const visible = countries
+    .filter((country) => {
+      if (!normalizedQuery) return true;
+      const tokens = normalizedQuery.split(" ");
+      const searchable = `${country.name} ${country.alpha3} ${country.callingCode} +${country.callingCode}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      return tokens.every((token) => searchable.includes(token));
+    })
+    .sort((a, b) => {
+      if (!normalizedQuery) return a.name.localeCompare(b.name);
+      const digits = normalizedQuery.replace(/\D/g, "");
+      const codeA = a.callingCode.replace(/\D/g, "");
+      const codeB = b.callingCode.replace(/\D/g, "");
+      const rank = (code: string, name: string) => digits && code === digits ? 0 : digits && code.startsWith(digits) ? 1 : name.toLowerCase().startsWith(normalizedQuery) ? 2 : 3;
+      return rank(codeA, a.name) - rank(codeB, b.name) || a.name.localeCompare(b.name);
+    })
+    .slice(0, normalizedQuery ? undefined : visibleCount);
 
   return (
     <div className="relative flex flex-col gap-1.5" ref={rootRef}>
       <span className="text-sm font-medium text-text-primary">{label}</span>
-      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen((v) => !v); if (!didLoad) { setDidLoad(true); void load(""); } }} className="flex h-11 items-center justify-between gap-2 rounded-element border border-border bg-surface-0 px-3 text-sm text-text-primary outline-none transition-colors hover:border-brand-300 focus:border-brand-500 focus:shadow-focus">
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex h-11 items-center justify-between gap-2 rounded-element border border-border bg-surface-0 px-3 text-sm text-text-primary outline-none transition-colors hover:border-brand-300 focus:border-brand-500 focus:shadow-focus">
         <span className="flex min-w-0 items-center gap-2">
-          {value?.flagUrl ? <Image src={value.flagUrl} alt="" width={24} height={16} className="h-4 w-6 rounded-sm object-cover" /> : <span aria-hidden>🌐</span>}
+          {value?.flagUrl ? <span aria-hidden className="h-4 w-6 rounded-sm bg-cover bg-center" style={{ backgroundImage: `url("${value.flagUrl}")` }} /> : <span aria-hidden>🌐</span>}
           <span className="truncate">{value ? `+${value.callingCode} · ${value.name}` : "—"}</span>
         </span>
         <Icon name="chevrons-up-down" size={15} strokeWidth={1.75} className="shrink-0 text-text-secondary" />
@@ -105,21 +80,17 @@ export function PhoneCountrySelect({
             </div>
             <div className="mt-1 max-h-60 overflow-y-auto" role="listbox" aria-label={label} onScroll={(event) => {
               const node = event.currentTarget;
-              if (node.scrollTop + node.clientHeight >= node.scrollHeight - 32) {
-                if (visibleCount < countries.length) setVisibleCount((count) => Math.min(count + 15, countries.length));
-                else void loadMore();
-              }
+              if (!normalizedQuery && node.scrollTop + node.clientHeight >= node.scrollHeight - 32) setVisibleCount((count) => Math.min(count + 15, countries.length));
             }}>
               {visible.map((country) => (
                 <button key={country.alpha3} type="button" role="option" aria-selected={value?.alpha3 === country.alpha3} onClick={() => { onChange(country); setOpen(false); setQuery(""); }} className={cn("flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-brand-50", value?.alpha3 === country.alpha3 && "bg-brand-50 font-semibold text-brand-900")}>
-                  {country.flagUrl ? <Image src={country.flagUrl} alt="" width={24} height={16} className="h-4 w-6 rounded-sm object-cover" /> : <span className="h-4 w-6" />}
+                  {country.flagUrl ? <span aria-hidden className="h-4 w-6 shrink-0 rounded-sm bg-cover bg-center" style={{ backgroundImage: `url("${country.flagUrl}")` }} /> : <span className="h-4 w-6 shrink-0" />}
                   <span className="min-w-0 flex-1 truncate">{country.name}</span>
                   <span className="text-xs text-text-secondary">{country.alpha3}</span>
                   <span className="w-10 text-right text-xs text-text-secondary">+{country.callingCode}</span>
                 </button>
               ))}
-              {!loading && visible.length === 0 && <p className="px-2.5 py-4 text-center text-sm text-text-secondary">{emptyLabel}</p>}
-              {loading && <p className="px-2.5 py-3 text-center text-xs text-text-secondary">…</p>}
+              {visible.length === 0 && <p className="px-2.5 py-4 text-center text-sm text-text-secondary">{emptyLabel}</p>}
             </div>
           </motion.div>
         )}

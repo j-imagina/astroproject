@@ -155,12 +155,14 @@ function ModuleSearch({
 export function Topbar({
   locale,
   user,
+  profileImageUrl,
   activeSpace,
   hasMultipleSpaces,
   settings,
 }: {
   locale: Locale;
   user: AuthUser | null;
+  profileImageUrl?: string;
   activeSpace: ActiveSpace | null;
   hasMultipleSpaces: boolean;
   settings: CondominiumSettings | null;
@@ -207,8 +209,8 @@ export function Topbar({
             aria-expanded={userOpen}
             className="flex items-center gap-3 rounded-full py-1 pr-2 pl-1 text-left transition-colors hover:bg-white/70"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-900 font-heading text-sm font-bold text-white ring-2 ring-white">
-              {initials}
+            <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-brand-900 font-heading text-sm font-bold text-white ring-2 ring-white">
+              {profileImageUrl ? <span aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${profileImageUrl}")` }} /> : initials}
             </span>
             <span className="hidden flex-col xl:flex">
               <span className="max-w-[160px] truncate text-sm font-semibold text-brand-900">{displayName}</span>

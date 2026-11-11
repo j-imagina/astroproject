@@ -2,7 +2,7 @@ import { isUnitScopedSpace, isPlatformSpace } from "./access";
 import "server-only";
 import { cache } from "react";
 import { getActiveSpaceCookie, getSessionCookie } from "./session";
-import type { Country, CondominiumRole, PermissionCatalog, RoleAssignment, UnitLabel } from "./types";
+import type { CollectionAccount, CollectionSettings, PaymentAccount, PaymentMethodOption, Country, CondominiumRole, ContractListItem, PaymentInstruction, PaymentReport, PermissionCatalog, RoleAssignment, UnitLabel } from "./types";
 import {
   listCondominiumRoles as apiListCondominiumRoles,
   listPermissionCatalog as apiListPermissionCatalog,
@@ -10,6 +10,14 @@ import {
   listUnitLabels as apiListUnitLabels,
   getOwnerContract as apiGetOwnerContract,
   getResidentContract as apiGetResidentContract,
+  listCondominiumContracts as apiListCondominiumContracts,
+  listPaymentReports as apiListPaymentReports,
+  getInvoice as apiGetInvoice,
+  listPaymentInstructions as apiListPaymentInstructions,
+  getCollectionSettings as apiGetCollectionSettings,
+  listPaymentMethods as apiListPaymentMethods,
+  listPaymentAccounts as apiListPaymentAccounts,
+  listCollectionAccounts as apiListCollectionAccounts,
 } from "./api";
 import {
   me,
@@ -935,6 +943,101 @@ export const getRoleAssignments = cache(async (condominiumId: string): Promise<R
   if (!session) return [];
   try {
     return await apiListRoleAssignments(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** Payment reports of the condominium. Empty when the request can't be made. */
+export const getPaymentReports = cache(async (condominiumId: string): Promise<PaymentReport[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListPaymentReports(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** The collection switches. Null when the request can't be made. */
+export const getCollectionSettingsFor = cache(async (condominiumId: string): Promise<CollectionSettings | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+  try {
+    return await apiGetCollectionSettings(session.accessToken, condominiumId);
+  } catch {
+    return null;
+  }
+});
+
+/** Every collection account of the condominium, deactivated ones included. Empty when the request can't be made. */
+export const getCollectionAccounts = cache(async (condominiumId: string): Promise<CollectionAccount[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListCollectionAccounts(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** The gateway accounts of the condominium, for its administrator. Empty when the request can't be made. */
+export const getPaymentAccounts = cache(async (condominiumId: string): Promise<PaymentAccount[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListPaymentAccounts(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** The verified online payment methods of the condominium. Empty when none are verified or the request fails. */
+export const getPaymentMethods = cache(async (condominiumId: string): Promise<PaymentMethodOption[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListPaymentMethods(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** The condominium's payment accounts, for the resident. Empty when the request can't be made. */
+export const getPaymentInstructions = cache(async (condominiumId: string): Promise<PaymentInstruction[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    return await apiListPaymentInstructions(session.accessToken, condominiumId);
+  } catch {
+    return [];
+  }
+});
+
+/** One invoice by id. Null when it doesn't exist or the caller can't see it. */
+export const getInvoiceById = cache(async (id: string): Promise<Invoice | null> => {
+  const session = await getSessionCookie();
+  if (!session) return null;
+  try {
+    return await apiGetInvoice(session.accessToken, id);
+  } catch {
+    return null;
+  }
+});
+
+/** Every contract of the condominium, across pages. Empty when the request can't be made. */
+export const getCondominiumContracts = cache(async (condominiumId: string): Promise<ContractListItem[]> => {
+  const session = await getSessionCookie();
+  if (!session) return [];
+  try {
+    const rows: ContractListItem[] = [];
+    // shortcut: stops after 50 pages (5,000 contracts), upgrade when a condominium gets more.
+    for (let page = 1; page <= 50; page++) {
+      const result = await apiListCondominiumContracts(session.accessToken, condominiumId, page);
+      rows.push(...result.items);
+      if (result.items.length === 0 || rows.length >= result.pagination.total) break;
+    }
+    return rows;
   } catch {
     return [];
   }

@@ -226,6 +226,8 @@ export type Country = {
   id: string;
   isoCode: string;
   name: string;
+  callingCode?: string | null;
+  flagSvgUrl?: string | null;
 };
 
 /** Body of POST /api/condominiums. */
@@ -442,6 +444,7 @@ export type Person = {
   lastName: string;
   phone?: string;
   email?: string;
+  hasProfileImage?: boolean;
 };
 
 export type UpdatePersonInput = {
@@ -882,4 +885,85 @@ export type FileItem = {
   isPrivate: boolean;
   uploadedBy: string | null;
   createdAt: string;
+};
+
+/** One row of GET /api/condominiums/{id}/contracts. `personName` is the main owner or the main resident. */
+export type ContractListItem = {
+  id: string;
+  kind: "owner" | "resident";
+  unitId: string;
+  unitNumber: string;
+  towerId: string;
+  towerName: string;
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+  personId: string | null;
+  personName: string | null;
+};
+
+/** A transfer a resident reported for an invoice. Rows are never overwritten: a rejected report stays. */
+export type PaymentReport = {
+  id: string;
+  invoiceId: string;
+  condominiumId: string;
+  reportedBy: string;
+  amount: number;
+  status: "pending_review" | "approved" | "auto_approved" | "rejected";
+  origin: "automatic" | "administrator" | null;
+  reportedAt: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  newDueDate: string | null;
+  reference: string;
+  paymentMethod: string | null;
+  createdAt: string;
+};
+
+/** Where a resident can pay, from GET /api/payments/condominiums/{id}/collection/instructions. The account number is masked. */
+export type PaymentInstruction = {
+  id: string;
+  kind: "bank_account" | "digital_wallet" | "other";
+  name: string;
+  holderName: string;
+  maskedAccount: string;
+  instructions: string | null;
+  sortOrder: number;
+};
+
+/** The condominium's collection switches. Only the administrator reads and changes them. */
+export type CollectionSettings = {
+  automatedPaymentsEnabled: boolean;
+  receiptsTrusted: boolean;
+};
+
+/** A bank account, wallet or other place residents can pay into. Deactivated accounts are kept, not deleted. */
+export type CollectionAccount = {
+  id: string;
+  condominiumId: string;
+  kind: "bank_account" | "digital_wallet" | "other";
+  name: string;
+  holderName: string;
+  accountNumber: string;
+  instructions: string | null;
+  isActive: boolean;
+  sortOrder: number;
+};
+
+/** A verified payment account of the condominium and the methods it accepts, from GET /api/payments/condominiums/{id}/methods. Production only. */
+export type PaymentMethodOption = {
+  provider: string;
+  environment: "production";
+  methods: string[];
+};
+
+/** A gateway account of the condominium, for its administrator. Credentials never appear here: `maskedCredential` is the last four characters of the public identifier. */
+export type PaymentAccount = {
+  id: string;
+  provider: string;
+  environment: "sandbox" | "production";
+  verified: boolean;
+  connectedAt: string | null;
+  methods: { code: string; name: string; enabled: boolean }[];
+  credential: { connected: boolean; maskedCredential: string | null };
 };

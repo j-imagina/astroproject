@@ -23,6 +23,7 @@ import {
   setActiveSpaceCookie,
 } from "./session";
 import { getCurrentUser } from "./dal";
+import { safeAdminReturnTo } from "./return-to";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -45,6 +46,7 @@ export type LoginFormState = { error?: ApiErrorCode } | undefined;
 
 export async function loginAction(
   locale: Locale,
+  returnTo: string | undefined,
   _prevState: LoginFormState,
   formData: FormData
 ): Promise<LoginFormState> {
@@ -66,7 +68,7 @@ export async function loginAction(
   }
 
   await createSessionCookie(session);
-  redirect({ href: "/admin", locale });
+  redirect({ href: safeAdminReturnTo(returnTo) ?? "/admin", locale });
 }
 
 export async function logoutAction(locale: Locale) {

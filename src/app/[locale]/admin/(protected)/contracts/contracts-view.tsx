@@ -21,6 +21,8 @@ export type ContractRow = {
   autoRenew?: boolean;
   renewalTermMonths?: number | null;
   lastRenewedAt?: string | null;
+  /** The main owner or the main resident, when the API knows one. */
+  personName?: string | null;
 };
 
 type KindFilter = "all" | "owner" | "resident";
@@ -141,6 +143,7 @@ export function ContractsView({
                       {t(`titles.${contract.kind}`, { unit: contract.unitLabel })}
                     </p>
                     <p className="text-sm text-text-secondary">{t(`kinds.${contract.kind}`)}</p>
+                    {contract.personName && <p className="truncate text-sm text-text-primary">{contract.personName}</p>}
                   </div>
                   <StatusPill tone={contract.active ? "normal" : "neutral"}>
                     {contract.active ? t("status.active") : t("status.ended")}

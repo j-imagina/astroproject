@@ -22,7 +22,16 @@ const PUBLIC_AUTH_PATHS = [
  */
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hasSessionCookie = request.cookies.has(SESSION_COOKIE);
+  const sessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
+  let sessionExpired = false;
+  if (sessionCookie) {
+    try {
+      const payload = JSON.parse(sessionCookie) as { expiresAt?: number };
+      sessionExpired = typeof payload.expiresAt === "number" && payload.expiresAt <= Math.floor(Date.now() / 1000);
+    } catch {
+      sessionExpired = true;
+    }
+  }
 
   const localePattern = routing.locales.join("|");
   const pathWithoutLocale =
@@ -34,8 +43,11 @@ export default function proxy(request: NextRequest) {
   );
   const isProtectedPath = pathWithoutLocale.startsWith(ADMIN_HOME) && !isPublicAuthPath;
 
-  if (!hasSessionCookie && isProtectedPath) {
-    return NextResponse.redirect(new URL(`${localePrefix}${LOGIN_PATH}`, request.url));
+  if ((!sessionCookie || sessionExpired) && isProtectedPath) {
+    const destination = pathWithoutLocale + request.nextUrl.search;
+    const loginUrl = new URL(`${localePrefix}${LOGIN_PATH}`, request.url);
+    loginUrl.searchParams.set("returnTo", destination);
+    return NextResponse.redirect(loginUrl);
   }
 
   // Redirecting an existing session away from the login page is handled by

@@ -4,7 +4,6 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/data-panel";
-import { BuildingIllustration } from "@/components/ui/building-illustration";
 import {
   getActiveSpace,
   getCommonAreas,
@@ -303,7 +302,6 @@ export default async function AdminPage({
             </span>
             <DashboardTour initiallyCompleted={tourCompleted} />
           </div>
-          <BuildingIllustration className="hidden h-32 w-52 shrink-0 drop-shadow-[0_12px_20px_rgba(46,94,112,0.18)] lg:block" />
         </div>
 
         <div className="glass-panel flex flex-col gap-4 rounded-[28px] p-3 sm:p-4">

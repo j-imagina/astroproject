@@ -75,6 +75,7 @@ export const GROUPS: SidebarGroup[] = [
       { key: "parking", href: "/admin/parking", icon: "square-parking", available: true, roles: [ "admin" ], module: "parkingEnabled" },
       { key: "commonAreas", href: "/admin/common-areas", icon: "trees", available: true, roles: [ "admin" ], module: "commonAreasEnabled" },
       { key: "reservations", href: "/admin/reservations", icon: "calendar-days", available: true, roles: [ "admin", "owner", "resident" ], module: "commonAreasEnabled" },
+      { key: "charges", href: "/admin/charges", icon: "receipt", available: true, roles: [ "owner", "resident" ] },
     ],
   },
   {
@@ -87,7 +88,10 @@ export const GROUPS: SidebarGroup[] = [
         available: true,
         roles: [ "admin" ],
         children: [
-          { key: "unitLabels", href: "/admin/billing/tags", icon: "tags", available: true, roles: [ "admin" ] },
+          { key: "unitLabels", href: "/admin/tags", icon: "tags", available: true, roles: [ "admin" ] },
+          { key: "paymentReports", href: "/admin/billing/reports", icon: "receipt", available: true, roles: [ "admin" ] },
+          { key: "collection", href: "/admin/billing/collection", icon: "wallet", available: true, roles: [ "admin" ] },
+          { key: "paymentAccounts", href: "/admin/billing/payments", icon: "wallet", available: true, roles: [ "admin" ] },
         ],
       },
       { key: "roles", href: "/admin/roles", icon: "shield", available: true, roles: [ "admin" ] },

@@ -2,8 +2,7 @@ import { redirect } from "@/i18n/navigation";
 import { isAdminSpace } from "@/lib/auth/access";
 import {
   getActiveSpace,
-  getOwnerUnitsForUnit,
-  getResidentContractsForUnit,
+  getCondominiumContracts,
   getTowers,
   getUnitsForTower,
 } from "@/lib/auth/dal";
@@ -24,7 +23,8 @@ export default async function ContractsPage({
     return null;
   }
 
-  const towers = await getTowers(activeSpace.condominiumId);
+  const condominiumId = activeSpace.condominiumId;
+  const towers = await getTowers(condominiumId);
   const unitsByTower = await Promise.all(
     towers.map(async (tower) => ({ tower, units: await getUnitsForTower(tower.id) }))
   );
@@ -32,39 +32,17 @@ export default async function ContractsPage({
     towerUnits.map((unit) => ({ id: unit.id, label: `${tower.name} · ${unit.number}` }))
   );
 
-  const today = new Date().toISOString().slice(0, 10);
-  const contracts: ContractRow[] = [];
-  for (const unit of units) {
-    const [ ownerUnits, residentContracts ] = await Promise.all([
-      getOwnerUnitsForUnit(unit.id),
-      getResidentContractsForUnit(unit.id),
-    ]);
-    for (const link of ownerUnits) {
-      contracts.push({
-        id: link.id,
-        kind: "owner",
-        unitId: unit.id,
-        unitLabel: unit.label,
-        startDate: link.acquiredOn ?? "",
-        endDate: link.soldOn ?? null,
-        active: !link.soldOn,
-      });
-    }
-    for (const lease of residentContracts) {
-      contracts.push({
-        id: lease.id,
-        kind: "resident",
-        unitId: unit.id,
-        unitLabel: unit.label,
-        startDate: lease.startDate,
-        endDate: lease.actualEndDate ?? lease.endDate ?? null,
-        active: !lease.actualEndDate && (!lease.endDate || lease.endDate >= today),
-        autoRenew: lease.autoRenew,
-        renewalTermMonths: lease.renewalTermMonths ?? null,
-        lastRenewedAt: lease.lastRenewedAt ?? null,
-      });
-    }
-  }
+  const rows = await getCondominiumContracts(condominiumId);
+  const contracts: ContractRow[] = rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    unitId: row.unitId,
+    unitLabel: row.towerName ? `${row.towerName} · ${row.unitNumber}` : row.unitNumber,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    active: row.active,
+    personName: row.personName,
+  }));
 
   return (
     <div className="flex-1 px-2 pt-4 pb-2 sm:px-3">

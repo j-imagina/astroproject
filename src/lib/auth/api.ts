@@ -81,6 +81,13 @@ import {
   type BatchInvoiceBody,
   type BatchInvoiceSummary,
   type FileItem,
+  type ContractListItem,
+  type PaymentReport,
+  type PaymentInstruction,
+  type CollectionSettings,
+  type CollectionAccount,
+  type PaymentMethodOption,
+  type PaymentAccount,
 } from "./types";
 
 /**
@@ -127,7 +134,7 @@ function normalizeErrorCode(raw: string | undefined, status: number): ApiErrorCo
 
 async function apiFetch<T>(
   path: string,
-  options: { method?: string; body?: unknown; accessToken?: string; condominiumId?: string } = {}
+  options: { method?: string; body?: unknown; accessToken?: string; condominiumId?: string; idempotencyKey?: string } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -137,6 +144,9 @@ async function apiFetch<T>(
   }
   if (options.condominiumId) {
     headers["X-Condominium-Id"] = options.condominiumId;
+  }
+  if (options.idempotencyKey) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
   }
 
   const res = await fetch(`${API_URL}${path}`, {
@@ -262,8 +272,16 @@ export async function updateCondominiumSettings(
 
 /** Countries the platform operates in — today there's realistically just one, but don't assume the id. */
 export async function listCountries(): Promise<Country[]> {
-  const { items } = await apiFetch<ApiList<Country>>("/api/countries?pageSize=100");
-  return items;
+  const pageSize = 100;
+  const first = await apiFetch<ApiList<Country>>(`/api/countries?page=1&pageSize=${pageSize}`);
+  const pages = Math.ceil(first.pagination.total / pageSize);
+  if (pages <= 1) return first.items;
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, index) =>
+      apiFetch<ApiList<Country>>(`/api/countries?page=${index + 2}&pageSize=${pageSize}`)
+    )
+  );
+  return [ ...first.items, ...rest.flatMap((page) => page.items) ];
 }
 
 /**
@@ -550,6 +568,31 @@ export async function updatePerson(
   input: Partial<UpdatePersonInput>
 ): Promise<Person> {
   return apiFetch<Person>(`/api/people/${id}`, { method: "PATCH", body: input, accessToken });
+}
+
+export async function getProfileImageUrl(accessToken: string, personId: string): Promise<{ url: string; expiresIn: number }> {
+  return apiFetch<{ url: string; expiresIn: number }>(`/api/people/${personId}/profile-image/url`, { accessToken });
+}
+
+export async function uploadProfileImage(accessToken: string, personId: string, file: File): Promise<{ hasProfileImage: boolean }> {
+  const form = new FormData();
+  form.set("file", file);
+  const response = await fetch(`${API_URL}/api/people/${personId}/profile-image`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: form,
+    cache: "no-store",
+  });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json?.success) {
+    const failure = json as ApiFailure | null;
+    throw new ApiClientError(normalizeErrorCode(failure?.code, response.status), failure?.error ?? "Request failed", failure?.details, failure?.code);
+  }
+  return json.data as { hasProfileImage: boolean };
+}
+
+export async function deleteProfileImage(accessToken: string, personId: string): Promise<void> {
+  await apiFetch<void>(`/api/people/${personId}/profile-image`, { method: "DELETE", accessToken });
 }
 
 /** Full resident-contract history for a unit (active and past), newest start-date first. */
@@ -1080,6 +1123,183 @@ export async function getOwnerContract(accessToken: string, id: string): Promise
 
 export async function getResidentContract(accessToken: string, id: string): Promise<ResidentContract> {
   return apiFetch<ResidentContract>(`/api/resident-contracts/${id}`, { accessToken });
+}
+
+/** One page of every contract in the condominium. The API scopes it: owners and residents get only their own. */
+export async function listCondominiumContracts(
+  accessToken: string,
+  condominiumId: string,
+  page: number
+): Promise<ApiList<ContractListItem>> {
+  const query = new URLSearchParams({ page: String(page), pageSize: "100" });
+  return apiFetch<ApiList<ContractListItem>>(`/api/condominiums/${condominiumId}/contracts?${query}`, {
+    accessToken,
+    condominiumId,
+  });
+}
+
+/** Payment reports of the condominium. Residents get their own; the administrator gets all of them. */
+export async function listPaymentReports(accessToken: string, condominiumId: string): Promise<PaymentReport[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<PaymentReport>>(`/api/payments/reports?${query}`, {
+    accessToken,
+    condominiumId,
+  });
+  return items;
+}
+
+export async function getInvoice(accessToken: string, id: string): Promise<Invoice> {
+  return apiFetch<Invoice>(`/api/invoices/${id}`, { accessToken });
+}
+
+/** Where the resident can pay: the condominium's active accounts, with the account number masked. */
+export async function listPaymentInstructions(accessToken: string, condominiumId: string): Promise<PaymentInstruction[]> {
+  const { items } = await apiFetch<ApiList<PaymentInstruction>>(`/api/payments/condominiums/${condominiumId}/collection/instructions`, {
+    accessToken,
+    condominiumId,
+  });
+  return items;
+}
+
+/** The resident reports a transfer for an invoice. Attach the receipt next, with POST /api/files. */
+export async function createPaymentReport(
+  accessToken: string,
+  condominiumId: string,
+  invoiceId: string,
+  input: { amount: number; reference: string; paymentMethod?: string }
+): Promise<PaymentReport> {
+  return apiFetch<PaymentReport>(`/api/payments/invoices/${invoiceId}/reports`, {
+    method: "POST",
+    body: input,
+    accessToken,
+    condominiumId,
+  });
+}
+
+export async function getCollectionSettings(accessToken: string, condominiumId: string): Promise<CollectionSettings> {
+  return apiFetch<CollectionSettings>(`/api/payments/condominiums/${condominiumId}/collection/settings`, { accessToken, condominiumId });
+}
+
+export async function updateCollectionSettings(
+  accessToken: string,
+  condominiumId: string,
+  input: Partial<CollectionSettings>
+): Promise<CollectionSettings> {
+  return apiFetch<CollectionSettings>(`/api/payments/condominiums/${condominiumId}/collection/settings`, {
+    method: "PATCH",
+    body: input,
+    accessToken,
+    condominiumId,
+  });
+}
+
+export async function listCollectionAccounts(accessToken: string, condominiumId: string): Promise<CollectionAccount[]> {
+  const query = new URLSearchParams({ condominiumId, pageSize: "100" });
+  const { items } = await apiFetch<ApiList<CollectionAccount>>(`/api/payments/collection/accounts?${query}`, {
+    accessToken,
+    condominiumId,
+  });
+  return items;
+}
+
+export async function createCollectionAccount(
+  accessToken: string,
+  condominiumId: string,
+  input: Omit<CollectionAccount, "id" | "condominiumId" | "isActive" | "sortOrder">
+): Promise<CollectionAccount> {
+  return apiFetch<CollectionAccount>("/api/payments/collection/accounts", {
+    method: "POST",
+    body: { ...input, condominiumId },
+    accessToken,
+    condominiumId,
+  });
+}
+
+export async function updateCollectionAccount(
+  accessToken: string,
+  condominiumId: string,
+  id: string,
+  input: Partial<Omit<CollectionAccount, "id" | "condominiumId">>
+): Promise<CollectionAccount> {
+  return apiFetch<CollectionAccount>(`/api/payments/collection/accounts/${id}`, {
+    method: "PATCH",
+    body: input,
+    accessToken,
+    condominiumId,
+  });
+}
+
+/** The methods the condominium accepts online. Empty when no account is verified. */
+export async function listPaymentMethods(accessToken: string, condominiumId: string): Promise<PaymentMethodOption[]> {
+  const { items } = await apiFetch<{ items: PaymentMethodOption[] }>(`/api/payments/condominiums/${condominiumId}/methods`, {
+    accessToken,
+    condominiumId,
+  });
+  return items;
+}
+
+/** Starts an online payment of an invoice's balance. The key makes a repeated click return the same checkout. */
+export async function createCheckout(
+  accessToken: string,
+  condominiumId: string,
+  input: { invoiceId: string; provider: string; method: string },
+  idempotencyKey: string
+): Promise<{ checkoutUrl: string | null }> {
+  return apiFetch<{ checkoutUrl: string | null }>("/api/payments/checkout", {
+    method: "POST",
+    body: input,
+    accessToken,
+    condominiumId,
+    idempotencyKey,
+  });
+}
+
+/** The gateway accounts of the condominium, for its administrator. */
+export async function listPaymentAccounts(accessToken: string, condominiumId: string): Promise<PaymentAccount[]> {
+  const { items } = await apiFetch<{ items: PaymentAccount[] }>(`/api/payments/condominiums/${condominiumId}/accounts`, {
+    accessToken,
+    condominiumId,
+  });
+  return items;
+}
+
+/** Turns methods on or off for one account. Returns the account as it now is. */
+export async function setPaymentAccountMethods(
+  accessToken: string,
+  condominiumId: string,
+  accountId: string,
+  methods: Record<string, boolean>
+): Promise<PaymentAccount> {
+  return apiFetch<PaymentAccount>(`/api/payments/condominiums/${condominiumId}/accounts/${accountId}/methods`, {
+    method: "PATCH",
+    body: { methods },
+    accessToken,
+    condominiumId,
+  });
+}
+
+/** Disconnects an account. Its payment history stays. Returns the account, now disconnected. */
+export async function disconnectPaymentAccount(accessToken: string, condominiumId: string, accountId: string): Promise<PaymentAccount> {
+  return apiFetch<PaymentAccount>(`/api/payments/condominiums/${condominiumId}/accounts/${accountId}`, {
+    method: "DELETE",
+    accessToken,
+    condominiumId,
+  });
+}
+
+/** Marks the report paid. The API refuses it until a receipt is attached (409 receipt_required). */
+export async function approvePaymentReport(accessToken: string, condominiumId: string, id: string): Promise<void> {
+  await apiFetch<void>(`/api/payments/reports/${id}/approve`, { method: "POST", accessToken, condominiumId });
+}
+
+/** Rejects the report. The invoice takes the new due date and the resident may report again. */
+export async function rejectPaymentReport(
+  accessToken: string,
+  condominiumId: string,
+  id: string,
+  input: { reason: string; newDueDate: string }
+): Promise<void> {
+  await apiFetch<void>(`/api/payments/reports/${id}/reject`, { method: "POST", body: input, accessToken, condominiumId });
 }
 
 /** The unit labels of a condominium, base ones included. */

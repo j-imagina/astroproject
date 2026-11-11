@@ -272,6 +272,24 @@
     "sectionTitle": "Información personal",
     "sectionDescription": "Estos datos se usan en tu cuenta y en las comunicaciones del condominio.",
     "unlinked": "Tu cuenta aún no tiene un perfil personal vinculado.",
+    "image": {
+      "title": "Foto de perfil",
+      "description": "Sube una imagen JPG, PNG o WEBP para identificar tu cuenta.",
+      "previewAlt": "Foto de perfil actual",
+      "upload": "Subir foto",
+      "change": "Cambiar foto",
+      "uploading": "Subiendo…",
+      "remove": "Eliminar foto",
+      "errors": {
+        "FILE_REQUIRED": "Selecciona una imagen.",
+        "FILE_TYPE_NOT_ALLOWED": "Usa una imagen JPG, PNG o WEBP.",
+        "FILE_TOO_LARGE": "La imagen supera el tamaño máximo permitido.",
+        "FILE_CONTENT_MISMATCH": "El contenido no coincide con el formato de imagen.",
+        "FORBIDDEN": "No tienes permiso para cambiar esta foto.",
+        "NOT_FOUND": "No encontramos tu perfil.",
+        "INTERNAL_ERROR": "No pudimos guardar la foto. Inténtalo de nuevo."
+      }
+    },
     "fields": {"firstName": "Nombre", "lastName": "Apellido", "email": "Correo electrónico", "phone": "Teléfono", "countryCode": "Código", "countrySearch": "Buscar por nombre o código", "noCountries": "No se encontraron países", "phoneNumber": "Número"},
     "save": "Guardar cambios",
     "saving": "Guardando…",
@@ -493,6 +511,10 @@
         "billing": "Facturación",
         "roles": "Roles y permisos",
         "unitLabels": "Etiquetas",
+        "paymentReports": "Reportes de pago",
+        "charges": "Mis cobros",
+        "collection": "Recaudo",
+        "paymentAccounts": "Pagos en línea",
         "payments": "Pagos",
         "delinquency": "Morosidad",
         "operations": "Operaciones",
@@ -2663,6 +2685,253 @@
     },
     "viewContract": "Ver contrato",
     "back": "Volver a contratos"
+  },
+  "PaymentReportsPage": {
+    "title": "Reportes de pago",
+    "description": "Transferencias que reportaron los residentes. Revisa el comprobante y aprueba o rechaza.",
+    "empty": "No hay reportes de pago todavía.",
+    "table": {
+      "invoice": "Factura",
+      "amount": "Monto",
+      "reference": "Referencia",
+      "method": "Método",
+      "reportedAt": "Reportado",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "methods": {
+      "cash": "Efectivo",
+      "bank_transfer": "Transferencia",
+      "card": "Tarjeta",
+      "pse": "PSE"
+    },
+    "status": {
+      "pending_review": "Por revisar",
+      "approved": "Aprobado",
+      "auto_approved": "Aprobado automáticamente",
+      "rejected": "Rechazado"
+    },
+    "actions": {
+      "receipt": "Ver comprobante",
+      "approve": "Aprobar",
+      "reject": "Rechazar"
+    },
+    "reject": {
+      "title": "Rechazar reporte",
+      "description": "La factura toma la nueva fecha límite y el residente puede reportar otra vez.",
+      "reasonLabel": "Motivo",
+      "reasonPlaceholder": "Ej. El comprobante no coincide con el monto",
+      "dueDateLabel": "Nueva fecha límite",
+      "dueDatePlaceholder": "Selecciona una fecha",
+      "submit": "Rechazar reporte",
+      "submitting": "Guardando…"
+    },
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Usa 1000 caracteres o menos.",
+      "dateInPast": "La fecha no puede ser anterior a hoy."
+    },
+    "errors": {
+      "FORBIDDEN": "No tienes permiso para revisar reportes.",
+      "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+      "NOT_FOUND": "No encontramos ese reporte.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "receipt_required": "Este reporte necesita un comprobante antes de aprobarlo.",
+      "report_no_receipt": "Este reporte no tiene comprobante.",
+      "new_due_date_required": "Indica la nueva fecha límite.",
+      "new_due_date_invalid": "La nueva fecha límite no puede ser anterior a hoy.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    }
+  },
+  "ChargesPage": {
+    "title": "Mis cobros",
+    "description": "Tus facturas y cómo pagarlas. Si ya pagaste, repórtalo con la referencia de la transferencia.",
+    "instructionsTitle": "Cómo pagar",
+    "accountEnding": "Cuenta terminada en {digits}",
+    "empty": "No tienes cobros por ahora.",
+    "table": {
+      "charge": "Cobro",
+      "amount": "Monto",
+      "due": "Vence",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "status": {
+      "pending": "Pendiente",
+      "paid": "Pagado",
+      "overdue": "Vencido",
+      "partial_payment": "Pago parcial",
+      "voided": "Anulado"
+    },
+    "reportStatus": {
+      "pending_review": "Reporte en revisión",
+      "approved": "Pago aprobado",
+      "auto_approved": "Pago aprobado",
+      "rejected": "Reporte rechazado"
+    },
+    "actions": {
+      "report": "Reportar pago",
+      "payOnline": "Pagar en línea"
+    },
+    "form": {
+      "amountLabel": "Monto pagado",
+      "amountPlaceholder": "Ej. 150000",
+      "referenceLabel": "Referencia de la transferencia",
+      "referencePlaceholder": "Número de la transferencia",
+      "methodLabel": "Método de pago",
+      "methodPlaceholder": "Selecciona un método",
+      "methodNone": "No lo sé"
+    },
+    "methods": {
+      "bank_transfer": "Transferencia",
+      "cash": "Efectivo",
+      "card": "Tarjeta",
+      "pse": "PSE"
+    },
+    "report": {
+      "title": "Reportar pago",
+      "description": "Indica cuánto pagaste y el número de la transferencia.",
+      "submit": "Continuar",
+      "submitting": "Enviando…",
+      "receiptDescription": "Adjunta el comprobante para que el reporte pueda aprobarse.",
+      "receiptHint": "Sube una foto o PDF del comprobante (JPG, PNG, WEBP o PDF, máximo 10 MB).",
+      "attach": "Adjuntar comprobante",
+      "later": "Lo adjunto después",
+      "done": "Reporte enviado. El administrador lo revisará si no se aprueba automáticamente.",
+      "close": "Cerrar"
+    },
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Usa 120 caracteres o menos.",
+      "invalidAmount": "Escribe un monto mayor a cero, con hasta dos decimales."
+    },
+    "errors": {
+      "FORBIDDEN": "No tienes permiso para esto.",
+      "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "report_amount_too_high": "El monto supera el saldo de la factura.",
+      "report_already_pending": "Ya hay un reporte esperando revisión para esta factura.",
+      "report_duplicate": "Ya reportaste un pago con esa referencia.",
+      "reference_required": "Escribe la referencia de la transferencia.",
+      "invoice_not_payable": "Esta factura ya no se puede pagar.",
+      "collection_not_linked": "No perteneces a este condominio.",
+      "collection_not_configured": "Este condominio aún no tiene cuentas para pagar.",
+      "receipt_required": "Falta el comprobante.",
+      "file_too_large": "El archivo supera 10 MB.",
+      "file_type_not_allowed": "Solo se permiten JPG, PNG, WEBP o PDF.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "provider_not_connected": "Este condominio no tiene el pago en línea habilitado. Puedes reportar tu transferencia.",
+      "method_disabled": "Este método de pago no está disponible. Elige otro o reporta tu transferencia."
+    },
+    "online": {
+      "title": "Pagar en línea",
+      "description": "Elige cómo pagar. Te llevaremos a la página segura del pago.",
+      "fallback": "Si no puedes pagar en línea, puedes reportar tu transferencia con el botón Reportar pago."
+    },
+    "onlineMethods": {
+      "card": "Tarjeta",
+      "nequi": "Nequi",
+      "pse": "PSE",
+      "bank_transfer": "Transferencia"
+    }
+  },
+  "CollectionPage": {
+    "title": "Recaudo",
+    "description": "Cómo pagan los residentes y qué cuentas ven. Los reportes de pago se revisan en Reportes de pago.",
+    "settingsTitle": "Configuración",
+    "settings": {
+      "automatedPayments": "Pagos automatizados",
+      "automatedPaymentsHint": "Permite que los pagos se registren sin revisión manual cuando se cumplen las reglas.",
+      "receiptsTrusted": "Confiar en los comprobantes",
+      "receiptsTrustedHint": "Si está activo, un reporte con método de pago y monto exacto se aprueba al adjuntar el comprobante.",
+      "unavailable": "No pudimos cargar la configuración de recaudo."
+    },
+    "accountsTitle": "Cuentas para pagar",
+    "add": "Nueva cuenta",
+    "empty": "Aún no hay cuentas para pagar. Agrega una para que los residentes sepan dónde pagar.",
+    "table": {
+      "name": "Cuenta",
+      "holder": "Titular",
+      "number": "Número",
+      "active": "Estado",
+      "actions": "Acciones"
+    },
+    "active": "Activa",
+    "inactive": "Inactiva",
+    "edit": "Editar cuenta",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
+    "kinds": {
+      "bank_account": "Cuenta bancaria",
+      "digital_wallet": "Billetera digital",
+      "other": "Otro"
+    },
+    "form": {
+      "description": "Los residentes verán los últimos cuatro dígitos del número.",
+      "kindLabel": "Tipo",
+      "kindPlaceholder": "Selecciona un tipo",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Ej. Cuenta de ahorros Bancolombia",
+      "holderLabel": "Titular",
+      "holderPlaceholder": "Nombre del titular",
+      "numberLabel": "Número de cuenta",
+      "numberPlaceholder": "Mínimo cuatro caracteres",
+      "instructionsLabel": "Instrucciones (opcional)",
+      "instructionsPlaceholder": "Ej. Escribe el número de apartamento en la referencia",
+      "submit": "Guardar cuenta",
+      "saveChanges": "Guardar cambios",
+      "submitting": "Guardando…"
+    },
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Usa menos caracteres.",
+      "accountTooShort": "El número debe tener al menos cuatro caracteres."
+    },
+    "errors": {
+      "FORBIDDEN": "No tienes permiso para esto.",
+      "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+      "VALIDATION_ERROR": "Revisa los campos e inténtalo de nuevo.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    }
+  },
+  "PaymentAccountsPage": {
+    "title": "Pagos en línea",
+    "description": "Las cuentas de pasarela del condominio y los métodos que aceptan. Las credenciales nunca se muestran aquí.",
+    "empty": "No hay cuentas de pago conectadas.",
+    "environment": {
+      "sandbox": "Prueba (no paga facturas reales)",
+      "production": "Producción"
+    },
+    "verified": "Verificada",
+    "notVerified": "Sin verificar",
+    "credential": {
+      "connected": "Identificador terminado en {last4}",
+      "none": "Sin identificador conectado"
+    },
+    "methodsTitle": "Métodos que acepta",
+    "disconnect": "Desconectar cuenta",
+    "confirmDisconnect": "¿Desconectar la cuenta de {provider}? Se conservan los pagos anteriores.",
+    "connectNote": "Conectar una cuenta nueva estará disponible cuando se defina el proveedor.",
+    "errors": {
+      "FORBIDDEN": "No tienes permiso para administrar pagos.",
+      "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión de nuevo.",
+      "method_not_offered": "El proveedor no ofrece ese método.",
+      "methods_required": "Indica al menos un método.",
+      "method_value_invalid": "El valor de un método no es válido.",
+      "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Inténtalo de nuevo."
+    }
+  },
+  "NotFoundPage": {
+    "title": "Esta página no existe",
+    "description": "La dirección que buscas no existe o se movió.",
+    "home": "Ir al inicio"
+  },
+  "ErrorPage": {
+    "title": "Algo salió mal",
+    "description": "Tuvimos un problema al cargar esta página. Inténtalo de nuevo.",
+    "reference": "Referencia: {digest}",
+    "retry": "Reintentar",
+    "home": "Ir al inicio"
   },
   "BillingPage": {
     "backToBilling": "Volver a facturación",

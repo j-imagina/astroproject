@@ -272,6 +272,24 @@
     "sectionTitle": "Personal information",
     "sectionDescription": "These details are used for your account and condominium communications.",
     "unlinked": "Your account does not have a linked personal profile yet.",
+    "image": {
+      "title": "Profile photo",
+      "description": "Upload a JPG, PNG or WEBP image to identify your account.",
+      "previewAlt": "Current profile photo",
+      "upload": "Upload photo",
+      "change": "Change photo",
+      "uploading": "Uploading…",
+      "remove": "Remove photo",
+      "errors": {
+        "FILE_REQUIRED": "Choose an image.",
+        "FILE_TYPE_NOT_ALLOWED": "Use a JPG, PNG or WEBP image.",
+        "FILE_TOO_LARGE": "The image exceeds the maximum allowed size.",
+        "FILE_CONTENT_MISMATCH": "The content does not match the image format.",
+        "FORBIDDEN": "You don't have permission to change this photo.",
+        "NOT_FOUND": "We couldn't find your profile.",
+        "INTERNAL_ERROR": "We couldn't save the photo. Try again."
+      }
+    },
     "fields": {"firstName": "First name", "lastName": "Last name", "email": "Email", "phone": "Phone", "countryCode": "Code", "countrySearch": "Search by name or code", "noCountries": "No countries found", "phoneNumber": "Number"},
     "save": "Save changes",
     "saving": "Saving…",
@@ -493,6 +511,10 @@
         "billing": "Billing",
         "roles": "Roles and permissions",
         "unitLabels": "Unit labels",
+        "paymentReports": "Payment reports",
+        "charges": "My charges",
+        "collection": "Collection",
+        "paymentAccounts": "Online payments",
         "payments": "Payments",
         "delinquency": "Delinquency",
         "operations": "Operations",
@@ -2663,6 +2685,253 @@
     },
     "viewContract": "View contract",
     "back": "Back to contracts"
+  },
+  "PaymentReportsPage": {
+    "title": "Payment reports",
+    "description": "Transfers residents reported. Check the receipt, then approve or reject.",
+    "empty": "No payment reports yet.",
+    "table": {
+      "invoice": "Invoice",
+      "amount": "Amount",
+      "reference": "Reference",
+      "method": "Method",
+      "reportedAt": "Reported",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "methods": {
+      "cash": "Cash",
+      "bank_transfer": "Bank transfer",
+      "card": "Card",
+      "pse": "PSE"
+    },
+    "status": {
+      "pending_review": "To review",
+      "approved": "Approved",
+      "auto_approved": "Approved automatically",
+      "rejected": "Rejected"
+    },
+    "actions": {
+      "receipt": "View receipt",
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "reject": {
+      "title": "Reject report",
+      "description": "The invoice takes the new due date and the resident may report again.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "E.g. The receipt doesn't match the amount",
+      "dueDateLabel": "New due date",
+      "dueDatePlaceholder": "Select a date",
+      "submit": "Reject report",
+      "submitting": "Saving…"
+    },
+    "validation": {
+      "required": "This field is required.",
+      "tooLong": "Use 1000 characters or fewer.",
+      "dateInPast": "The date can't be before today."
+    },
+    "errors": {
+      "FORBIDDEN": "You don't have permission to review reports.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "NOT_FOUND": "We couldn't find that report.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "receipt_required": "This report needs a receipt before it can be approved.",
+      "report_no_receipt": "This report has no receipt.",
+      "new_due_date_required": "Enter the new due date.",
+      "new_due_date_invalid": "The new due date can't be before today.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
+    }
+  },
+  "ChargesPage": {
+    "title": "My charges",
+    "description": "Your invoices and how to pay them. If you already paid, report it with the transfer reference.",
+    "instructionsTitle": "How to pay",
+    "accountEnding": "Account ending in {digits}",
+    "empty": "You have no charges right now.",
+    "table": {
+      "charge": "Charge",
+      "amount": "Amount",
+      "due": "Due",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "overdue": "Overdue",
+      "partial_payment": "Partial payment",
+      "voided": "Voided"
+    },
+    "reportStatus": {
+      "pending_review": "Report under review",
+      "approved": "Payment approved",
+      "auto_approved": "Payment approved",
+      "rejected": "Report rejected"
+    },
+    "actions": {
+      "report": "Report payment",
+      "payOnline": "Pay online"
+    },
+    "form": {
+      "amountLabel": "Amount paid",
+      "amountPlaceholder": "E.g. 150000",
+      "referenceLabel": "Transfer reference",
+      "referencePlaceholder": "Transfer number",
+      "methodLabel": "Payment method",
+      "methodPlaceholder": "Select a method",
+      "methodNone": "I don't know"
+    },
+    "methods": {
+      "bank_transfer": "Bank transfer",
+      "cash": "Cash",
+      "card": "Card",
+      "pse": "PSE"
+    },
+    "report": {
+      "title": "Report payment",
+      "description": "Enter how much you paid and the transfer number.",
+      "submit": "Continue",
+      "submitting": "Sending…",
+      "receiptDescription": "Attach the receipt so the report can be approved.",
+      "receiptHint": "Upload a photo or PDF of the receipt (JPG, PNG, WEBP or PDF, up to 10 MB).",
+      "attach": "Attach receipt",
+      "later": "I'll attach it later",
+      "done": "Report sent. The administrator will review it unless it is approved automatically.",
+      "close": "Close"
+    },
+    "validation": {
+      "required": "This field is required.",
+      "tooLong": "Use 120 characters or fewer.",
+      "invalidAmount": "Enter an amount above zero, with up to two decimals."
+    },
+    "errors": {
+      "FORBIDDEN": "You don't have permission to do this.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "report_amount_too_high": "The amount is more than the invoice balance.",
+      "report_already_pending": "A report for this invoice is already waiting for review.",
+      "report_duplicate": "You already reported a payment with that reference.",
+      "reference_required": "Enter the transfer reference.",
+      "invoice_not_payable": "This invoice can't be paid anymore.",
+      "collection_not_linked": "You don't belong to this condominium.",
+      "collection_not_configured": "This condominium has no payment accounts yet.",
+      "receipt_required": "The receipt is missing.",
+      "file_too_large": "The file is over 10 MB.",
+      "file_type_not_allowed": "Only JPG, PNG, WEBP or PDF files are allowed.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again.",
+      "provider_not_connected": "This condominium doesn't have online payment enabled. You can report your transfer.",
+      "method_disabled": "This payment method isn't available. Choose another or report your transfer."
+    },
+    "online": {
+      "title": "Pay online",
+      "description": "Choose how to pay. We'll take you to the secure payment page.",
+      "fallback": "If you can't pay online, you can report your transfer with the Report payment button."
+    },
+    "onlineMethods": {
+      "card": "Card",
+      "nequi": "Nequi",
+      "pse": "PSE",
+      "bank_transfer": "Bank transfer"
+    }
+  },
+  "CollectionPage": {
+    "title": "Collection",
+    "description": "How residents pay and which accounts they see. Payment reports are reviewed under Payment reports.",
+    "settingsTitle": "Settings",
+    "settings": {
+      "automatedPayments": "Automated payments",
+      "automatedPaymentsHint": "Lets payments be recorded without manual review when the rules are met.",
+      "receiptsTrusted": "Trust receipts",
+      "receiptsTrustedHint": "When on, a report with a payment method and the exact amount is approved once its receipt is attached.",
+      "unavailable": "We couldn't load the collection settings."
+    },
+    "accountsTitle": "Payment accounts",
+    "add": "New account",
+    "empty": "No payment accounts yet. Add one so residents know where to pay.",
+    "table": {
+      "name": "Account",
+      "holder": "Holder",
+      "number": "Number",
+      "active": "Status",
+      "actions": "Actions"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit account",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "kinds": {
+      "bank_account": "Bank account",
+      "digital_wallet": "Digital wallet",
+      "other": "Other"
+    },
+    "form": {
+      "description": "Residents will see the last four digits of the number.",
+      "kindLabel": "Type",
+      "kindPlaceholder": "Select a type",
+      "nameLabel": "Name",
+      "namePlaceholder": "E.g. Savings account at Bank X",
+      "holderLabel": "Holder",
+      "holderPlaceholder": "Account holder name",
+      "numberLabel": "Account number",
+      "numberPlaceholder": "At least four characters",
+      "instructionsLabel": "Instructions (optional)",
+      "instructionsPlaceholder": "E.g. Write the unit number in the reference",
+      "submit": "Save account",
+      "saveChanges": "Save changes",
+      "submitting": "Saving…"
+    },
+    "validation": {
+      "required": "This field is required.",
+      "tooLong": "Use fewer characters.",
+      "accountTooShort": "The number must have at least four characters."
+    },
+    "errors": {
+      "FORBIDDEN": "You don't have permission to do this.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "VALIDATION_ERROR": "Check the fields and try again.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
+    }
+  },
+  "PaymentAccountsPage": {
+    "title": "Online payments",
+    "description": "The condominium's gateway accounts and the methods they accept. Credentials are never shown here.",
+    "empty": "No payment accounts connected.",
+    "environment": {
+      "sandbox": "Test (doesn't pay real invoices)",
+      "production": "Production"
+    },
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "credential": {
+      "connected": "Identifier ending in {last4}",
+      "none": "No identifier connected"
+    },
+    "methodsTitle": "Accepted methods",
+    "disconnect": "Disconnect account",
+    "confirmDisconnect": "Disconnect the {provider} account? Past payments are kept.",
+    "connectNote": "Connecting a new account will be available once the provider is chosen.",
+    "errors": {
+      "FORBIDDEN": "You don't have permission to manage payments.",
+      "UNAUTHORIZED": "Your session has expired. Sign in again.",
+      "method_not_offered": "The provider doesn't offer that method.",
+      "methods_required": "Choose at least one method.",
+      "method_value_invalid": "A method value isn't valid.",
+      "INTERNAL_ERROR": "Something went wrong on our side. Try again."
+    }
+  },
+  "NotFoundPage": {
+    "title": "This page doesn't exist",
+    "description": "The address you're looking for doesn't exist or has moved.",
+    "home": "Go to home"
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "description": "We had a problem loading this page. Try again.",
+    "reference": "Reference: {digest}",
+    "retry": "Try again",
+    "home": "Go to home"
   },
   "BillingPage": {
     "backToBilling": "Back to billing",

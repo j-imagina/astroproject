@@ -10,9 +10,9 @@ import { loginSchema, type LoginFormValues } from "@/lib/auth/validation";
 import { DynamicForm, type DynamicFieldConfig } from "@/components/ui/dynamic-form";
 import type { Locale } from "@/i18n/routing";
 
-export function LoginForm({ locale }: { locale: Locale }) {
+export function LoginForm({ locale, returnTo }: { locale: Locale; returnTo?: string }) {
   const t = useTranslations("LoginPage");
-  const boundLoginAction = loginAction.bind(null, locale);
+  const boundLoginAction = loginAction.bind(null, locale, returnTo);
   const [ state, action, pending ] = useActionState<LoginFormState, FormData>(
     boundLoginAction,
     undefined
