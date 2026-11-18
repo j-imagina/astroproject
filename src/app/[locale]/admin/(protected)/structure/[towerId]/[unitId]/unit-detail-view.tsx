@@ -135,7 +135,7 @@ export function UnitDetailView({
   >();
   const [ isTransferring, startTransfer ] = useTransition();
   const [ editOpen, setEditOpen ] = useState(false);
-  const [ editError, setEditError ] = useState<ApiErrorCode | undefined>();
+  const [ editError, setEditError ] = useState<{ error: ApiErrorCode; errorCode?: string }>();
   const [ isEditing, startEdit ] = useTransition();
   const [ addOccupantContractId, setAddOccupantContractId ] = useState<string | null>(null);
   const [ addOccupantIsMinor, setAddOccupantIsMinor ] = useState(false);
@@ -208,7 +208,7 @@ export function UnitDetailView({
 
       const result = await updateUnitAction(unit.id, tower.floorCount, formData);
       if (result.error) {
-        setEditError(result.error);
+        setEditError({ error: result.error, errorCode: result.errorCode });
         return;
       }
 
@@ -600,7 +600,11 @@ export function UnitDetailView({
           submitLabel={t("unitForm.saveChanges")}
           submittingLabel={t("unitForm.submitting")}
           pending={isEditing || isSavingLabels}
-          formError={editError ? t(`form.errors.${editError}`) : undefined}
+          formError={editError
+            ? t.has(`unitForm.errors.${editError.errorCode ?? editError.error}`)
+              ? t(`unitForm.errors.${editError.errorCode ?? editError.error}`)
+              : t(`unitForm.errors.${editError.error}`)
+            : undefined}
           defaultValues={{
             number: unit.number,
             floor: String(unit.floor),

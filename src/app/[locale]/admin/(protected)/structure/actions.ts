@@ -27,11 +27,11 @@ import {
 } from "./validation";
 
 export type CreateTowerResult =
-  | { error: ApiErrorCode; tower?: undefined }
+  | { error: ApiErrorCode; errorCode?: string; tower?: undefined }
   | { error?: undefined; tower: Tower };
 
 export type UpdateTowerResult =
-  | { error: ApiErrorCode; tower?: undefined }
+  | { error: ApiErrorCode; errorCode?: string; tower?: undefined }
   | { error?: undefined; tower: Tower };
 
 export async function createTowerAction(
@@ -61,7 +61,7 @@ export async function createTowerAction(
     return { tower };
   } catch (err) {
     const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
-    return { error: code };
+    return { error: code, errorCode: err instanceof ApiClientError ? err.rawCode : undefined };
   }
 }
 
@@ -91,7 +91,7 @@ export async function updateTowerAction(
     return { tower };
   } catch (err) {
     const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
-    return { error: code };
+    return { error: code, errorCode: err instanceof ApiClientError ? err.rawCode : undefined };
   }
 }
 
@@ -119,7 +119,7 @@ export async function setUnitLabelsAction(unitId: string, labelIds: string[]): P
 }
 
 export type CreateUnitResult =
-  | { error: ApiErrorCode; unit?: undefined }
+  | { error: ApiErrorCode; errorCode?: string; unit?: undefined }
   | { error?: undefined; unit: Unit };
 
 export async function createUnitAction(
@@ -131,7 +131,7 @@ export async function createUnitAction(
     number: formData.get("number"),
     floor: formData.get("floor"),
     unitTypeId: formData.get("unitTypeId"),
-    areaM2: formData.get("areaM2"),
+    areaM2: formData.get("areaM2") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -154,12 +154,12 @@ export async function createUnitAction(
     return { unit };
   } catch (err) {
     const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
-    return { error: code };
+    return { error: code, errorCode: err instanceof ApiClientError ? err.rawCode : undefined };
   }
 }
 
 export type UpdateUnitResult =
-  | { error: ApiErrorCode; unit?: undefined }
+  | { error: ApiErrorCode; errorCode?: string; unit?: undefined }
   | { error?: undefined; unit: Unit };
 
 export async function updateUnitAction(
@@ -171,7 +171,7 @@ export async function updateUnitAction(
     number: formData.get("number"),
     floor: formData.get("floor"),
     unitTypeId: formData.get("unitTypeId"),
-    areaM2: formData.get("areaM2"),
+    areaM2: formData.get("areaM2") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -193,7 +193,7 @@ export async function updateUnitAction(
     return { unit };
   } catch (err) {
     const code = err instanceof ApiClientError ? err.code : "INTERNAL_ERROR";
-    return { error: code };
+    return { error: code, errorCode: err instanceof ApiClientError ? err.rawCode : undefined };
   }
 }
 

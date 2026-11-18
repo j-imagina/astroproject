@@ -69,7 +69,7 @@ export function TowersView({
   const [ page, setPage ] = useState(1);
   const [ createOpen, setCreateOpen ] = useState(false);
   const [ editingTower, setEditingTower ] = useState<Tower | null>(null);
-  const [ formError, setFormError ] = useState<ApiErrorCode | undefined>();
+  const [ formError, setFormError ] = useState<{ error: ApiErrorCode; errorCode?: string }>();
   const [ isPending, startTransition ] = useTransition();
 
   const handleCreateTower = (values: CreateTowerFormValues) => {
@@ -81,7 +81,7 @@ export function TowersView({
 
       const result = await createTowerAction(condominiumId, formData);
       if (result.error) {
-        setFormError(result.error);
+        setFormError({ error: result.error, errorCode: result.errorCode });
         return;
       }
 
@@ -100,7 +100,7 @@ export function TowersView({
 
       const result = await updateTowerAction(editingTower.id, formData);
       if (result.error) {
-        setFormError(result.error);
+        setFormError({ error: result.error, errorCode: result.errorCode });
         return;
       }
 
@@ -353,7 +353,11 @@ export function TowersView({
           submitLabel={t("form.submit")}
           submittingLabel={t("form.submitting")}
           pending={isPending}
-          formError={formError ? t(`form.errors.${formError}`) : undefined}
+          formError={formError
+            ? t.has(`form.errors.${formError.errorCode ?? formError.error}`)
+              ? t(`form.errors.${formError.errorCode ?? formError.error}`)
+              : t(`form.errors.${formError.error}`)
+            : undefined}
         />
       </Modal>
 
@@ -373,7 +377,11 @@ export function TowersView({
             submitLabel={t("form.saveChanges")}
             submittingLabel={t("form.submitting")}
             pending={isPending}
-            formError={formError ? t(`form.errors.${formError}`) : undefined}
+            formError={formError
+              ? t.has(`form.errors.${formError.errorCode ?? formError.error}`)
+                ? t(`form.errors.${formError.errorCode ?? formError.error}`)
+                : t(`form.errors.${formError.error}`)
+              : undefined}
             defaultValues={{
               name: editingTower.name,
               floorCount: editingTower.floorCount ? String(editingTower.floorCount) : undefined,

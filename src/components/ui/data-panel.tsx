@@ -154,7 +154,7 @@ export function StatusPill({
   tone,
   children,
 }: {
-  tone: "normal" | "attention" | "urgent" | "info" | "neutral";
+  tone: "normal" | "attention" | "urgent" | "info" | "secondary" | "neutral";
   children: React.ReactNode;
 }) {
   const tones = {
@@ -162,6 +162,7 @@ export function StatusPill({
     attention: "bg-state-attention-bg text-state-attention-text",
     urgent: "bg-state-urgent-bg text-state-urgent-text",
     info: "bg-brand-50 text-brand-700",
+    secondary: "bg-secondary-50 text-secondary-700",
     neutral: "bg-surface-2 text-text-secondary",
   } as const;
 

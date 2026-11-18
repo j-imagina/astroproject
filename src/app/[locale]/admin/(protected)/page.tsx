@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/icon";
+import { CountUp } from "@/components/ui/count-up";
 import { Avatar } from "@/components/ui/data-panel";
 import {
   getActiveSpace,
@@ -97,6 +98,7 @@ function KpiCard({
   icon,
   label,
   value,
+  suffix = "",
   context,
   tone,
   fill,
@@ -104,7 +106,8 @@ function KpiCard({
 }: {
   icon: IconName;
   label: string;
-  value: string | number;
+  value: number;
+  suffix?: string;
   context: string;
   tone: ChartTone;
   fill: number;
@@ -124,7 +127,7 @@ function KpiCard({
         <p className="truncate text-[13px] font-medium text-brand-900">{label}</p>
         <div className="mt-1 flex items-end justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-heading text-[28px] leading-none font-bold text-brand-900">{value}</p>
+            <p className="font-heading text-[28px] leading-none font-bold text-brand-900"><CountUp value={value} suffix={suffix} /></p>
             <p className={cn("mt-2 flex items-center gap-1 truncate text-xs", trend ? "text-state-normal-text" : "text-text-secondary")}>
               {trend && <Icon name="arrow-up" size={12} strokeWidth={2.25} />}
               {context}
@@ -319,7 +322,8 @@ export default async function AdminPage({
             <KpiCard
               icon="users"
               label={t("dashboard.kpis.occupancy")}
-              value={`${occupancyPct}%`}
+              value={occupancyPct}
+              suffix="%"
               context={t("dashboard.kpis.occupancyContext", { occupied: occupiedUnits, total: totalUnits })}
               tone="secondary"
               fill={occupancyPct / 100}
@@ -369,7 +373,7 @@ export default async function AdminPage({
 
             <div className="dash-card flex flex-col rounded-[22px] p-5">
               <CardTitle icon="circle-dollar-sign" title={t("dashboard.income.title")} />
-              <p className="mt-4 font-heading text-[26px] leading-none font-bold text-brand-900">{money(totalPaid)}</p>
+              <p className="mt-4 font-heading text-[26px] leading-none font-bold text-brand-900"><CountUp value={totalPaid} currency="COP" /></p>
               <p className="mt-2 text-xs text-text-secondary">
                 <span className="mr-1 inline-flex items-center gap-0.5 font-semibold text-state-normal-text">
                   <Icon name="arrow-up" size={12} strokeWidth={2.25} />
@@ -384,7 +388,7 @@ export default async function AdminPage({
 
             <div className="dash-card flex flex-col rounded-[22px] p-5">
               <CardTitle icon="receipt-text" title={t("dashboard.portfolio.title")} tone="secondary" />
-              <p className="mt-4 font-heading text-[26px] leading-none font-bold text-brand-900">{money(totalOutstanding)}</p>
+              <p className="mt-4 font-heading text-[26px] leading-none font-bold text-brand-900"><CountUp value={totalOutstanding} currency="COP" /></p>
               <p className="mt-2 text-xs text-text-secondary">
                 <span
                   className={cn(

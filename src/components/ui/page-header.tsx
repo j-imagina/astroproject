@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { Icon } from "./icon";
+import { CountUp } from "./count-up";
 
 export type PageStat = {
   value: React.ReactNode;
@@ -32,14 +33,16 @@ export function StatChip({ stat }: { stat: PageStat }) {
         {tone ? (
           <span className="flex items-center gap-1 text-sm font-semibold">
             <span className={cn("h-2 w-2 rounded-full", tone.dot)} />
-            {stat.value}
+            {typeof stat.value === "number" ? <CountUp value={stat.value} /> : stat.value}
           </span>
         ) : (
           stat.icon
         )}
       </span>
       <div className="min-w-0">
-        <p className="font-heading text-2xl leading-none font-bold text-text-primary">{stat.value}</p>
+        <p className="font-heading text-2xl leading-none font-bold text-text-primary">
+          {typeof stat.value === "number" ? <CountUp value={stat.value} /> : stat.value}
+        </p>
         <p className="mt-1 truncate text-xs font-medium text-text-secondary">{stat.label}</p>
       </div>
     </div>

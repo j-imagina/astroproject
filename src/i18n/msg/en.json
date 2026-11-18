@@ -659,8 +659,15 @@
     },
     "filters": {
       "sortBy": "Sort by",
-      "allOccupancy": "All occupancy"
+      "allOccupancy": "All occupancy",
+      "allFloors": "All floors"
     },
+    "viewOptions": {
+      "label": "Unit view",
+      "grid": "Card view",
+      "table": "Table view"
+    },
+    "floorUnitsCount": "{count} units",
     "unitsShowing": "Showing {count} of {total} {total, plural, one {unit} other {units}}",
     "addTower": "Add tower",
     "editTower": "Edit tower",
@@ -716,7 +723,8 @@
       "vehicles": "Vehicles",
       "yes": "Yes",
       "no": "No",
-      "occupiedUnits": "Occupied"
+      "occupiedUnits": "Occupied",
+      "vacantUnits": "Vacant"
     },
     "form": {
       "nameLabel": "Number or code",
@@ -731,8 +739,8 @@
         "invalidFloorCount": "Enter a whole number greater than 0."
       },
       "errors": {
-        "BAD_REQUEST": "Something's off with your request. Check your details and try again.",
-        "VALIDATION_ERROR": "Check the fields and try again.",
+        "BAD_REQUEST": "Check the tower name and floor count, then try again.",
+        "VALIDATION_ERROR": "Enter a tower name and a whole number greater than zero for the floor count.",
         "UNAUTHORIZED": "Your session has expired. Please sign in again.",
         "FORBIDDEN": "You don't have permission to do this.",
         "NOT_FOUND": "We couldn't find that condominium.",
@@ -740,7 +748,12 @@
         "DUPLICATE_ENTRY": "A tower with this name already exists.",
         "BUSINESS_RULE_VIOLATION": "This action isn't allowed right now.",
         "INTERNAL_ERROR": "Something went wrong on our end. Please try again.",
-        "MODULE_DISABLED": "This module is disabled for your condominium. Turn it on in Settings."
+        "MODULE_DISABLED": "This module is disabled for your condominium. Turn it on in Settings.",
+        "field_required": "Enter a tower name and check that the floor count is a whole number greater than zero.",
+        "tower_access_denied": "You don't have permission to create or edit towers in this condominium.",
+        "tower_not_found": "This tower no longer exists. Refresh the page and try again.",
+        "token_missing": "Your session has expired. Sign in again to save this tower.",
+        "internal_error": "The tower could not be saved due to a server error. Try again shortly."
       }
     },
     "unitForm": {
@@ -760,6 +773,24 @@
         "required": "This field is required.",
         "invalidFloor": "Enter a whole number of 0 or greater.",
         "invalidAreaM2": "Enter a number greater than 0."
+      },
+      "errors": {
+        "BAD_REQUEST": "Check the unit number, floor, unit type, and area, then try again.",
+        "VALIDATION_ERROR": "Check the unit number, floor, unit type, and area. Area is optional and must be greater than zero when entered.",
+        "UNAUTHORIZED": "Your session has expired. Sign in again to save this unit.",
+        "FORBIDDEN": "You don't have permission to manage units in this condominium.",
+        "NOT_FOUND": "The tower or unit type could not be found. Refresh the page and try again.",
+        "CONFLICT": "This unit conflicts with an existing record. Check its number and floor.",
+        "DUPLICATE_ENTRY": "A unit with this number already exists in this tower.",
+        "BUSINESS_RULE_VIOLATION": "This unit cannot be saved because it violates a condominium rule.",
+        "INTERNAL_ERROR": "The unit could not be saved due to a server error. Try again shortly.",
+        "MODULE_DISABLED": "Structure management is disabled for this condominium. Turn it on in Settings.",
+        "field_required": "Check the unit number, floor, unit type, and area. Area can be left blank.",
+        "token_missing": "Your session has expired. Sign in again to save this unit.",
+        "unit_access_denied": "You don't have permission to create or edit units in this tower.",
+        "unit_not_found": "This unit no longer exists. Refresh the page and try again.",
+        "tower_not_found": "This tower no longer exists. Refresh the page and try again.",
+        "internal_error": "The unit could not be saved due to a server error. Try again shortly."
       }
     },
     "unitDetail": {
@@ -1327,7 +1358,14 @@
     },
     "schedulesTitle": "Work schedules",
     "schedulesHint": "The shifts your condominium uses, like morning, afternoon or night.",
+    "durationHours": "{hours, plural, one {# hour} other {# hours}}",
     "assignmentsTitle": "Assignments",
+    "assignmentsHint": "Guards and their shift assignments over time.",
+    "assignmentStatus": {
+      "upcoming": "Upcoming",
+      "inProgress": "In progress",
+      "completed": "Completed"
+    },
     "addSchedule": "New schedule",
     "editSchedule": "Edit schedule",
     "deleteSchedule": "Delete schedule",
@@ -1345,12 +1383,20 @@
     },
     "empty": {
       "schedules": "No schedules yet. Create one to start assigning guards.",
-      "assignments": "No guard has a schedule assigned yet."
+      "assignments": "No guard has a schedule assigned yet.",
+      "noMatchingAssignments": "No assignments match these filters."
     },
+    "filters": {
+      "searchGuard": "Search guards…",
+      "allShifts": "All shifts",
+      "allStatuses": "All statuses"
+    },
+    "assignmentsShowing": "Showing {count} of {total} assignments",
     "table": {
       "guard": "Guard",
       "schedule": "Schedule",
       "period": "Period",
+      "status": "Status",
       "actions": "Actions"
     },
     "scheduleForm": {
