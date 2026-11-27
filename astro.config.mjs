@@ -20,6 +20,9 @@ if (!process.env.APP_URL) {
 export default defineConfig({
 	site: 'https://example.com',
 	integrations: [mdx(), sitemap()],
+	server: {
+		allowedHosts: ['clever-forest-44yz.localtest.me'],
+	},
 	fonts: [
 		{
 			provider: fontProviders.local(),
