@@ -21,7 +21,7 @@ export default defineConfig({
 	site: 'https://example.com',
 	integrations: [mdx(), sitemap()],
 	server: {
-		allowedHosts: ['clever-forest-44yz.localtest.me'],
+		allowedHosts: ['localtest.me'],
 	},
 	fonts: [
 		{
