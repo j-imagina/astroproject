@@ -1,4 +1,5 @@
 # Astro Starter Kit: Blog
+# hola
 
 ```sh
 npm create astro@latest -- --template blog
